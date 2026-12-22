@@ -192,9 +192,10 @@ registerDrop('boardly-tabbar', ({ id, index }) => {
   rest.splice(index ?? rest.length, 0, moving);
   if (rest.some((t, i) => t.id !== tabs()[i]?.id)) store.set('boardlyTabs', rest); else render();
 });
-registerDrop('boardly-tab', ({ id, data }) => {
+registerDrop('boardly-tab', ({ id, data, zone }) => {
   const card = store.getCard(id);
   if (!card) return false;
+  landInTab(zone);
   const type = ['goal', 'task', 'note'].includes(card.type) ? card.type : 'note';
   const pos = freeSpot(data.tab);
   routeCard(id, { tool: 'boardly', type, meta: { tabId: data.tab, ...pos }, log: 'Moved tab' });
@@ -274,6 +275,27 @@ onDragEnd(snap => {
   document.body.classList.remove('board-live');
   live = null;
 });
+
+/** The card visibly goes into the tab you dropped it on: the floating copy flies into it and the tab gives a nod. */
+function landInTab(tabEl) {
+  const ghost = document.querySelector('.drag-ghost');
+  if (!tabEl) return;
+  tabEl.classList.remove('took'); void tabEl.offsetWidth; tabEl.classList.add('took');
+  setTimeout(() => tabEl.classList.remove('took'), 700);
+  if (!ghost || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g = ghost.getBoundingClientRect(), t = tabEl.getBoundingClientRect();
+  const fly = ghost.cloneNode(true);
+  fly.classList.add('tab-fly');
+  Object.assign(fly.style, { left: g.left + 'px', top: g.top + 'px', width: g.width + 'px', height: g.height + 'px', translate: 'none', transform: 'none', scale: '1', transformOrigin: 'center', transition: 'none' });
+  document.body.append(fly);
+  ghost.style.visibility = 'hidden';
+  requestAnimationFrame(() => {
+    fly.style.transition = 'transform .32s cubic-bezier(.3,.7,.2,1), opacity .32s ease';
+    fly.style.transform = `translate(${t.left + t.width / 2 - (g.left + g.width / 2)}px, ${t.top + t.height / 2 - (g.top + g.height / 2)}px) scale(.12)`;
+    fly.style.opacity = '0';
+  });
+  setTimeout(() => fly.remove(), 380);
+}
 
 /** The first spot on the board that no card covers, row by row, so a new card never lands on another. */
 function freeSpot(tabId) {

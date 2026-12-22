@@ -149,7 +149,10 @@ export function initDnd(navigate) {
 
   function moveGhost() {
     // 'important' so no layout rule on the original (columns are pinned with transform: none) can pin the copy.
-    drag.ghost.style.setProperty('transform', `translate(${drag.x - drag.gx}px, ${drag.y - drag.gy}px) rotate(${drag.ghost.classList.contains('ct') ? 1 : 1.5}deg)`, 'important');
+    // Position with the translate property, not inside transform: a drop target can then shrink the copy (CSS scale,
+    // around the point you grabbed) and it stays under your pointer instead of sliding away from it.
+    drag.ghost.style.setProperty('translate', `${drag.x - drag.gx}px ${drag.y - drag.gy}px`, 'important');
+    drag.ghost.style.setProperty('transform', `rotate(${drag.ghost.classList.contains('ct') ? 1 : 1.5}deg)`, 'important');
   }
 
   function findZone() {
@@ -295,8 +298,9 @@ export function initDnd(navigate) {
     } else {
       // Snap back to where it came from.
       const r = el.getBoundingClientRect();
-      ghost.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s';
-      ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
+      ghost.style.transition = 'translate .22s cubic-bezier(.2,.8,.2,1), opacity .22s';
+      ghost.style.setProperty('translate', `${r.left}px ${r.top}px`, 'important');
+      ghost.style.setProperty('transform', 'none', 'important');
       ghost.style.opacity = '0.4';
       setTimeout(() => { ghost.remove(); el.classList.remove('drag-source'); }, 230);
     }

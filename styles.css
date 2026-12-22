@@ -4848,3 +4848,14 @@ body.push-dragging, body.push-dragging * { cursor: ns-resize !important; user-se
 .sum-pick-row b { font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sum-pick-row small { font-size: 11.5px; color: var(--faint); }
 .sum-pick-foot { display: flex; justify-content: flex-end; }
+
+/* ---------- Boardly: dropping a card onto a category tab feels like it lands ---------- */
+body[data-drop-kind="boardly-tab"] .drag-ghost { scale: 0.42; opacity: 0.92; }
+.drag-ghost { transition: scale .18s cubic-bezier(.3,.7,.2,1), opacity .15s; }
+.boardly-tabs .tab { transition: background 0.15s, color 0.15s, transform 0.18s cubic-bezier(.3,1.4,.5,1), box-shadow 0.15s; }
+.boardly-tabs .tab.drop-over { transform: scale(1.08); background: color-mix(in srgb, var(--tab-color) 26%, white); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tab-color) 75%, white), 0 8px 18px -10px color-mix(in srgb, var(--tab-color) 80%, black); }
+.boardly-tabs .tab.drop-over .tab-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tab-color) 35%, transparent); }
+.boardly-tabs .tab.took { animation: tabTook .6s cubic-bezier(.3,1.4,.5,1); }
+@keyframes tabTook { 0% { transform: scale(1.08); } 35% { transform: scale(1.16); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tab-color) 70%, white); } 100% { transform: scale(1); } }
+.drag-ghost.tab-fly { position: fixed; z-index: 9999; pointer-events: none; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .boardly-tabs .tab.took { animation: none; } }
