@@ -4797,3 +4797,4 @@ body.push-dragging, body.push-dragging * { cursor: ns-resize !important; user-se
 }
 .board-floor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; visibility: hidden; }
 @media (max-width: 700px) { .board-floor { display: none; } }
+.vtools { -webkit-user-select: none; user-select: none; }

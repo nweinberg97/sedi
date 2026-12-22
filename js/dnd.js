@@ -167,6 +167,13 @@ export function initDnd(navigate) {
         z = z.parentElement?.closest('[data-drop]');
       }
     }
+    // A zone with data-drop-slack also catches a drop just outside its edge, when nothing else is there
+    // (overshooting the edge of a board shouldn't throw the card back to where it started).
+    for (const z of document.querySelectorAll('[data-drop-slack]')) {
+      const s = +z.dataset.dropSlack || 0, r = z.getBoundingClientRect();
+      if (z === drag.el || drag.el.contains(z) || !(z.dataset.accept || 'card').split(' ').includes(drag.kind)) continue;
+      if (drag.x >= r.left - s && drag.x <= r.right + s && drag.y >= r.top - s && drag.y <= r.bottom + s) return z;
+    }
     return null;
   }
 

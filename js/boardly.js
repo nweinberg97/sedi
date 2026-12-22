@@ -10,7 +10,17 @@ import { sendListButton } from './builder.js';
 
 const MAX_TABS = 10;
 const SIZES = { goal: [208, 60], task: [208, 60], note: [240, 52] };
-const LEFT = 96; // Room for the in-canvas toolbar (SD-O4)
+const LEFT = 96; // Where new cards start, clear of the in-canvas toolbar (SD-O4)
+/** How far left a card can go. Only the Add toolbar is in the way, and only beside it: above and below it a
+ *  card can go right up to the edge. (It used to be an invisible wall 96px in, the whole height of the board.) */
+function leftLimit(y, hgt) {
+  const tb = canvas?.parentElement?.querySelector('.vtools');
+  if (!tb || listMode()) return 8;
+  const t = tb.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+  if (!t.width) return 8;
+  const top = t.top - c.top + canvas.scrollTop - 8, bottom = t.bottom - c.top + canvas.scrollTop + 8;
+  return y < bottom && y + hgt > top ? Math.round(t.right - c.left + 10) : 8;
+}
 let root, tabBar, canvas, hoverCanvas = false;
 const sel = new Set(); // SD-O1: selected card ids on the current tab
 
@@ -32,7 +42,7 @@ export function mount(el) {
   root = el;
   // data-list="x": tabs run left to right and can be dragged into a new order.
   tabBar = h('div', { class: 'tabs boardly-tabs', role: 'tablist', dataset: { drop: 'boardly-tabbar', accept: 'btab' }, 'data-list': 'x' });
-  canvas = h('div', { class: 'board-canvas has-dots', tabindex: 0, 'aria-label': 'Board canvas. G adds a goal, T a task, N a note.', dataset: { drop: 'boardly-canvas', accept: 'card' }, 'data-canvas': '', 'data-autoscroll': '' });
+  canvas = h('div', { class: 'board-canvas has-dots', tabindex: 0, 'aria-label': 'Board canvas. G adds a goal, T a task, N a note.', dataset: { drop: 'boardly-canvas', accept: 'card' }, 'data-canvas': '', 'data-autoscroll': '', 'data-drop-slack': '64' });
   // The dot pattern is drawn on a canvas so it can drift away from the pointer and ripple on a click.
   dots?.destroy();
   dots = attachDots(canvas);
@@ -151,8 +161,8 @@ registerDrop('boardly-canvas', ({ id, left, top, zone }) => {
   const w = cardW(card) || w0;
   // A card dragged on its own board lands exactly where it was seen under the pointer.
   const seen = live?.d.id === id && live.inside && live.last;
-  const x = seen ? Math.round(live.last.x) : clamp(Math.round(left), LEFT, zone.clientWidth - w - 8);
   const y = seen ? Math.round(live.last.y) : Math.max(8, Math.round(top));
+  const x = seen ? Math.round(live.last.x) : clamp(Math.round(left), leftLimit(y, hgt), zone.clientWidth - w - 8);
   const wasHere = card.tool === 'boardly' && card.meta?.tabId === tab.id;
   if (wasHere && listMode()) return false; // phones list the board; keep the desktop layout untouched
   const dx = x - (card.meta?.x ?? x), dy = y - (card.meta?.y ?? y);
@@ -166,7 +176,8 @@ registerDrop('boardly-canvas', ({ id, left, top, zone }) => {
       if (!o) continue;
       const [ow0, oh] = SIZES[o.type] || SIZES.note;
       const ow = cardW(o) || ow0;
-      store.updateCard(oid, { meta: { x: clamp((o.meta?.x ?? 24) + dx, LEFT, zone.clientWidth - ow - 8), y: Math.max(8, (o.meta?.y ?? 24) + dy) } }, { silent: true });
+      const oy = Math.max(8, (o.meta?.y ?? 24) + dy);
+      store.updateCard(oid, { meta: { x: clamp((o.meta?.x ?? 24) + dx, leftLimit(oy, oh), zone.clientWidth - ow - 8), y: oy } }, { silent: true });
     }
     store.notify({ reason: 'group-move' });
   }
@@ -221,7 +232,8 @@ onDragStart(d => {
   document.body.classList.add('board-live');
   live.move = () => {
     const cr = canvas.getBoundingClientRect();
-    const inside = d.x >= cr.left && d.x <= cr.right && d.y >= cr.top && d.y <= cr.bottom;
+    // On the board, or just past its edge with nothing else there (dnd's drop slack): the card stays on the board.
+    const inside = d.zone === canvas || (!d.zone && d.x >= cr.left && d.x <= cr.right && d.y >= cr.top && d.y <= cr.bottom);
     if (inside !== live.inside) {
       live.inside = inside;
       document.body.classList.toggle('board-live', inside);
@@ -230,8 +242,8 @@ onDragStart(d => {
     if (!inside) { el.style.transform = ''; return; }
     // The card moves by exactly as far as the pointer has, so it never jumps when picked up.
     // It stays inside the board, but a card already past an edge isn't yanked back on the first frame.
-    const x = clamp(start.left + d.x - d.sx + canvas.scrollLeft - scroll0.x, Math.min(LEFT, start.left), Math.max(start.left, canvas.clientWidth - el.offsetWidth - 8));
     const y = Math.max(Math.min(8, start.top), start.top + d.y - d.sy + canvas.scrollTop - scroll0.y);
+    const x = clamp(start.left + d.x - d.sx + canvas.scrollLeft - scroll0.x, Math.min(leftLimit(y, el.offsetHeight), start.left), Math.max(start.left, canvas.clientWidth - el.offsetWidth - 8));
     growFloor(y + el.offsetHeight);
     live.last = { x, y };
     el.style.transform = `translate(${x - live.base.left}px, ${y - live.base.top}px)`;
@@ -401,7 +413,7 @@ function renderCanvas() {
   for (const c of order) {
     const [w0, hh] = SIZES[c.type] || SIZES.note;
     const w = cardW(c) || w0, hgt = c.type === 'note' && c.description ? hh + 22 : hh + (c.description ? 10 : 0);
-    const x = clamp(c.meta?.x ?? 24, LEFT, Math.max(LEFT, cw - w - 8));
+    const x = clamp(c.meta?.x ?? 24, 8, Math.max(8, cw - w - 8));
     let y = Math.max(8, c.meta?.y ?? 24);
     const squeezed = x !== (c.meta?.x ?? 24);
     if (squeezed) for (let i = 0; i < 40 && placed.some(r => x < r.x + r.w && x + w > r.x && y < r.y + r.h + 6 && y + hgt > r.y - 6); i++) y += 12;
@@ -548,7 +560,7 @@ function addCard(type) {
   if (!tab) return;
   const pos = freeSpot(tab.id);
   const [w, hh] = SIZES[type];
-  pos.x = clamp(pos.x, LEFT, (canvas.clientWidth || 900) - w - 8);
+  pos.x = clamp(pos.x, leftLimit(pos.y, hh), (canvas.clientWidth || 900) - w - 8);
   pos.y = Math.max(8, pos.y);
   const title = { goal: 'New goal', task: 'New task', note: 'New note' }[type];
   const card = store.createCard({ type, tool: 'boardly', title, meta: { tabId: tab.id, ...pos, ...(type === 'goal' ? { smart: {} } : {}) } });

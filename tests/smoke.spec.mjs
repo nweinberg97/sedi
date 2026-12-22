@@ -272,6 +272,12 @@ test('Boardly: every card sits where it was put, and the board scrolls instead o
   await page.waitForTimeout(300);
   expect(await place('Top task')).toEqual({ x: 460, y: 190, pos: 'absolute' });
   expect(await place('Top goal')).toEqual({ x: 140, y: 30, pos: 'absolute' });
+  // No invisible wall on the left: above the Add toolbar a card goes right to the edge, even if you overshoot it.
+  const gb = await page.locator('.board-canvas > .tile', { hasText: 'Top goal' }).boundingBox();
+  await page.mouse.move(gb.x + 40, gb.y + 20); await page.mouse.down();
+  await page.mouse.move(gb.x - 160, gb.y + 20, { steps: 12 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  expect(await place('Top goal')).toEqual({ x: 8, y: 30, pos: 'absolute' });
   expect(errors).toEqual([]);
 });
 
