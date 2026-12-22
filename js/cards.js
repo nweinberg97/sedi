@@ -148,6 +148,7 @@ export const moreButton = (id, onInfo, onDuplicate, extra = []) => h('button', {
     popover(e.currentTarget, h('div', { class: 'card-menu', role: 'menu' },
       item('expand', 'Open details', onInfo),
       ...extra.map(x => item(x.icon, x.label, x.fn)),
+      store.getCard(id)?.meta?.locked ? null : item('sparkle', 'Summarize', () => import('./summaries.js').then(m => m.openSummary([store.getCard(id)]))),
       item('move', 'Move to…', () => openMoveDialog(id)), // the way to move things on a phone, no dragging needed
       item('copy', 'Duplicate', () => (onDuplicate || duplicateCard)(id)),
       turnIntoRow(id),

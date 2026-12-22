@@ -4819,3 +4819,32 @@ body.push-dragging, body.push-dragging * { cursor: ns-resize !important; user-se
 .sr-more:hover { color: var(--ink); }
 .sr-empty { margin: 6px 4px; font-size: 13px; color: var(--faint); }
 .as-found .sr { margin-bottom: 4px; }
+
+/* ---------- Summaries, on request ---------- */
+.sum-modal .modal-body { display: flex; flex-direction: column; gap: 12px; }
+.sum-who { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.sum-who svg { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+.sum-out { font-size: 14.5px; line-height: 1.6; }
+.sum-out p { margin: 0 0 8px; }
+.sum-overview { padding: 10px 12px; border-radius: var(--r); background: var(--well); }
+.sum-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.sum-list li { display: flex; flex-direction: column; gap: 2px; }
+.sum-list b { font-weight: 600; font-size: 13.5px; }
+.sum-list span { color: var(--muted); font-size: 13.5px; }
+.sum-skip { font-size: 12.5px; color: var(--faint); }
+.dots-wait { color: var(--faint); letter-spacing: 2px; animation: sumBlink 1s ease-in-out infinite; }
+@keyframes sumBlink { 50% { opacity: 0.35; } }
+.rich-toolbar .sum-btn { width: auto; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; margin-left: auto; font-size: 12.5px; }
+.as-sum-open { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.as-sum-open:hover { background: var(--well); color: var(--ink); }
+.as-sum-open svg { width: 14px; height: 14px; }
+.sum-pick { display: flex; flex-direction: column; gap: 8px; }
+.sum-pick p { margin: 0; font-size: 13px; }
+.sum-pick-list { display: flex; flex-direction: column; gap: 2px; max-height: 200px; overflow-y: auto; }
+.sum-pick-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: var(--r-ctl); cursor: pointer; }
+.sum-pick-row:hover { background: var(--well); }
+.sum-pick-row input { margin-top: 3px; }
+.sum-pick-row span { display: flex; flex-direction: column; min-width: 0; }
+.sum-pick-row b { font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-pick-row small { font-size: 11.5px; color: var(--faint); }
+.sum-pick-foot { display: flex; justify-content: flex-end; }

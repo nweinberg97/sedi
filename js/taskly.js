@@ -137,7 +137,7 @@ export function render() {
       const body = h('div', { class: 'col-body', 'data-navoro-sensitive': '' });
       const count = h('span', { class: 'col-count' });
       const head = h('header', { class: 'col-head' }, h('span', { class: 'col-icon' }, icon(col.icon)), h('h2', {}, col.name), count);
-      if (col.id !== 'completed') head.append(sendListButton(col.name, () => colCards(col.id)));
+      if (col.id !== 'completed') head.append(sendListButton(col.name, () => colCards(col.id), '', { primary: col.id === 'todo' }));
       if (col.id === 'completed') head.append(h('button', { class: 'col-finished', 'aria-label': 'Finished archive', title: 'Finished: older completed cards', onclick: openFinished }, icon('inbox')));
       if (col.id === 'completed') head.append(h('button', { class: 'col-clear', 'aria-label': 'Clear completed', title: 'Clear completed (moves them to the trash, you can Undo)', onclick: clearCompleted }, icon('trash'), h('span', { class: 'col-clear-label' }, 'Clear')));
       const add = h('button', { class: 'col-add', 'aria-label': `Add a task to ${col.name}`, onclick: () => startAdd(col.id) }, icon('plus'), 'Add task');

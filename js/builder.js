@@ -163,8 +163,10 @@ export function listMarkdown(name, cards) {
   return `Here is my list "${name}" from Sedi:\n\n${lines}\n\n`;
 }
 /** A quiet "Send list" button: opens Claude, ChatGPT or another app with the list typed in, or copies it. */
-export const sendListButton = (name, getCards, cls = '') => h('button', {
-  class: `icon-btn xs send-list ${cls}`, type: 'button', 'aria-label': `Hand off “${name}” to an AI app, or copy it`, title: 'Hand off: open this list in Claude, ChatGPT… or copy it',
+// The help guide points at the one labelled plainly "Hand off" (Taskly's To do, or Boardly's open category); the
+// others say which list, so the guide never has four look-alikes to choose from.
+export const sendListButton = (name, getCards, cls = '', { primary = true } = {}) => h('button', {
+  class: `icon-btn xs send-list ${cls}`, type: 'button', 'aria-label': primary ? 'Hand off' : `Hand off ${name}`, title: 'Hand off: open this list in Claude, ChatGPT… or copy it',
   onpointerdown: e => e.stopPropagation(),
   onclick: e => {
     e.stopPropagation();

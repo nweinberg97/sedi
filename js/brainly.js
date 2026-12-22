@@ -12,7 +12,7 @@ import { revealCard } from './shell.js';
 import { dictate as listen, canListen } from './speech.js'; // card mics: instant browser dictation
 import { crunch } from './sound.js';
 import { pickEmoji } from './emoji.js';
-import { summaryFor, ensureSummary, noteText } from './summaries.js';
+import { summaryFor, noteText, openSummary } from './summaries.js';
 import * as google from './google.js';
 import { addTaskFrom } from './taskly.js';
 
@@ -658,8 +658,7 @@ function showPeek(anchor, id) {
     if (left + pr.width > innerWidth - 12) left = r.left - pr.width - 10;
     peekEl.style.left = Math.max(12, left) + 'px';
     peekEl.style.top = clamp(r.top, 12, innerHeight - pr.height - 12) + 'px';
-    const mine = peekEl;
-    ensureSummary(c).then(s => { if (peekEl === mine && s) paint(s); });
+    // No AI here: a hover never sends a note anywhere. An AI summary shows only if you asked for one before.
   }, 260);
 }
 // ---------- Website previews on hover (opt-in) ----------
@@ -977,7 +976,8 @@ export function openNote(id, isNew = false) {
     h('button', { class: 'tool-btn', 'aria-label': 'Italic', onmousedown: e => e.preventDefault(), onclick: () => cmd('italic') }, icon('italic')),
     h('button', { class: 'tool-btn', 'aria-label': 'Heading', onmousedown: e => e.preventDefault(), onclick: () => cmd('formatBlock', 'H3') }, icon('heading')),
     h('button', { class: 'tool-btn', 'aria-label': 'Bulleted list', onmousedown: e => e.preventDefault(), onclick: () => cmd('insertUnorderedList') }, icon('list')),
-    h('span', { class: 'tool-sep' }), mic, micStatus);
+    h('span', { class: 'tool-sep' }), mic, micStatus,
+    h('button', { class: 'tool-btn sum-btn', type: 'button', 'aria-label': 'Summarize this note', title: 'Summarize this note (only this note is read)', onclick: () => { const n = store.getCard(id); if (n) openSummary([n]); } }, icon('sparkle'), h('span', {}, 'Summarize')));
 
   // SD-V2: the note's colour.
   // One swatch shows the note's color; tap it for the whole palette.

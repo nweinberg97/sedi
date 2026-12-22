@@ -7,7 +7,7 @@ import { h, icon, clamp, toast, modal, renderText, todayKey, fmtMinutes, relTime
 import { TOOL_NAMES, typeIcon, byOrder, routeCard, flatten, trashCard } from './cards.js';
 import { navigate, revealCard } from './shell.js';
 import { available as engineAvailable, chat as engineChat, engineLabel, engineConfig, rememberAsk, forgetAsk, openEnginesPanel } from './engines.js';
-import { summaryFor, ensureSummary, noteText } from './summaries.js';
+import { openSummary } from './summaries.js';
 import { findCard, fixVocabulary } from './commands.js';
 import { nextUpItems } from './home.js';
 import { COLUMNS } from './taskly.js';
@@ -20,7 +20,7 @@ import { tick } from './sound.js';
 import { parseCommands, looksLikeCommand } from './commands.js';
 import { openUnload } from './unload.js';
 import { learnFix, forgetFix, clearFixes, listFixes } from './vocab.js';
-import { renderResults } from './search.js';
+import { renderResults, searchCards, placeOf } from './search.js';
 
 let token, tray, output, input, statusEl, orb, caption, earsChip, live;
 let session = null;
@@ -95,6 +95,31 @@ export function buildAssistant() {
     setTimeout(() => { hint.classList.remove('in'); setTimeout(() => hint.remove(), 400); }, touch ? 9000 : 15000);
   }
   return h('div', { class: 'assistant' }, tray, token, hint);
+}
+
+// ---------- Summarize: you pick exactly what Atom may read ----------
+function openPicker() {
+  if (output.querySelector('.as-hint')) output.replaceChildren();
+  output.querySelector('.sum-pick')?.closest('.as-msg')?.remove();
+  const chosen = new Map();
+  const find = h('input', { class: 'field-input sm', placeholder: 'Find a note, task, goal…', 'aria-label': 'Find cards to summarize', autocomplete: 'off' });
+  const list = h('div', { class: 'sum-pick-list' });
+  const go = h('button', { class: 'btn primary sm', type: 'button', disabled: true, onclick: () => { openSummary([...chosen.values()]); } }, 'Summarize');
+  const paint = () => {
+    const q = find.value.trim();
+    const found = q ? searchCards(q, { limit: 8 }).map(r => r.c) : [];
+    const rows = [...chosen.values(), ...found.filter(c => !chosen.has(c.id))].slice(0, 10);
+    list.replaceChildren(...(rows.length ? rows.map(c => h('label', { class: 'sum-pick-row' },
+      h('input', { type: 'checkbox', checked: chosen.has(c.id), onchange: e => { if (e.target.checked) chosen.set(c.id, c); else chosen.delete(c.id); paintGo(); } }),
+      h('span', {}, h('b', {}, c.title), h('small', {}, placeOf(c)))))
+      : [h('p', { class: 'muted small' }, q ? 'Nothing matches.' : 'Type to find what to summarize. Atom reads only what you tick.')]));
+  };
+  const paintGo = () => { go.disabled = !chosen.size; go.textContent = chosen.size ? `Summarize ${chosen.size}` : 'Summarize'; };
+  find.addEventListener('input', paint);
+  find.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') toggle(false); });
+  paint();
+  say(h('div', { class: 'sum-pick' }, h('p', {}, h('strong', {}, 'What should Atom summarize?'), ' Only the cards you tick are read. Locked cards never show here.'), find, list, h('div', { class: 'sum-pick-foot' }, go)));
+  setTimeout(() => find.focus(), 30);
 }
 
 // ---------- Search as you type ----------
@@ -186,7 +211,8 @@ function greet() {
   const tries = ['What’s next today?', 'Remind me to call mom tomorrow at 9am'];
   output.replaceChildren(h('div', { class: 'as-hint' },
     h('p', {}, 'Type to search everything you’ve saved, or tell Sedi what to change. You confirm every change.'),
-    first ? h('div', { class: 'as-tries' }, tries.map(t => h('button', { class: 'as-try', type: 'button', onclick: () => submit(t, { fromVoice: tray.dataset.view === 'voice' }) }, t))) : null));
+    first ? h('div', { class: 'as-tries' }, tries.map(t => h('button', { class: 'as-try', type: 'button', onclick: () => submit(t, { fromVoice: tray.dataset.view === 'voice' }) }, t))) : null,
+    h('button', { class: 'as-sum-open', type: 'button', onclick: () => openPicker() }, icon('sparkle'), 'Summarize something…')));
 }
 /** Clear conversation forgets everything said in it: the messages on screen, the last question kept
  *  for "Ask Claude", and the command history (which records the words of each command). Undo puts it back. */
@@ -595,23 +621,19 @@ async function answer(q) {
   if (THANKS.test(q.trim())) { text = 'Anytime.'; say(h('p', {}, text)); return text; }
   // SD-B5: "summarize <note>" gives that card's summary.
   // "summarize my notes" / "summarize" on its own: a digest of your latest notes.
-  if (/^(?:please\s+)?(?:summari[sz]e|sum up|tl;?dr|recap)(?:\s+(?:all\s+)?(?:of\s+)?(?:my\s+|the\s+)?(?:recent\s+|latest\s+)?(?:notes?|brainly))?[.!?]*$/i.test(q.trim())) {
-    const notes = store.cardsWhere(c => c.tool === 'brainly' && c.type !== 'link').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6);
-    if (!notes.length) { say(h('p', {}, 'You don’t have any notes yet. Add one in Brainly.')); return 'You don’t have any notes yet.'; }
-    const bubble = say(h('div', { class: 'as-digest' }, h('p', {}, h('strong', {}, `Your ${notes.length} latest notes`)),
-      ...notes.map(c => h('button', { class: 'as-digest-row', type: 'button', onclick: () => { toggle(false); revealCard(c.id); } }, h('b', {}, c.title), h('span', {}, summaryFor(c).text))),
-      engineTag(notes.some(c => summaryFor(c).ai) ? 'AI summaries' : 'Quick summaries · turn on an AI engine for fuller ones')));
-    notes.forEach(c => ensureSummary(c).then(r => { if (r?.ai) { const row = [...bubble.querySelectorAll('.as-digest-row')].find(x => x.querySelector('b').textContent === c.title); row?.lastChild && (row.lastChild.textContent = r.text); } }));
-    return notes.map(c => `${c.title}: ${summaryFor(c).text}`).join(' ');
+  // Privacy first: Atom never summarizes everything at once. "Summarize my notes" asks which ones.
+  if (/^(?:please\s+)?(?:summari[sz]e|sum up|tl;?dr|recap)(?:\s+(?:all\s+)?(?:of\s+)?(?:my\s+|the\s+)?(?:recent\s+|latest\s+)?(?:notes?|brainly|cards?|everything|stuff))?[.!?]*$/i.test(q.trim())) {
+    openPicker();
+    return 'Pick what to summarize.';
   }
   const sm = /^(?:summari[sz]e|sum up|tl;?dr|recap)\s+(?:my\s+|the\s+)?(.+?)(?:\s+(?:note|notes|card|page))?[.!?]*$/i.exec(q.trim());
   if (sm) {
     const all = store.allCards();
     const card = findCard(sm[1], all.filter(c => c.tool === 'brainly' && c.type !== 'link')) || findCard(sm[1], all) || search(sm[1], 1)[0];
-    if (card) {
-      const bubble = say(h('div', {}, h('p', {}, h('strong', {}, card.title)), h('p', {}, summaryFor(card).text), engineTag(summaryFor(card).ai ? `AI summary · ${summaryFor(card).engine}` : 'Quick summary'), itemList([card])));
-      ensureSummary(card).then(s => { if (s?.ai) bubble.firstChild.replaceChildren(h('p', {}, h('strong', {}, card.title)), h('p', {}, s.text), engineTag(`AI summary · ${s.engine}`), itemList([card])); });
-      return summaryFor(card).text;
+    if (card && !card.meta?.locked) {
+      openSummary([card]);
+      say(h('p', {}, `Summarizing “${card.title}”. Only that card is read.`));
+      return `Summarizing ${card.title}.`;
     }
     say(h('p', {}, `I couldn’t find a note matching “${sm[1]}”. Try part of its title.`));
     return `I couldn’t find a note matching ${sm[1]}.`;
@@ -690,7 +712,11 @@ const localBrainReady = () => brain.isEnabled() && brain.brainState().status ===
 const smartEngine = () => (engineConfig().active !== 'local' && engineAvailable()) || localBrainReady();
 async function restate(text, ctx) {
   const tabs = (ctx.tabs || []).map(t => t.name).join(', ') || 'none';
-  const recent = (ctx.cards || []).slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 40).map(c => `- ${c.title} (${TOOL_NAMES[c.tool]})`).join('\n');
+  // Privacy first: a connected (off-device) engine only sees card titles when you're changing an existing card,
+  // and never a locked one. The on-device AI can see them, since nothing leaves the device.
+  const remote = engineConfig().active !== 'local' && engineAvailable();
+  const aboutExisting = /\b(?:move|complete|finish|done|rename|delete|remove|trash|reschedule|mark)\b/i.test(text);
+  const recent = remote && !aboutExisting ? '' : (ctx.cards || []).filter(c => !c.meta?.locked).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 40).map(c => `- ${c.title} (${TOOL_NAMES[c.tool]})`).join('\n');
   const system = `You turn what a person said to Sedi, their planner, into Sedi commands. The words may come from speech recognition, so fix obvious mishearings (e.g. "Bordly" or "Bored Lee" is Boardly; "Seti" is Sedi).
 Sedi's tools: Taskly (columns: To do, In progress, Review, Completed, Backlog), Boardly (tabs: ${tabs}), Timely (calendar, reminders, this week's plan, this month's plan), Brainly (notes).
 Reply with ONLY one of:

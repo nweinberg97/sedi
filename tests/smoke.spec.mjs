@@ -412,6 +412,41 @@ test.describe('assistant', () => {
     await shot(page, 'assistant-search');
   });
 
+  test('Summaries are privacy first: only the cards you ask about are read, never on hover, never locked ones', async ({ page }) => {
+    const sent = [];
+    await page.route('http://ai.test/v1/chat/completions', r => { sent.push(r.request().postData() || ''); r.fulfill({ json: { choices: [{ message: { content: 'A short AI summary.' } }] } }); });
+    await open(page, 'brainly');
+    const long = 'Launch the beta in January with a lifetime deal. Then move to a yearly plan. The landing page needs a clearer line. Show HN in February after Temro. Support is one person, so set expectations.';
+    await page.evaluate(async long => {
+      const store = await import('/js/store.js');
+      store.setPref('engine', { active: 'compat', compatBase: 'http://ai.test/v1', compatModel: 'test' });
+      store.createCard({ title: 'Launch plan', type: 'note', tool: 'brainly', description: long, meta: {} });
+      store.createCard({ title: 'Other private-ish note', type: 'note', tool: 'brainly', description: long + ' Different words entirely here.', meta: {} });
+      store.createCard({ title: 'Diary entry', type: 'note', tool: 'brainly', description: long, meta: { locked: true } });
+    }, long);
+    await page.reload(); await page.waitForTimeout(600);
+    // Hovering notes never sends anything.
+    for (const n of await page.locator('.b-note:visible').all()) { await n.hover({ force: true, timeout: 3000 }).catch(() => {}); await page.waitForTimeout(400); }
+    expect(sent).toEqual([]);
+    // Summarize from Atom: "summarize my notes" asks which, and only the ticked card is read.
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.locator('.as-input').fill('summarize my notes');
+    await page.locator('.as-input').press('Enter');
+    await page.locator('.sum-pick input.field-input').fill('diary');
+    await expect(page.locator('.sum-pick-row')).toHaveCount(0);
+    await page.locator('.sum-pick input.field-input').fill('launch plan');
+    await page.locator('.sum-pick-row', { hasText: 'Launch plan' }).locator('input').check();
+    await page.locator('.sum-pick-foot .btn').click();
+    await expect(page.locator('.sum-modal')).toContainText('A short AI summary.');
+    await expect(page.locator('.sum-modal')).toContainText('Only this card was read');
+    // The summary request carries only the ticked card. (Understanding "summarize my notes" itself sends just those words.)
+    const summary = sent.filter(x => x.includes('Launch the beta'));
+    expect(summary.length).toBe(1);
+    expect(summary[0]).toContain('Launch plan');
+    expect(sent.join(' ')).not.toContain('Other private-ish note');
+    expect(sent.join(' ')).not.toContain('Diary entry');
+  });
+
   test('text commands: create, move, delete across tools with confirmation and logging', async ({ page }) => {
     await open(page, 'home');
     await loadFixture(page);

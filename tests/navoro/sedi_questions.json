@@ -1,0 +1,482 @@
+[
+[
+"how do i get help",
+"Get help in Sedi"
+],
+[
+"i can't see the tools on the right",
+"Show the tool buttons"
+],
+[
+"how do i add a task",
+"Add or create a task"
+],
+[
+"create a new to do",
+"Add or create a task"
+],
+[
+"add something to my to do list",
+"Add or create a task"
+],
+[
+"new task",
+"Add or create a task"
+],
+[
+"how do i mark a task as done",
+"Complete a task"
+],
+[
+"finish a task",
+"Complete a task"
+],
+[
+"check off a task",
+"Complete a task"
+],
+[
+"move a task to in progress",
+"Move a task to another column"
+],
+[
+"how do i move a task between columns",
+"Move a task to another column"
+],
+[
+"set a timer to review my tasks",
+"Set a review timer"
+],
+[
+"remove all completed tasks",
+"Clear completed tasks"
+],
+[
+"clear done tasks",
+"Clear completed tasks"
+],
+[
+"how do i edit a card",
+"Edit a card"
+],
+[
+"rename a task",
+"Edit a card"
+],
+[
+"change the title of a card",
+"Edit a card"
+],
+[
+"copy a card",
+"Duplicate a card"
+],
+[
+"duplicate a task",
+"Duplicate a card"
+],
+[
+"how do i delete a card",
+"Delete a card"
+],
+[
+"remove a task",
+"Delete a card"
+],
+[
+"throw away a note",
+"Delete a card"
+],
+[
+"move a task to boardly",
+"Move a card or task to another tool (Taskly, Boardly, Timely, Brainly)"
+],
+[
+"send a card to timely",
+"Move a card or task to another tool (Taskly, Boardly, Timely, Brainly)"
+],
+[
+"move a card to another tool",
+"Move a card or task to another tool (Taskly, Boardly, Timely, Brainly)"
+],
+[
+"quickly capture an idea",
+"Capture something to the Universal Board"
+],
+[
+"jot something down fast",
+"Capture something to the Universal Board"
+],
+[
+"move the universal board button",
+"Move the Universal Board button"
+],
+[
+"move the assistant button",
+"Move the assistant"
+],
+[
+"put the buttons back where they were",
+"Put moved buttons back"
+],
+[
+"reset button positions",
+"Put moved buttons back"
+],
+[
+"move the help panel",
+"Move the help panel"
+],
+[
+"switch tools while dragging",
+"Switch tools while dragging a card"
+],
+[
+"add a category",
+"Add a category in Boardly"
+],
+[
+"make a new board category",
+"Add a category in Boardly"
+],
+[
+"rename a category",
+"Rename a category in Boardly"
+],
+[
+"change category color",
+"Change a category colour in Boardly"
+],
+[
+"delete a category",
+"Delete a category in Boardly"
+],
+[
+"how do i add a goal",
+"Add a goal in Boardly"
+],
+[
+"set a new goal on my board",
+"Add a goal in Boardly"
+],
+[
+"add a note to boardly",
+"Add a task or note in Boardly"
+],
+[
+"make a smart goal",
+"Fill in a SMART goal"
+],
+[
+"fill in the smart template",
+"Fill in a SMART goal"
+],
+[
+"select several cards at once",
+"Move several cards at once in Boardly"
+],
+[
+"move multiple cards",
+"Move several cards at once in Boardly"
+],
+[
+"move a card to a different category",
+"File a Boardly card under a different category"
+],
+[
+"switch to week view",
+"Switch Timely views"
+],
+[
+"see my month",
+"Switch Timely views"
+],
+[
+"change the calendar view",
+"Switch Timely views"
+],
+[
+"add something to my day",
+"Add something to your day"
+],
+[
+"schedule something today",
+"Schedule a task today"
+],
+[
+"add a meeting at 3pm",
+"Add a block at a specific time"
+],
+[
+"block time on my calendar",
+"Add a block at a specific time"
+],
+[
+"add a routine",
+"Add a routine"
+],
+[
+"create a daily habit",
+"Add a routine"
+],
+[
+"make something repeat every week",
+"Make something repeat"
+],
+[
+"recurring event",
+"Make something repeat"
+],
+[
+"mark my routine done today",
+"Tick off a routine for today"
+],
+[
+"add a trip",
+"Add a trip or conference"
+],
+[
+"add a conference that lasts several days",
+"Add a trip or conference"
+],
+[
+"how do i add a reminder",
+"Add a reminder"
+],
+[
+"set a reminder for tomorrow",
+"Add a reminder"
+],
+[
+"remind me to call mom",
+"Add a reminder"
+],
+[
+"add a reminder with my voice",
+"Add a reminder by voice"
+],
+[
+"send a reminder to my iphone",
+"Send a reminder to Apple Reminders"
+],
+[
+"connect apple reminders",
+"Set up Apple Reminders"
+],
+[
+"add an event to google calendar",
+"Add an event to your calendar"
+],
+[
+"export an event to my calendar",
+"Add an event to your calendar"
+],
+[
+"plan my week",
+"Plan your week"
+],
+[
+"weekly planning",
+"Plan your week"
+],
+[
+"add to today's plan",
+"Add to today's plan"
+],
+[
+"get something back from the archive",
+"Restore something from the archive"
+],
+[
+"where did my old events go",
+"Restore something from the archive"
+],
+[
+"add a project",
+"Add a project in Timely"
+],
+[
+"set a goal in timely",
+"Set a goal in Timely"
+],
+[
+"how do i write a note",
+"Add or create a note"
+],
+[
+"new note",
+"Add or create a note"
+],
+[
+"dictate a note",
+"Dictate a note"
+],
+[
+"voice note",
+"Dictate a note"
+],
+[
+"make text bold in a note",
+"Format a note"
+],
+[
+"format my note",
+"Format a note"
+],
+[
+"create a folder",
+"Make a folder for notes"
+],
+[
+"organize notes into folders",
+"Make a folder for notes"
+],
+[
+"save a link",
+"Save a link"
+],
+[
+"bookmark a website",
+"Save a link"
+],
+[
+"upload a pdf",
+"Upload a PDF or file"
+],
+[
+"add a file",
+"Upload a PDF or file"
+],
+[
+"turn a link into a task",
+"Turn a link into a task"
+],
+[
+"search for something",
+"Search everything"
+],
+[
+"find a note",
+"Search everything"
+],
+[
+"open my note in google docs",
+"Open a note as a Google Doc"
+],
+[
+"talk to atom",
+"Talk to Atom"
+],
+[
+"brain dump",
+"Unload everything on your mind"
+],
+[
+"get everything out of my head",
+"Unload everything on your mind"
+],
+[
+"send tasks to an ai app",
+"Send project tasks to an AI app (Builder mode)"
+],
+[
+"builder mode",
+"Send project tasks to an AI app (Builder mode)"
+],
+[
+"type to the assistant",
+"Type to the assistant"
+],
+[
+"ask the assistant to move a card",
+"Change things with the assistant"
+],
+[
+"see what the assistant changed",
+"See the assistant's command history"
+],
+[
+"clear the chat with the assistant",
+"Clear the assistant conversation"
+],
+[
+"set up voice",
+"Set up the private voice"
+],
+[
+"change the voice",
+"Change voice settings"
+],
+[
+"delete voice downloads",
+"Remove voice downloads"
+],
+[
+"turn on on-device ai",
+"Turn on the on-device AI"
+],
+[
+"remove the ai model",
+"Remove the on-device AI"
+],
+[
+"use claude",
+"Use Claude or another AI engine"
+],
+[
+"add my openai key",
+"Use Claude or another AI engine"
+],
+[
+"remove my api keys",
+"Remove saved API keys"
+],
+[
+"connect google",
+"Connect your Google account (optional)"
+],
+[
+"change weather location",
+"Change the weather location"
+],
+[
+"set my city for the weather",
+"Change the weather location"
+],
+[
+"what's coming up next",
+"See what's next"
+],
+[
+"download my data",
+"Download your data"
+],
+[
+"back up everything",
+"Download your data"
+],
+[
+"export my data",
+"Download your data"
+],
+[
+"import my data",
+"Import data"
+],
+[
+"restore from a backup file",
+"Import data"
+],
+[
+"delete everything",
+"Delete everything and start over"
+],
+[
+"start over from scratch",
+"Delete everything and start over"
+],
+[
+"where is my data stored",
+"Your data: where it lives and how to keep it safe"
+]
+]

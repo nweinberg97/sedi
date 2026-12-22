@@ -1,0 +1,242 @@
+[
+ [
+  "where do i put a new to do",
+  "Add or create a task"
+ ],
+ [
+  "mark this task finished",
+  "Complete a task"
+ ],
+ [
+  "drag a task into in progress",
+  "Move a task to another column"
+ ],
+ [
+  "remind me when someone hasn't replied",
+  "Set a review timer"
+ ],
+ [
+  "get rid of all the done tasks",
+  "Clear completed tasks"
+ ],
+ [
+  "change the title of a card",
+  "Edit a card"
+ ],
+ [
+  "make a copy of this card",
+  "Duplicate a card"
+ ],
+ [
+  "throw a card away",
+  "Delete a card"
+ ],
+ [
+  "send a card from taskly to timely",
+  "Move a card or task to another tool (Taskly, Boardly, Timely, Brainly)"
+ ],
+ [
+  "quickly jot something down for later",
+  "Capture something to the Universal Board"
+ ],
+ [
+  "the planet button is in my way",
+  "Move the Universal Board button"
+ ],
+ [
+  "reset the buttons i dragged around",
+  "Put moved buttons back"
+ ],
+ [
+  "new life area in boardly",
+  "Add a category in Boardly"
+ ],
+ [
+  "call my health board something else",
+  "Rename a category in Boardly"
+ ],
+ [
+  "make the work tab green",
+  "Change a category colour in Boardly"
+ ],
+ [
+  "get rid of a boardly tab",
+  "Delete a category in Boardly"
+ ],
+ [
+  "write down a goal on my board",
+  "Add a goal in Boardly"
+ ],
+ [
+  "make my goal specific and measurable",
+  "Fill in a SMART goal"
+ ],
+ [
+  "select a bunch of cards and move them together",
+  "Move several cards at once in Boardly"
+ ],
+ [
+  "look at the whole month",
+  "Switch Timely views"
+ ],
+ [
+  "block out 2pm for deep work",
+  "Add a block at a specific time"
+ ],
+ [
+  "set up a morning routine",
+  "Add a routine"
+ ],
+ [
+  "have this happen every tuesday",
+  "Make something repeat"
+ ],
+ [
+  "i'm flying to toronto next week",
+  "Add a trip or conference"
+ ],
+ [
+  "ping me tomorrow to pay rent",
+  "Add a reminder"
+ ],
+ [
+  "get my reminders onto my iphone",
+  "Send a reminder to Apple Reminders"
+ ],
+ [
+  "put a meeting on the calendar",
+  "Add an event to your calendar"
+ ],
+ [
+  "what am i doing this week planning",
+  "Plan your week"
+ ],
+ [
+  "get back something i archived",
+  "Restore something from the archive"
+ ],
+ [
+  "start a new project in timely",
+  "Add a project in Timely"
+ ],
+ [
+  "new note",
+  "Add or create a note"
+ ],
+ [
+  "talk instead of typing a note",
+  "Dictate a note"
+ ],
+ [
+  "make text bold in a note",
+  "Format a note"
+ ],
+ [
+  "group my notes together",
+  "Make a folder for notes"
+ ],
+ [
+  "bookmark a website",
+  "Save a link"
+ ],
+ [
+  "attach a pdf",
+  "Upload a PDF or file"
+ ],
+ [
+  "find that thing i wrote",
+  "Search everything"
+ ],
+ [
+  "brain dump everything",
+  "Unload everything on your mind"
+ ],
+ [
+  "copy my list into chatgpt",
+  "Hand off a list to Claude, ChatGPT or another app"
+ ],
+ [
+  "undo something atom did",
+  "See the assistant's command history"
+ ],
+ [
+  "wipe the chat with atom",
+  "Clear the assistant conversation"
+ ],
+ [
+  "make the microphone work offline",
+  "Set up the private voice"
+ ],
+ [
+  "enable ai on my computer",
+  "Turn on the on-device AI"
+ ],
+ [
+  "use my own claude key",
+  "Use Claude or another AI engine"
+ ],
+ [
+  "set my city for the weather",
+  "Change the weather location"
+ ],
+ [
+  "what's coming up",
+  "See what's next"
+ ],
+ [
+  "export everything",
+  "Download your data"
+ ],
+ [
+  "bring in a backup file",
+  "Import data"
+ ],
+ [
+  "erase all my data",
+  "Delete everything and start over"
+ ],
+ [
+  "i'm running 30 minutes late",
+  "Push back the rest of your day"
+ ],
+ [
+  "show an intention at the top of each day",
+  "Add a daily reminder"
+ ],
+ [
+  "put today on my google calendar",
+  "Send your day to your calendar"
+ ],
+ [
+  "only show the important stuff in my calendar",
+  "Use Focus in Timely"
+ ],
+ [
+  "remove a pdf from my links",
+  "Delete a link, file or link folder"
+ ],
+ [
+  "delete a whole folder of links",
+  "Delete a link, file or link folder"
+ ],
+ [
+  "turn a saved article into a to do",
+  "Turn a link into a task"
+ ],
+ [
+  "open my note in google docs",
+  "Open a note as a Google Doc"
+ ],
+ [
+  "ask atom to move a card",
+  "Change things with the assistant"
+ ],
+ [
+  "delete my saved api key",
+  "Remove saved API keys"
+ ],
+ [
+  "log in with google",
+  "Connect your Google account (optional)"
+ ]
+]
