@@ -4,7 +4,7 @@ Sedi is a calm workspace that runs entirely in your browser: tasks (Taskly), lif
 
 ## Feature: Cards
 
-Every task, goal, note, event, reminder and link is the same kind of thing: a card with a title, optional details and the tool it lives in. Move a card to another tool and it takes that tool's shape: a task in Taskly, a note in Brainly, an event or reminder in Timely, a goal, task or note in Boardly. Double-click a card, or use its ⋯ Details button, to edit it.
+Every task, goal, note, event, reminder and link is the same kind of thing: a card with a title, optional details and the tool it lives in. Move a card to another tool and it takes that tool's shape: a task in Taskly, a note in Brainly, an event or reminder in Timely, a goal, task or note in Boardly. Click a card to open its details; double-click its title to rename it in place. The ⋯ button has Open details, Summarize, Move to…, Duplicate and Delete.
 
 ## Feature: Getting around
 
