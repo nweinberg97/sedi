@@ -21,8 +21,9 @@ import { parseCommands, looksLikeCommand } from './commands.js';
 import { openUnload } from './unload.js';
 import { learnFix, forgetFix, clearFixes, listFixes } from './vocab.js';
 import { renderResults, searchCards, placeOf } from './search.js';
+import { teachableText, wordsEditor } from './teach.js';
 
-let token, tray, output, input, statusEl, orb, caption, earsChip, live;
+let token, tray, output, input, statusEl, orb, caption, earsChip, live, modeDesc;
 let session = null;
 let unloadCtl = null, modes = null;   // the Unload session, while it's open
 let vstate = 'idle';    // idle | preparing | listening | hearing | thinking
@@ -30,7 +31,7 @@ let vstate = 'idle';    // idle | preparing | listening | hearing | thinking
 export function buildAssistant() {
   token = h('button', { class: 'assistant-token', 'aria-label': 'Atom (⌘K to type)', title: 'Atom · Tap to open · Hold to talk until you let go · Drag to move', 'aria-expanded': 'false' }, icon('atom'));
   output = h('div', { class: 'as-output', 'aria-live': 'polite' });
-  input = h('input', { class: 'as-input', type: 'text', placeholder: 'Search everything, or tell Sedi what to change', 'aria-label': 'Search, or tell Sedi what to change', autocomplete: 'off', spellcheck: 'false' });
+  input = h('textarea', { class: 'as-input', rows: 1, placeholder: 'Find, summarize, or change one thing', 'aria-label': 'Search, or tell Sedi what to change', autocomplete: 'off', spellcheck: 'false' });
   live = h('div', { class: 'as-live', hidden: true });
   statusEl = h('span', { class: 'as-status' });
   earsChip = h('span', { class: 'as-ears' });
@@ -39,16 +40,18 @@ export function buildAssistant() {
   const more = h('button', { class: 'icon-btn xs', 'aria-label': 'More', title: 'More', onclick: e => openMore(e.currentTarget) }, icon('more'));
   // Two modes, side by side at the top: Ask (a question or a change) and Unload (talk it all out).
   modes = h('div', { class: 'as-modes', role: 'tablist', 'aria-label': 'Atom mode' },
-    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'ask' }, title: 'Search everything you’ve saved, or tell Sedi what to change', onclick: () => setMode('ask') }, 'Search'),
-    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'unload' }, title: 'Talk it all out; Atom pulls out the cards', onclick: () => setMode('unload') }, 'Unload'));
+    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'ask' }, title: 'One thing at a time: find, summarize, or a quick change', onclick: () => setMode('ask') }, 'Ask'),
+    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'unload' }, title: 'Everything at once: Atom sorts it into cards and moves you approve', onclick: () => setMode('unload') }, 'Brain dump'));
+  modeDesc = h('p', { class: 'as-mode-desc', 'aria-live': 'polite' });
   tray = h('section', { class: 'assistant-tray', 'aria-label': 'Atom', hidden: true, dataset: { view: 'voice', state: 'idle' } },
     // Its name sits in the middle, as a title (not a button); the two modes sit centred beneath it.
     h('div', { class: 'as-head' },
       h('div', { class: 'as-head-side' }, earsChip),
       h('div', { class: 'as-name' }, h('strong', {}, 'Atom'), statusEl),
-      h('div', { class: 'as-head-side end' }, h('button', { class: 'icon-btn xs as-sum-btn', type: 'button', 'aria-label': 'Summarize…', title: 'Summarize: pick exactly what Atom may read', onclick: () => { if (tray.dataset.view === 'unload') setMode('ask'); if (tray.dataset.view === 'voice') setView('type'); openPicker(); } }, icon('sparkle')), more,
+      h('div', { class: 'as-head-side end' }, more,
         h('button', { class: 'icon-btn xs', 'aria-label': 'Close assistant', title: 'Close', onclick: () => toggle(false) }, icon('x')))),
     h('div', { class: 'as-modes-row' }, modes),
+    modeDesc,
     live,
     output,
     h('div', { class: 'as-voice' },
@@ -65,8 +68,11 @@ export function buildAssistant() {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (live.dataset.q !== input.value.trim()) { clearTimeout(liveTimer); paintLive(); } stepLive(e.key === 'ArrowDown' ? 1 : -1); return; }
     // A result picked with the arrow keys opens on Enter; otherwise Enter sends it (a command, or a question).
     const picked = live.querySelector('.sr-item.on');
-    if (e.key === 'Enter' && picked) { e.preventDefault(); picked.click(); }
+    if (e.key === 'Enter' && picked) { e.preventDefault(); picked.click(); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(input.value); }
   });
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 96) + 'px'; };
+  input.addEventListener('input', grow);
   let liveTimer = 0;
   input.addEventListener('input', () => { live.querySelector('.sr-item.on')?.classList.remove('on'); clearTimeout(liveTimer); liveTimer = setTimeout(paintLive, 70); });
   makeDraggable();
@@ -126,6 +132,8 @@ function openPicker() {
 const openResult = c => { toggle(false); revealCard(c.id); };
 function paintLive() {
   const q = input.value.trim();
+  // A sentence that asks for a change, or a long one, is a request, not a search: no results under it.
+  if (q && (q.split(/\s+/).length > 6 || looksLikeCommand(q) || /^(?:summari[sz]e|sum up|recap)\b/i.test(q))) { live.hidden = true; live.replaceChildren(); live.dataset.q = q; output.hidden = false; return; }
   if (!q) { live.hidden = true; live.replaceChildren(); live.dataset.q = ''; output.hidden = false; return; }
   live.replaceChildren(renderResults(q, { onOpen: openResult }).el);
   live.dataset.q = q;
@@ -208,11 +216,11 @@ function greet() {
   // Calm by default: one quiet line. The very first time, two examples show what it can do; never again.
   const first = !store.pref('atomGreeted');
   store.setPref('atomGreeted', true);
-  const tries = ['What’s next today?', 'Remind me to call mom tomorrow at 9am'];
+  const tries = ['What’s next today?', 'Find my launch notes', 'Move dentist to Friday'];
   output.replaceChildren(h('div', { class: 'as-hint' },
-    h('p', {}, 'Type to search everything you’ve saved, or tell Sedi what to change. You confirm every change.'),
-    first ? h('div', { class: 'as-tries' }, tries.map(t => h('button', { class: 'as-try', type: 'button', onclick: () => submit(t, { fromVoice: tray.dataset.view === 'voice' }) }, t))) : null,
-    h('button', { class: 'as-sum-open', type: 'button', onclick: () => openPicker() }, icon('sparkle'), 'Summarize something…')));
+    h('p', {}, 'Type a few words to find anything you’ve saved, or ask for one change. You confirm every change.'),
+    h('div', { class: 'as-tries' }, ...(first ? tries.map(t => h('button', { class: 'as-try', type: 'button', onclick: () => submit(t, { fromVoice: tray.dataset.view === 'voice' }) }, t)) : []),
+      h('button', { class: 'as-try', type: 'button', onclick: () => openPicker() }, icon('sparkle'), 'Summarize…'))));
 }
 /** Clear conversation forgets everything said in it: the messages on screen, the last question kept
  *  for "Ask Claude", and the command history (which records the words of each command). Undo puts it back. */
@@ -255,8 +263,21 @@ function toggle(force, { view = 'voice', listen = true } = {}) {
 }
 
 // ---------- Modes: Ask and Unload ----------
+// What each mode is for, said once each time you open it; it fades after half a minute.
+const MODE_DESC = {
+  ask: 'One thing at a time: find something, summarize it, or make a quick change.',
+  unload: 'Everything at once: say what’s on your mind. Atom sorts it into cards and moves, and you tick what to keep.',
+};
+let descTimer = 0, descShown = '';
 function paintModes() {
   const m = tray.dataset.view === 'unload' ? 'unload' : 'ask';
+  if (modeDesc && descShown !== m) {
+    descShown = m;
+    modeDesc.textContent = MODE_DESC[m];
+    modeDesc.classList.remove('faded');
+    clearTimeout(descTimer);
+    descTimer = setTimeout(() => modeDesc.classList.add('faded'), 30000);
+  }
   modes.querySelectorAll('.as-mode').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   modes.querySelector('[data-mode="unload"]').hidden = false; // always there: without a mic, Unload takes typing
   // No microphone here (blocked, or the sandbox): typing only, with no buttons that would just error.
@@ -290,6 +311,7 @@ function startUnload() {
   unloadCtl = openUnload(tray, {
     ctx: commandContext,
     execute,
+    describe,
     // When an AI is ready (on-device or connected), it reads the thoughts the rules couldn't place.
     understand: text => (smartEngine() ? restate(text, commandContext()).catch(() => null) : Promise.resolve(null)),
     engines: whatsRunning,
@@ -430,7 +452,8 @@ async function submit(text, { fromVoice = false } = {}) {
   input.value = '';
   paintLive();
   if (output.querySelector('.as-hint')) output.replaceChildren();
-  say(text, 'me');
+  say(fromVoice ? teachableText(text) : text, 'me');
+  input.style.height = '';
   // A pending confirmation takes yes/no answers first.
   if (pending) {
     // Deleting is never done on a spoken "yes": it takes a tap or click on Confirm.
@@ -508,6 +531,19 @@ const needsVoiceSetup = () => earsNow() === 'device' && hearingState().status !=
 
 // ---------- First time: why there's a download, and what stays private ----------
 const downloadSize = () => `about ${hearingModel().size.replace(/^about /, '')}`;
+/** While the private voice downloads: a few words Atom should spell your way. Skippable, and editable later. */
+function showWordsSetup() {
+  const card = h('div', { class: 'voice-intro words-setup' },
+    h('div', { class: 'vi-badge' }, icon('sparkle'), 'Before we start'),
+    h('strong', { class: 'vi-title' }, 'Teach Atom your words'),
+    h('p', {}, 'Speech recognition doesn’t know your name, your products or your slang. Add a few words you use a lot, and Atom will spell them your way. You can always click a word it gets wrong to fix it.'),
+    wordsEditor(),
+    h('div', { class: 'vi-actions' },
+      h('span', { class: 'muted small ws-status' }, 'Your private voice is downloading…'),
+      h('button', { class: 'btn primary sm', type: 'button', onclick: () => { store.setPref('wordsSetupSeen', true); card.remove(); talk(); } }, 'Start talking')));
+  output.replaceChildren(card);
+  setTimeout(() => card.querySelector('input')?.focus(), 50);
+}
 function showVoiceIntro() {
   setState('idle', 'Set up private voice to talk');
   const more = h('div', { class: 'vi-more', hidden: true },
@@ -525,7 +561,7 @@ function showVoiceIntro() {
     more,
     h('div', { class: 'vi-actions' },
       h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { card.remove(); greet(); say(h('span', {}, h('b', {}, 'No download needed. '), 'Type here, or speak with your keyboard’s dictation. ', dictationTip())); setView('type'); } }, 'Type or dictate instead'),
-      h('button', { class: 'btn primary sm', type: 'button', onclick: () => { store.setPref('voiceSetupOk', hearingModel().id); card.remove(); talk(); } }, 'Set up private voice')));
+      h('button', { class: 'btn primary sm', type: 'button', onclick: () => { store.setPref('voiceSetupOk', hearingModel().id); card.remove(); prepareHearing().catch(() => {}); showWordsSetup(); } }, 'Set up private voice')));
   output.replaceChildren(card);
 }
 
@@ -774,7 +810,7 @@ const whenLabel = w => {
   return parts.join(' ');
 };
 function where(c) {
-  if (c.tool === 'taskly') return `Taskly${c.column ? `, ${COLUMNS.find(x => x.id === c.column)?.name}` : ''}`;
+  if (c.tool === 'taskly') return `Taskly${c.column ? `, ${COLUMNS.find(x => x.id === c.column)?.name}${c.column === 'todo' ? ' (today’s plan)' : ''}` : ''}`;
   if (c.tool === 'boardly') return `Boardly${c.tabName ? `, ${c.tabName}` : ''}`;
   if (c.tool === 'timely' && c.plan) return c.plan === 'monthplan' ? 'your monthly plan' : 'your weekly plan';
   if (c.tool === 'timely' && c.board) return `Timely ${c.board === 'goals' ? 'goal' : 'project'} “${c.containerName}”`;
@@ -785,7 +821,7 @@ export function describe(c) {
   switch (c.kind) {
     case 'open': return `Open ${c.route[0].toUpperCase() + c.route.slice(1)}`;
     case 'create': return `Create ${c.reminder ? 'reminder' : c.type} “${c.title}” in ${where(c)}`;
-    case 'move': return c.tool === c.card.tool && c.tool === 'timely' ? `Reschedule “${c.card.title}” to ${whenLabel(c.when)}` : `Move “${c.card.title}” to ${where(c)}`;
+    case 'move': return c.tool === c.card.tool && c.tool === 'timely' && !c.plan && !c.board ? `Reschedule “${c.card.title}” to ${whenLabel(c.when)}` : `Move “${c.card.title}” to ${where(c)}`;
     case 'complete': return `Mark “${c.card.title}” as done`;
     case 'delete': return `Delete “${c.card.title}” from ${TOOL_NAMES[c.card.tool]}`;
     case 'rename': return `Rename “${c.card.title}” to “${c.title}”`;
@@ -955,11 +991,13 @@ function openVoiceSettings() {
   const offH = onHearingChange(paintHear);
   paintHear();
   const hear = h('div', { class: 'vs-group', role: 'radiogroup', 'aria-label': 'Hearing' },
-    choice('hearing', 'device', hearingPref(), 'Private, on this device', 'Your voice is turned into text on your computer and never leaves it. Only the words are kept; the recording is wiped as soon as it’s transcribed.', hearStatus),
-    choice('hearing', 'auto', hearingPref(), 'Private, with a quick start', 'Uses your browser’s speech recognition until the private model has downloaded. In Chrome, that audio goes to Google.'),
+    choice('hearing', 'device', hearingPref(), 'Private, on this device', 'Your voice never leaves your computer. Only the words are kept.', hearStatus),
+    choice('hearing', 'auto', hearingPref(), 'Private, with a quick start', 'Your browser listens until the private voice has downloaded. In Chrome, that audio goes to Google.'),
     choice('hearing', 'browser', hearingPref(), 'Browser speech recognition', 'Nothing to download. In Chrome, your audio is processed by Google.'));
-  const size = h('div', { class: 'vs-group vs-row', role: 'radiogroup', 'aria-label': 'Hearing accuracy' },
-    ...Object.entries(HEARING_MODELS).map(([k, m]) => choice('hearingModel', k, hearingModelKey(), m.label, { accurate: `Fewest mistakes. ${m.size}, once. Best on a computer.`, fast: `Moonshine, built for live speech. Very quick. English only. ${m.size}, once.`, light: `Smaller. ${m.size}, once. Best on a phone.` }[k])));
+  const NOTES = { accurate: 'Fewest mistakes. Best on a computer.', fast: 'Quickest. English only.', light: 'Smaller. Best on a phone.' };
+  const sizeTag = m => h('span', { class: 'vs-tag' }, m.size.replace(/^about (\d+)–(\d+)/, '~$2'));
+  const size = h('div', { class: 'vs-group vs-stack', role: 'radiogroup', 'aria-label': 'Hearing accuracy' },
+    ...Object.entries(HEARING_MODELS).map(([k, m]) => choice('hearingModel', k, hearingModelKey(), m.label, NOTES[k] || '', sizeTag(m))));
   size.addEventListener('change', e => {
     store.setPref('hearingModel', e.target.value);
     size.querySelectorAll('.vs-choice').forEach(l => l.classList.toggle('on', l.contains(e.target)));
@@ -980,33 +1018,25 @@ function openVoiceSettings() {
     resetHearing();
     toast(n ? 'Removed the downloaded voice files. They’ll download again if you use voice.' : 'No voice files were stored on this device.');
   } }, icon('trash'), 'Remove voice downloads');
-  // Words Sedi knows: your own fixes, kept on this device only. Add one, or remove any.
-  const wordsList = h('div', { class: 'vw-list' });
-  const paintWords = () => {
+  // Words Atom knows: the ones you taught it, and the fixes it learned when you clicked a word it got wrong.
+  const fixList = h('div', { class: 'vw-list' });
+  const paintFixes = () => {
     const list = listFixes();
-    wordsList.replaceChildren(...(list.length ? list.slice().reverse().map(([heard, meant]) => h('span', { class: 'vw-chip' },
+    fixList.replaceChildren(...(list.length ? list.slice().reverse().map(([heard, meant]) => h('span', { class: 'vw-chip' },
       h('s', {}, heard), ' → ', h('b', {}, meant),
-      h('button', { class: 'icon-btn xs', type: 'button', 'aria-label': `Forget ${meant}`, onclick: () => { forgetFix(heard); paintWords(); } }, icon('x'))))
-      : [h('small', { class: 'muted' }, 'None yet. Fix a word in an Unload transcript and it shows up here.')]));
+      h('button', { class: 'icon-btn xs', type: 'button', 'aria-label': `Forget ${meant}`, onclick: () => { forgetFix(heard); paintFixes(); } }, icon('x'))))
+      : [h('small', { class: 'muted' }, 'None yet. Click any word Atom got wrong to fix it, and it shows up here.')]));
   };
-  paintWords();
-  const heardIn = h('input', { class: 'field-input sm', placeholder: 'What it writes (e.g. lisben)', 'aria-label': 'What Sedi writes' });
-  const meantIn = h('input', { class: 'field-input sm', placeholder: 'What you mean (Lisbon)', 'aria-label': 'What you mean' });
-  const addWord = () => { if (learnFix(heardIn.value, meantIn.value)) { heardIn.value = meantIn.value = ''; paintWords(); } };
-  [heardIn, meantIn].forEach(i => i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') addWord(); }));
-  const words = h('div', { class: 'vw' },
-    h('p', { class: 'muted small' }, 'Sedi already knows its own name, its tools, common apps, and the names in your cards. Teach it anything else it gets wrong. These stay on this device.'),
-    wordsList,
-    h('div', { class: 'vw-add' }, heardIn, h('span', { 'aria-hidden': 'true' }, '→'), meantIn, h('button', { class: 'btn ghost sm', type: 'button', onclick: addWord }, 'Add')),
-    listFixes().length ? h('button', { class: 'linkish small', type: 'button', onclick: () => { clearFixes(); paintWords(); } }, 'Forget all my words') : null);
+  paintFixes();
+  const words = h('div', { class: 'vw' }, wordsEditor(), h('h4', { class: 'vs-sub' }, 'Fixes Atom learned'), fixList);
+  const removeLink = h('button', { class: 'linkish vs-remove', type: 'button', onclick: () => removeBtn.click() }, 'Remove voice downloads');
   modal({
     title: 'Voice and hearing', className: 'voice-settings',
     body: h('div', { class: 'vs' },
+      h('h3', { class: 'vs-h' }, 'Your words'), h('p', { class: 'muted small vs-lede' }, 'Names, products and slang Atom should spell your way. They stay on this device.'), words,
       h('h3', { class: 'vs-h' }, 'Hearing you'), hear,
       h('h3', { class: 'vs-h' }, 'Accuracy'), size,
-      h('h3', { class: 'vs-h' }, 'Words Sedi knows'), words,
-      h('p', { class: 'muted small' }, 'Hold the atom and talk, or open Atom and tap the circle. Atom writes down what you said and answers on screen. Space bar works too.'),
-      h('div', { class: 'vs-foot' }, storageNote, removeBtn)),
+      h('div', { class: 'vs-foot' }, storageNote, removeLink)),
     actions: [{ label: 'Done', kind: 'primary' }],
     onClose: () => offH(),
   });

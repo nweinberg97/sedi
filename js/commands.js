@@ -195,6 +195,11 @@ function extractDest(text, ctx) {
   let rest = text;
   const dest = {};
   let m;
+  // Today's plan is Taskly's To do column: "to my daily plan", "onto today's plan"
+  if ((m = /\b(?:to|on|onto|in|into|for)\s+(?:the\s+|my\s+)?(?:today'?s|daily|day|day's)\s+(?:plan|list)\b/i.exec(rest))) {
+    dest.tool = 'taskly'; dest.column = 'todo';
+    return { dest, rest: tidy(rest.replace(m[0], ' ')) };
+  }
   // Timely plans: "to this week's plan", "on my weekly plan", "for the month plan"
   if ((m = /\b(?:to|on|onto|in|into|for)\s+(?:the\s+|my\s+)?(?:(?:this|next)\s+)?(week|weekly|month|monthly)(?:'?s)?\s+(?:plan|plans|list|goals)\b|\b(?:to|on|in|into|for)\s+(?:the\s+|my\s+)?plan\s+for\s+(?:this|the)\s+(week|month)\b/i.exec(rest))) {
     dest.tool = 'timely'; dest.plan = /week/i.test(m[1] || m[2]) ? 'weekplan' : 'monthplan';

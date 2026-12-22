@@ -13,6 +13,7 @@ import { dictate as listen, canListen } from './speech.js'; // card mics: instan
 import { crunch } from './sound.js';
 import { pickEmoji } from './emoji.js';
 import { summaryFor, noteText, openSummary } from './summaries.js';
+import { searchCards, placeOf } from './search.js';
 import * as google from './google.js';
 import { addTaskFrom } from './taskly.js';
 
@@ -99,14 +100,14 @@ function runSearch(quiet = false) {
   if (!quiet) { renderDash(); renderCanvas(); }
   if (!q) { results.hidden = true; return; }
   const inBrainly = store.cardsWhere(c => c.tool === 'brainly' && matches(c, q)).length;
-  const others = store.allCards().filter(c => c.tool !== 'brainly' && matches(c, q))
-    .sort((a, b) => (b.title.toLowerCase().includes(q) ? 1 : 0) - (a.title.toLowerCase().includes(q) ? 1 : 0) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10);
+  // Elsewhere in Sedi: the same search as Atom's, so both find the same things in the same order.
+  const others = searchCards(q, { limit: 40 }).map(r => r.c).filter(c => c.tool !== 'brainly').slice(0, 10);
   results.hidden = false;
   results.replaceChildren(
     h('div', { class: 'result-note' }, inBrainly ? `${inBrainly} match${inBrainly === 1 ? '' : 'es'} in Brainly, shown below. Everything else is hidden.` : 'No matches in Brainly.'),
     ...(others.length ? [h('div', { class: 'result-sub' }, 'Elsewhere in Sedi'), ...others.map(c => h('button', {
       class: 'result', onclick: () => { results.hidden = true; revealCard(c.id); },
-    }, typeIcon(c.type), h('span', { class: 'result-title' }, c.title), h('span', { class: 'result-tool' }, TOOL_NAMES[c.tool])))] : []));
+    }, typeIcon(c.type), h('span', { class: 'result-title' }, c.title), h('span', { class: 'result-tool' }, placeOf(c))))] : []));
 }
 
 // ---------- My Links ----------

@@ -4896,3 +4896,45 @@ body[data-drop-kind="boardly-tab"] .drag-ghost { scale: 0.42; opacity: 0.92; }
 .add-expander.drop::after { content: ""; position: absolute; left: -40px; right: 0; top: 100%; height: 10px; }
 .add-expander.drop .ax-items > .add-btn { border-color: transparent; background: none; box-shadow: none; border-radius: 10px; }
 .add-expander.drop .ax-items > .add-btn:hover, .add-expander.drop .ax-items > .add-btn:focus-visible { background: var(--well); }
+
+/* ---------- Atom: Ask and Brain dump ---------- */
+.as-mode-desc { margin: -2px 8px 4px; text-align: center; font-size: 12.5px; line-height: 1.45; color: var(--muted); transition: opacity .6s ease, max-height .6s ease, margin .6s ease; max-height: 60px; overflow: hidden; }
+.as-mode-desc.faded { opacity: 0; max-height: 0; margin: 0; }
+.as-tries .as-try svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
+textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96px; padding: 7px 2px; font: inherit; font-size: 14px; line-height: 1.45; overflow-y: auto; }
+.as-form { align-items: flex-end; }
+@media (max-width: 700px) { .assistant-tray textarea.as-input { font-size: 16px; } }
+/* Words Atom wrote down: click one to teach Atom what you said */
+.teachable .tw { border-radius: 3px; cursor: pointer; transition: background .12s; }
+.teachable .tw:hover, .teachable .tw:focus-visible { background: color-mix(in srgb, #f5d76e 45%, transparent); outline: none; text-decoration: underline dotted; text-underline-offset: 3px; }
+.teach-pop { display: flex; flex-direction: column; gap: 8px; width: 260px; font-size: 13px; }
+.teach-pop p { margin: 0; }
+.teach-row { display: flex; gap: 6px; align-items: center; }
+.teach-row .field-input { flex: 1; min-width: 0; }
+.tw-editor { display: flex; flex-direction: column; gap: 8px; }
+.tw-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--well); font-size: 12.5px; }
+.tw-chip.built { padding-right: 10px; color: var(--muted); }
+.tw-chip button { display: grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: none; color: var(--faint); cursor: pointer; }
+.tw-chip button:hover { background: var(--line); color: var(--ink); }
+.tw-chip button svg { width: 11px; height: 11px; }
+.words-setup .vi-actions { align-items: center; }
+/* Brain dump: tick what to keep, then add them all */
+.ul-ok { flex: none; width: 16px; height: 16px; accent-color: var(--ink); cursor: pointer; }
+.ul-row.maybe:not(:has(.ul-ok:checked)) { opacity: .78; }
+.ul-action .ul-act-text { font-size: 13.5px; font-weight: 550; }
+.ul-action.delete .ul-act-text { color: #b8383d; }
+.ul-tosort.btn { height: 28px; padding: 0 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12.5px; }
+.ul-tosort.btn:disabled { background: var(--well); color: var(--muted); opacity: 1; }
+
+/* ---------- Voice and hearing, calmer ---------- */
+.voice-settings .vs-stack { display: flex; flex-direction: column; gap: 6px; }
+.voice-settings .vs-stack .vs-choice { align-items: center; padding: 10px 12px; }
+.voice-settings .vs-stack .vs-text { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; width: 100%; }
+.voice-settings .vs-stack .vs-text b { grid-column: 1; }
+.voice-settings .vs-stack .vs-text small { grid-column: 1; }
+.voice-settings .vs-tag { grid-column: 2; grid-row: 1 / span 2; font-size: 11.5px; color: var(--muted); background: var(--well); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.voice-settings .vs-sub { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.voice-settings .vs-lede { margin: -4px 0 8px; }
+.voice-settings .vs-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.voice-settings .vs-remove { font-size: 12.5px; color: #b8383d; white-space: nowrap; }

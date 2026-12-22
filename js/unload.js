@@ -9,8 +9,9 @@ import * as store from './store.js';
 import { h, icon, toast, todayKey, editInline } from './util.js';
 import { learnFromEdit } from './vocab.js';
 import { hearStream, earsNow, isMicBlocked } from './speech.js';
-import { suggest, commandFor, whenWords, tidyTitle, TYPE_LABEL } from './unload-parse.js';
-import { parseCommands } from './commands.js';
+import { suggest, commandFor, whenWords, tidyTitle, TYPE_LABEL, splitThoughts } from './unload-parse.js';
+import { teachableText } from './teach.js';
+import { parseCommands, looksLikeCommand } from './commands.js';
 import { tick } from './sound.js';
 import { moveDestinations, destinationLabel, moveSelect, moveCardTo, currentDestination } from './cards.js';
 import { popover, closePopovers } from './util.js';
@@ -66,7 +67,7 @@ export function openUnload(host, api) {
 
   const clock = h('span', { class: 'ul-clock' }, '0:00');
   const status = h('span', { class: 'ul-status' }, 'Starting…');
-  const toSort = h('button', { class: 'ul-tosort', type: 'button', hidden: true, onclick: () => jumpToOpen() });
+  const toSort = h('button', { class: 'btn primary sm ul-tosort', type: 'button', hidden: true, onclick: () => addTicked() });
   const clearBtn = h('button', { class: 'linkish ul-clear', type: 'button', hidden: true, onclick: () => clearUnfiled() }, 'Clear unfiled');
   const live = h('p', { class: 'ul-live', 'aria-live': 'polite' });
   const feed = h('div', { class: 'ul-feed' });
@@ -86,7 +87,7 @@ export function openUnload(host, api) {
       h('span', {}, e.sort ? ` Sorting: ${e.sort}.` : ' Sorting: Sedi’s built-in rules.'),
       !e.brainOn && api.openBrain ? h('button', { class: 'linkish', type: 'button', onclick: () => api.openBrain() }, 'Sort smarter') : null].filter(Boolean));
   };
-  const panel = h('div', { class: 'unload', role: 'region', 'aria-label': 'Unload' },
+  const panel = h('div', { class: 'unload', role: 'region', 'aria-label': 'Brain dump' },
     h('div', { class: 'ul-head' },
       h('span', { class: 'ul-dot', 'aria-hidden': 'true' }),
       status, h('span', { class: 'head-spacer' }), clock),
@@ -103,9 +104,10 @@ export function openUnload(host, api) {
   const paintStatus = () => {
     panel.dataset.state = finished ? 'done' : paused ? 'paused' : 'listening';
     status.textContent = finished ? 'Finished' : typing ? 'Typing' : paused ? 'Paused' : waiting > 0 ? 'Listening · writing…' : 'Listening';
-    const n = openRows().length;
+    const n = openRows().length, ticked = openRows().filter(r => r.ok?.checked).length;
     toSort.hidden = !n;
-    toSort.textContent = `${n} to sort`;
+    toSort.disabled = !ticked;
+    toSort.textContent = ticked ? `Add ${ticked} ticked` : `${n} to review`;
     const u = unfiled().length;
     clearBtn.hidden = !u;
     clearBtn.textContent = `Clear unfiled (${u})`;
@@ -121,6 +123,13 @@ export function openUnload(host, api) {
     const before = feed.scrollTop;
     feed.prepend(el);
     if (before > 4) feed.scrollTop = before + el.offsetHeight + 8;
+  }
+  // Nothing changes until you say so: tick what's right, then add them all at once.
+  function addTicked() {
+    const list = openRows().filter(r => r.ok?.checked);
+    list.forEach(r => r.add());
+    if (list.length) toast(`Added ${list.length}`);
+    paintStatus();
   }
   function jumpToOpen() {
     const r = openRows()[0];
@@ -176,7 +185,8 @@ export function openUnload(host, api) {
   // ---------- Chunks and suggestions ----------
   // What was heard, small and quiet. Tap to read it all; the pencil fixes a misheard word, and Sedi learns it.
   function saidEl(entry) {
-    const p = h('p', { class: 'ul-said', title: 'Tap to show all', onclick: () => { if (!p.isContentEditable) p.classList.toggle('open'); } }, entry.text);
+    const p = h('p', { class: 'ul-said', title: 'Click a word Atom got wrong to fix it', onclick: () => { if (!p.isContentEditable) p.classList.toggle('open'); } },
+      teachableText(entry.text, { onFix: t => { entry.text = t; } }));
     const fix = h('button', { class: 'icon-btn xs ul-fix', type: 'button', 'aria-label': 'Fix a misheard word', title: 'Fix a misheard word (Sedi learns it)', onclick: e => {
       e.stopPropagation();
       p.classList.add('open');
@@ -190,11 +200,18 @@ export function openUnload(host, api) {
   }
   function addChunk(text) {
     const ctx = api.ctx();
-    const sugs = suggest(text, { now: new Date(), tabs: ctx.tabs, cards: ctx.cards, plan: ctx.plan });
+    // A thought that changes something you already have ("move the dentist thing to my weekly plan") becomes a
+    // change to approve, not a new card. Everything else is sorted into cards as before.
+    const actions = [], rest = [];
+    for (const t of splitThoughts(text)) {
+      const cmds = looksLikeCommand(t) ? parseCommands(t, ctx).filter(c => ['move', 'complete', 'delete', 'rename'].includes(c.kind) && c.card) : [];
+      if (cmds.length) actions.push(...cmds); else rest.push(t);
+    }
+    const sugs = rest.length ? suggest(rest.join('. '), { now: new Date(), tabs: ctx.tabs, cards: ctx.cards, plan: ctx.plan }) : [];
     const entry = { text, el: null, deleted: false };
-    if (sugs.length) {
+    if (sugs.length || actions.length) {
       const said = saidEl(entry);
-      entry.el = h('div', { class: 'ul-chunk' }, h('div', { class: 'ul-sugs' }, sugs.map(row)), said);
+      entry.el = h('div', { class: 'ul-chunk' }, h('div', { class: 'ul-sugs' }, ...actions.map(actionRow), ...sugs.map(row)), said);
     } else {
       // Nothing to file: one quiet line. Delete it, or make a card if Atom missed something.
       const del = h('button', { class: 'icon-btn xs ul-del', type: 'button', 'aria-label': 'Delete this line', title: 'Delete (it won’t be saved)', onclick: () => remove() }, icon('trash'));
@@ -234,9 +251,28 @@ export function openUnload(host, api) {
     addTop(entry.el);
     paintStatus();
   }
+  function actionRow(cmd) {
+    const ok = h('input', { type: 'checkbox', class: 'ul-ok', checked: cmd.kind !== 'delete', 'aria-label': 'Do this', onchange: () => paintStatus() });
+    const r = h('div', { class: `ul-row ul-action ${cmd.kind}` },
+      h('div', { class: 'ul-row-main' }, ok, h('span', { class: 'ul-act-text' }, api.describe ? api.describe(cmd) : cmd.kind)),
+      h('div', { class: 'ul-row-foot' }, h('span', { class: 'ul-act-note muted small' }, cmd.kind === 'delete' ? 'Tick to delete (you can Undo)' : 'A change to something you have'),
+        h('span', { class: 'head-spacer' }),
+        h('button', { class: 'icon-btn xs ul-dismiss', type: 'button', 'aria-label': 'Dismiss', title: 'Dismiss', onclick: () => { r.state = 'dismissed'; r.classList.add('gone'); setTimeout(() => { r.remove(); paintStatus(); }, 180); } }, icon('x'))));
+    r.state = 'open'; r.ok = ok;
+    rows.add(r);
+    r.add = () => {
+      if (r.state !== 'open') return;
+      try { api.execute(cmd); } catch (err) { toast(`Couldn’t do that: ${err.message}`); return; }
+      r.state = 'added'; tick();
+      r.classList.add('added');
+      r.replaceChildren(h('div', { class: 'ul-done' }, icon('check'), h('span', {}, api.describe ? api.describe(cmd) : 'Done')));
+      paintStatus();
+    };
+    return r;
+  }
   function row(s) {
     const title = h('input', { class: 'ul-title', value: s.title, 'aria-label': 'Card title' });
-    title.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') add(); });
+    title.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { ok.checked = true; paintStatus(); title.blur(); } });
     const type = h('select', { class: 'ul-type', 'aria-label': 'What it becomes' },
       TYPES.map(t => h('option', { value: t, selected: t === s.type }, TYPE_LABEL[t])));
     // Where it goes: Atom's guess (your own project or folder, when you named it), else the usual home.
@@ -260,13 +296,13 @@ export function openUnload(host, api) {
     };
     type.addEventListener('change', () => { if (!picked) { const g = guessDestination(s.raw || s.title, type.value); dest = g || defaultDestination(type.value, s.tab); guessed = !!g; } paintWhere(); });
     paintWhere();
+    const ok = h('input', { type: 'checkbox', class: 'ul-ok', checked: !!s.sure, 'aria-label': 'Keep this card', title: s.sure ? 'Atom is fairly sure. Untick to leave it out.' : 'Atom isn’t sure. Tick to keep it.', onchange: () => paintStatus() });
     const r = h('div', { class: `ul-row ${s.sure ? 'sure' : 'maybe'} ${s.ai ? 'from-ai' : ''}`, title: s.ai ? 'Atom read this one with its on-device brain' : '' },
-      h('div', { class: 'ul-row-main' }, type, title),
+      h('div', { class: 'ul-row-main' }, ok, type, title),
       h('div', { class: 'ul-row-foot' }, where,
         h('span', { class: 'head-spacer' }),
-        h('button', { class: 'icon-btn xs ul-dismiss', type: 'button', 'aria-label': 'Dismiss', title: 'Dismiss', onclick: () => dismiss() }, icon('x')),
-        h('button', { class: 'btn primary xs ul-add', type: 'button', onclick: () => add() }, icon('check'), 'Add')));
-    r.state = 'open';
+        h('button', { class: 'icon-btn xs ul-dismiss', type: 'button', 'aria-label': 'Dismiss', title: 'Dismiss', onclick: () => dismiss() }, icon('x'))));
+    r.state = 'open'; r.ok = ok;
     rows.add(r);
     const add = () => {
       if (r.state !== 'open') return;
@@ -315,7 +351,7 @@ export function openUnload(host, api) {
     const kept = chunks.filter(c => !c.deleted);
     if (!kept.length) return null;
     const at = new Date();
-    const title = `Unload · ${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+    const title = `Brain dump · ${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
     const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     return store.createCard({ type: 'note', tool: 'brainly', title, description: kept.map(c => `<div>${esc(c.text)}</div>`).join(''), meta: { emoji: '🎙️', unload: todayKey() } }).id;
   }
@@ -342,7 +378,7 @@ export function openUnload(host, api) {
     feed.scrollTop = 0;
     doneBtn.textContent = 'Close';
     doneBtn.onclick = () => close();
-    pauseBtn.replaceChildren(icon('mic'), 'Unload more');
+    pauseBtn.replaceChildren(icon('mic'), 'Keep going');
     pauseBtn.disabled = false;
     pauseBtn.onclick = () => { close(); api.again?.(); };
   }
@@ -371,7 +407,7 @@ export function openUnload(host, api) {
   }
   if (!earsNow() || isMicBlocked()) { typeMode(); return { stop: close, pause() {}, resume() {}, finish, busy }; }
   timer = setInterval(tickClock, 1000);
-  softStop = setTimeout(() => { toast('Unload stopped after 15 minutes. Tap Unload more to keep going.'); finish(); }, SOFT_STOP_MS);
+  softStop = setTimeout(() => { toast('Brain dump stopped after 15 minutes. Tap Keep going to carry on.'); finish(); }, SOFT_STOP_MS);
   listen();
   return { stop: close, pause, resume, finish, busy, el: panel };
 }

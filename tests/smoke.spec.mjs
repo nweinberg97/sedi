@@ -503,7 +503,25 @@ test.describe('assistant', () => {
     await expect(page.locator('.as-confirm')).toHaveCount(0);
   });
 
-  test('Unload: rambling speech becomes suggested cards you add with a tap, and the transcript is kept if you choose', async ({ page }) => {
+  test('Brain dump: a change to a card you have is a change to approve, and a misheard word can be taught', async ({ page }) => {
+    await open(page, 'home');
+    await loadFixture(page);
+    await page.evaluate(async () => (await import('/js/store.js')).setPref('hearing', 'browser'));
+    const title = await page.evaluate(async () => (await import('/js/store.js')).allCards().find(c => c.tool === 'taskly').title);
+    await page.evaluate(t => window.__heard.push(`move ${t} to my weekly plan and I need to email lisben about the trip`), title);
+    await page.locator('.assistant-token').click();
+    await page.locator('.as-mode[data-mode="unload"]').click();
+    await expect(page.locator('.ul-action')).toContainText('weekly plan');
+    await page.locator('.ul-said .tw', { hasText: 'lisben' }).click();
+    await page.locator('.teach-pop input').fill('Lisbon');
+    await page.locator('.teach-pop .btn').click();
+    await expect(page.locator('.ul-said')).toContainText('Lisbon');
+    expect(await page.evaluate(async () => (await import('/js/vocab.js')).fixHeard('email lisben'))).toBe('email Lisbon');
+    await page.locator('.ul-tosort').click();
+    expect((await cardByTitle(page, title))?.meta?.board).toBe('weekplan');
+  });
+
+  test('Brain dump: rambling speech becomes suggested cards you tick and add, and the transcript is kept if you choose', async ({ page }) => {
     await open(page, 'home');
     await loadFixture(page);
     await page.evaluate(async () => (await import('/js/store.js')).setPref('hearing', 'browser'));
@@ -511,18 +529,21 @@ test.describe('assistant', () => {
     await page.locator('.assistant-token').click();
     await page.locator('.as-mode[data-mode="unload"]').click();
     await expect(page.locator('.ul-row')).toHaveCount(3);
-    await expect(page.locator('.ul-tosort')).toHaveText('3 to sort');
+    await expect(page.locator('.ul-tosort')).toHaveText('Add 3 ticked');
     await expect(page.locator('.ul-row').nth(1)).toContainText('tomorrow at 9am');
     // Nothing is added until you tap.
     expect(await cardByTitle(page, 'Call the plumber about the leak')).toBeFalsy();
-    await page.locator('.ul-row .ul-add').first().click();
+    // Untick all but the first, then add the ticked one.
+    for (const i of [1, 2]) await page.locator('.ul-row .ul-ok').nth(i).uncheck();
+    await expect(page.locator('.ul-tosort')).toHaveText('Add 1 ticked');
+    await page.locator('.ul-tosort').click();
     expect((await cardByTitle(page, 'Call the plumber about the leak'))?.meta?.columnId).toBe('todo');
     await page.locator('.ul-foot .btn.primary').click();
     await expect(page.locator('.ul-summary')).toContainText('1 added, 2 still to sort');
     await page.locator('.ul-sum-actions .btn.primary').click();
     expect((await cardByTitle(page, 'Pay rent'))?.meta?.kind).toBe('reminder');
     expect((await cardByTitle(page, 'Learn Spanish'))?.type).toBe('goal');
-    const notes = () => page.evaluate(async () => (await import('/js/store.js')).allCards().filter(c => c.tool === 'brainly' && c.title.startsWith('Unload')).length);
+    const notes = () => page.evaluate(async () => (await import('/js/store.js')).allCards().filter(c => c.tool === 'brainly' && c.title.startsWith('Brain dump')).length);
     // The transcript isn't filed away on its own: it's saved only when you ask.
     expect(await notes()).toBe(0);
     await page.locator('.ul-save .btn').click();

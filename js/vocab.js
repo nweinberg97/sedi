@@ -81,6 +81,8 @@ function cardNames() {
       names.set(clean.toLowerCase(), clean);
     });
   }
+  // Words you taught Atom (your name, your products, your slang) count as names everywhere.
+  for (const w of listWords()) names.set(w.toLowerCase(), w);
   nameCache = [...names.values()].map(n => ({ n, k: soundKey(n) }));
   nameStamp = changes;
   return nameCache;
@@ -103,6 +105,20 @@ function fixNames(text) {
     return best ? best.n : w;
   });
 }
+
+// ---------- Your words: taught up front, not only fixed afterwards ----------
+/** Words Atom should spell your way. Sedi's own names are always known. */
+export const BUILT_IN_WORDS = ['Sedi', 'Atom', 'Taskly', 'Boardly', 'Timely', 'Brainly'];
+export const listWords = () => (store.pref('voiceWords') || []).filter(w => typeof w === 'string' && w.trim());
+export function addWord(word) {
+  const w = String(word || '').trim().replace(/\s+/g, ' ');
+  if (!w || w.length > 40 || BUILT_IN_WORDS.some(b => b.toLowerCase() === w.toLowerCase())) return false;
+  const list = listWords().filter(x => x.toLowerCase() !== w.toLowerCase());
+  store.setPref('voiceWords', [...list, w].slice(-200));
+  changes++;
+  return true;
+}
+export function removeWord(word) { store.setPref('voiceWords', listWords().filter(x => x !== word)); changes++; }
 
 // ---------- 3. Your own fixes ----------
 const fixes = () => store.pref('voiceFixes', {});
