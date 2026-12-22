@@ -387,6 +387,31 @@ test.describe('assistant', () => {
     await shot(page, 'assistant-chat');
   });
 
+  test('Search: results as you type, grouped by tool, with where each lives; arrow keys and Enter open one', async ({ page }) => {
+    await open(page, 'home');
+    await loadFixture(page);
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.locator('.as-input').fill('denti');
+    const live = page.locator('.as-live');
+    await expect(live).toBeVisible();
+    await expect(live.locator('.sr-item', { hasText: 'Fixture: call the dentist' })).toBeVisible();
+    await expect(live.locator('.sr-item').first().locator('.sr-place')).not.toBeEmpty();
+    await expect(live.locator('mark').first()).toContainText(/denti/i);
+    await page.locator('.as-input').fill('zzqx nothing');
+    await expect(live).toContainText('Nothing in your Sedi matches');
+    // Private cards never show up.
+    await page.evaluate(async () => {
+      const store = await import('/js/store.js');
+      store.createCard({ title: 'Secret dentist plan', type: 'note', tool: 'brainly', meta: { locked: true } });
+    });
+    await page.locator('.as-input').fill('dentist');
+    await expect(live.locator('.sr-item', { hasText: 'Secret dentist plan' })).toHaveCount(0);
+    await page.locator('.as-input').press('ArrowDown');
+    await page.locator('.as-input').press('Enter');
+    await expect(page.locator('.assistant-tray')).toBeHidden();
+    await shot(page, 'assistant-search');
+  });
+
   test('text commands: create, move, delete across tools with confirmation and logging', async ({ page }) => {
     await open(page, 'home');
     await loadFixture(page);

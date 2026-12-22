@@ -4798,3 +4798,24 @@ body.push-dragging, body.push-dragging * { cursor: ns-resize !important; user-se
 .board-floor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; visibility: hidden; }
 @media (max-width: 700px) { .board-floor { display: none; } }
 .vtools { -webkit-user-select: none; user-select: none; }
+
+/* ---------- Atom: Search as you type ---------- */
+.as-live { max-height: min(360px, 48vh); overflow-y: auto; padding: 2px; overscroll-behavior: contain; }
+.sr { display: flex; flex-direction: column; gap: 10px; }
+.sr-group h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+.sr-group h4 span { font-weight: 500; letter-spacing: 0; color: var(--faint); opacity: 0.8; }
+.sr-list { display: flex; flex-direction: column; gap: 2px; }
+.sr-item { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 7px 9px; border-radius: var(--r-ctl); text-align: left; border: 1px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sr-item:hover, .sr-item.on { background: var(--well); border-color: var(--line); }
+.sr-item.on { box-shadow: inset 2px 0 0 var(--ink); }
+.sr-icon { flex: none; margin-top: 2px; color: var(--faint); }
+.sr-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.sr-title { font-size: 13.5px; font-weight: 550; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sr-item.done .sr-title { text-decoration: line-through; color: var(--faint); }
+.sr-place { font-size: 11.5px; color: var(--faint); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sr-snip { font-size: 12px; color: var(--muted, #6b6f76); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sr mark { background: color-mix(in srgb, #f5d76e 55%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.sr-more { align-self: flex-start; margin: 2px 0 0 30px; padding: 2px 6px; border: 0; background: none; font: inherit; font-size: 12px; color: var(--faint); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.sr-more:hover { color: var(--ink); }
+.sr-empty { margin: 6px 4px; font-size: 13px; color: var(--faint); }
+.as-found .sr { margin-bottom: 4px; }

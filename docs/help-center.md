@@ -40,7 +40,7 @@ Brainly holds notes and folders on a free-form canvas, and links, PDFs and files
 
 ## Feature: The assistant
 
-The floating atom (bottom of the screen) is the assistant. Tap it and talk, or press ⌘K (Ctrl K) to type. Ask about anything you've saved, or tell it what to change, like "move passport to in progress" or "remind me to call mom tomorrow at 9am". It always asks before changing anything, and keeps a command history on this device.
+The floating atom (bottom of the screen) is the assistant. Tap it and talk, or press ⌘K (Ctrl K) to type. Its first tab, Search, finds anything you've saved as you type (grouped by tool, with the matching line highlighted; ↑ ↓ and Enter open one), or you can tell it what to change, like "move passport to in progress" or "remind me to call mom tomorrow at 9am". It always asks before changing anything, and keeps a command history on this device.
 
 ## Feature: Privacy and on-device AI
 

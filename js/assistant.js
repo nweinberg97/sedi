@@ -20,8 +20,9 @@ import { tick } from './sound.js';
 import { parseCommands, looksLikeCommand } from './commands.js';
 import { openUnload } from './unload.js';
 import { learnFix, forgetFix, clearFixes, listFixes } from './vocab.js';
+import { renderResults } from './search.js';
 
-let token, tray, output, input, statusEl, orb, caption, earsChip;
+let token, tray, output, input, statusEl, orb, caption, earsChip, live;
 let session = null;
 let unloadCtl = null, modes = null;   // the Unload session, while it's open
 let vstate = 'idle';    // idle | preparing | listening | hearing | thinking
@@ -29,7 +30,8 @@ let vstate = 'idle';    // idle | preparing | listening | hearing | thinking
 export function buildAssistant() {
   token = h('button', { class: 'assistant-token', 'aria-label': 'Atom (⌘K to type)', title: 'Atom · Tap to open · Hold to talk until you let go · Drag to move', 'aria-expanded': 'false' }, icon('atom'));
   output = h('div', { class: 'as-output', 'aria-live': 'polite' });
-  input = h('input', { class: 'as-input', placeholder: 'Ask, or tell Sedi what to change', 'aria-label': 'Message the assistant' });
+  input = h('input', { class: 'as-input', type: 'text', placeholder: 'Search everything, or tell Sedi what to change', 'aria-label': 'Search, or tell Sedi what to change', autocomplete: 'off', spellcheck: 'false' });
+  live = h('div', { class: 'as-live', hidden: true });
   statusEl = h('span', { class: 'as-status' });
   earsChip = h('span', { class: 'as-ears' });
   orb = h('button', { class: 'as-orb', type: 'button', 'aria-label': 'Talk', onclick: onOrb }, h('span', { class: 'as-orb-ring' }), prepDots(), h('span', { class: 'as-orb-core' }, icon('mic')));
@@ -37,7 +39,7 @@ export function buildAssistant() {
   const more = h('button', { class: 'icon-btn xs', 'aria-label': 'More', title: 'More', onclick: e => openMore(e.currentTarget) }, icon('more'));
   // Two modes, side by side at the top: Ask (a question or a change) and Unload (talk it all out).
   modes = h('div', { class: 'as-modes', role: 'tablist', 'aria-label': 'Atom mode' },
-    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'ask' }, title: 'Ask a question, or tell Sedi what to change', onclick: () => setMode('ask') }, 'Ask'),
+    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'ask' }, title: 'Search everything you’ve saved, or tell Sedi what to change', onclick: () => setMode('ask') }, 'Search'),
     h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'unload' }, title: 'Talk it all out; Atom pulls out the cards', onclick: () => setMode('unload') }, 'Unload'));
   tray = h('section', { class: 'assistant-tray', 'aria-label': 'Atom', hidden: true, dataset: { view: 'voice', state: 'idle' } },
     // Its name sits in the middle, as a title (not a button); the two modes sit centred beneath it.
@@ -47,6 +49,7 @@ export function buildAssistant() {
       h('div', { class: 'as-head-side end' }, more,
         h('button', { class: 'icon-btn xs', 'aria-label': 'Close assistant', title: 'Close', onclick: () => toggle(false) }, icon('x')))),
     h('div', { class: 'as-modes-row' }, modes),
+    live,
     output,
     h('div', { class: 'as-voice' },
       h('button', { class: 'icon-btn as-side', type: 'button', 'aria-label': 'Type instead', title: 'Type instead', onclick: () => setView('type') }, icon('keyboard')),
@@ -56,7 +59,16 @@ export function buildAssistant() {
       input,
       h('button', { class: 'icon-btn as-mic', type: 'button', 'aria-label': 'Talk instead', title: 'Talk instead', onclick: () => { setView('voice'); talk(); } }, icon('mic')),
       h('button', { class: 'icon-btn as-send', 'aria-label': 'Send', type: 'submit' }, icon('send'))));
-  input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') toggle(false); });
+  input.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Escape') { if (input.value) { input.value = ''; paintLive(); } else toggle(false); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (live.dataset.q !== input.value.trim()) { clearTimeout(liveTimer); paintLive(); } stepLive(e.key === 'ArrowDown' ? 1 : -1); return; }
+    // A result picked with the arrow keys opens on Enter; otherwise Enter sends it (a command, or a question).
+    const picked = live.querySelector('.sr-item.on');
+    if (e.key === 'Enter' && picked) { e.preventDefault(); picked.click(); }
+  });
+  let liveTimer = 0;
+  input.addEventListener('input', () => { live.querySelector('.sr-item.on')?.classList.remove('on'); clearTimeout(liveTimer); liveTimer = setTimeout(paintLive, 70); });
   makeDraggable();
   // Atom no longer speaks. Free the old natural-voice download (about 90 MB) for anyone who had it.
   if (store.pref('naturalReady')) removeModelFiles(/kokoro/i).then(() => store.setPref('naturalReady', false)).catch(() => {});
@@ -83,6 +95,26 @@ export function buildAssistant() {
     setTimeout(() => { hint.classList.remove('in'); setTimeout(() => hint.remove(), 400); }, touch ? 9000 : 15000);
   }
   return h('div', { class: 'assistant' }, tray, token, hint);
+}
+
+// ---------- Search as you type ----------
+const openResult = c => { toggle(false); revealCard(c.id); };
+function paintLive() {
+  const q = input.value.trim();
+  if (!q) { live.hidden = true; live.replaceChildren(); live.dataset.q = ''; output.hidden = false; return; }
+  live.replaceChildren(renderResults(q, { onOpen: openResult }).el);
+  live.dataset.q = q;
+  live.hidden = false;
+  output.hidden = true;
+}
+function stepLive(dir) {
+  const items = [...live.querySelectorAll('.sr-item')];
+  if (!items.length) return;
+  const i = items.findIndex(x => x.classList.contains('on'));
+  items.forEach(x => x.classList.remove('on'));
+  const next = items[(i + dir + items.length + (i < 0 && dir < 0 ? 1 : 0)) % items.length];
+  next.classList.add('on');
+  next.scrollIntoView({ block: 'nearest' });
 }
 
 function paintStatus() {
@@ -153,7 +185,7 @@ function greet() {
   store.setPref('atomGreeted', true);
   const tries = ['What’s next today?', 'Remind me to call mom tomorrow at 9am'];
   output.replaceChildren(h('div', { class: 'as-hint' },
-    h('p', {}, 'Ask about anything you’ve saved, or tell Sedi what to change. You confirm every change.'),
+    h('p', {}, 'Type to search everything you’ve saved, or tell Sedi what to change. You confirm every change.'),
     first ? h('div', { class: 'as-tries' }, tries.map(t => h('button', { class: 'as-try', type: 'button', onclick: () => submit(t, { fromVoice: tray.dataset.view === 'voice' }) }, t))) : null));
 }
 /** Clear conversation forgets everything said in it: the messages on screen, the last question kept
@@ -193,7 +225,7 @@ function toggle(force, { view = 'voice', listen = true } = {}) {
     if (isMicBlocked()) { setState('idle', micNote()); return; } // voice stays in view; it just can't listen here
     if (listen && (!wasOpen || vstate === 'idle')) talk();
     else if (vstate === 'idle') setState('idle');
-  } else { parkUnload(); session?.cancel(); session = null; setState('idle'); }
+  } else { parkUnload(); session?.cancel(); session = null; setState('idle'); input.value = ''; paintLive(); }
 }
 
 // ---------- Modes: Ask and Unload ----------
@@ -370,6 +402,7 @@ async function submit(text, { fromVoice = false } = {}) {
   text = (text || '').trim();
   if (!text) { if (pending) confirmPending(); return; }
   input.value = '';
+  paintLive();
   if (output.querySelector('.as-hint')) output.replaceChildren();
   say(text, 'me');
   // A pending confirmation takes yes/no answers first.
@@ -636,7 +669,9 @@ async function answer(q) {
   }
   if (hits.length) {
     text = `I found ${hits.length} match${hits.length === 1 ? '' : 'es'}: ${hits.map(c => c.title).join(', ')}.`;
-    say(h('div', {}, h('p', {}, `Found ${hits.length} in your Sedi:`), itemList(hits), engineTag('Searched your Sedi')));
+    const r = renderResults(q, { onOpen: openResult, question: true, per: 4 });
+    say(r.count ? h('div', { class: 'as-found' }, r.el, engineTag('Searched your Sedi, on this device'))
+      : h('div', {}, h('p', {}, `Found ${hits.length} in your Sedi:`), itemList(hits), engineTag('Searched your Sedi, on this device')));
     return text;
   }
   text = brain.isEnabled() ? 'I couldn’t find anything for that.' : 'Nothing in your Sedi matches that. Turn on the on-device AI in Settings for open questions.';
