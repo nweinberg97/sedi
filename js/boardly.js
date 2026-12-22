@@ -32,7 +32,7 @@ export function mount(el) {
   root = el;
   // data-list="x": tabs run left to right and can be dragged into a new order.
   tabBar = h('div', { class: 'tabs boardly-tabs', role: 'tablist', dataset: { drop: 'boardly-tabbar', accept: 'btab' }, 'data-list': 'x' });
-  canvas = h('div', { class: 'board-canvas has-dots', tabindex: 0, 'aria-label': 'Board canvas. G adds a goal, T a task, N a note.', dataset: { drop: 'boardly-canvas', accept: 'card' }, 'data-canvas': '' });
+  canvas = h('div', { class: 'board-canvas has-dots', tabindex: 0, 'aria-label': 'Board canvas. G adds a goal, T a task, N a note.', dataset: { drop: 'boardly-canvas', accept: 'card' }, 'data-canvas': '', 'data-autoscroll': '' });
   // The dot pattern is drawn on a canvas so it can drift away from the pointer and ripple on a click.
   dots?.destroy();
   dots = attachDots(canvas);
@@ -90,7 +90,7 @@ function startMarquee(e) {
     if (!box && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
     if (!box) { box = h('div', { class: 'marquee' }); canvas.append(box); }
     const L = Math.min(sx, ev.clientX), T = Math.min(sy, ev.clientY), W = Math.abs(ev.clientX - sx), H = Math.abs(ev.clientY - sy);
-    Object.assign(box.style, { left: L - r.left + 'px', top: T - r.top + 'px', width: W + 'px', height: H + 'px' });
+    Object.assign(box.style, { left: L - r.left + canvas.scrollLeft + 'px', top: T - r.top + canvas.scrollTop + 'px', width: W + 'px', height: H + 'px' });
     sel.clear();
     if (additive) before.forEach(id => sel.add(id));
     canvas.querySelectorAll('.tile').forEach(t => {
@@ -152,7 +152,7 @@ registerDrop('boardly-canvas', ({ id, left, top, zone }) => {
   // A card dragged on its own board lands exactly where it was seen under the pointer.
   const seen = live?.d.id === id && live.inside && live.last;
   const x = seen ? Math.round(live.last.x) : clamp(Math.round(left), LEFT, zone.clientWidth - w - 8);
-  const y = seen ? Math.round(live.last.y) : clamp(Math.round(top), 8, zone.clientHeight - hgt - 8);
+  const y = seen ? Math.round(live.last.y) : Math.max(8, Math.round(top));
   const wasHere = card.tool === 'boardly' && card.meta?.tabId === tab.id;
   if (wasHere && listMode()) return false; // phones list the board; keep the desktop layout untouched
   const dx = x - (card.meta?.x ?? x), dy = y - (card.meta?.y ?? y);
@@ -166,7 +166,7 @@ registerDrop('boardly-canvas', ({ id, left, top, zone }) => {
       if (!o) continue;
       const [ow0, oh] = SIZES[o.type] || SIZES.note;
       const ow = cardW(o) || ow0;
-      store.updateCard(oid, { meta: { x: clamp((o.meta?.x ?? 24) + dx, LEFT, zone.clientWidth - ow - 8), y: clamp((o.meta?.y ?? 24) + dy, 8, zone.clientHeight - oh - 8) } }, { silent: true });
+      store.updateCard(oid, { meta: { x: clamp((o.meta?.x ?? 24) + dx, LEFT, zone.clientWidth - ow - 8), y: Math.max(8, (o.meta?.y ?? 24) + dy) } }, { silent: true });
     }
     store.notify({ reason: 'group-move' });
   }
@@ -190,6 +190,18 @@ registerDrop('boardly-tab', ({ id, data }) => {
   toast(`Moved to ${tabs().find(t => t.id === data.tab)?.name}`);
 });
 onDragStart(d => { if (d.el.classList.contains('note-card')) collapseNote(d.el); });
+
+// The board is as tall as its lowest card plus room to drop more below it, and scrolls when that's taller than the
+// window. (It used to stop at the window's edge, so cards piled up and got stuck at the bottom.)
+const ROOM_BELOW = 180;
+const floor = h('div', { class: 'board-floor', 'aria-hidden': 'true' });
+let floorAt = 0;
+function growFloor(bottom) {
+  const at = Math.round(bottom + ROOM_BELOW);
+  if (at <= floorAt) return;
+  floorAt = at;
+  floor.style.top = at + 'px';
+}
 
 // Direct manipulation: inside the board the card itself moves under your pointer (no floating copy, no tilt).
 // Drag it off the board and the floating copy takes over, so it can still go to another tool or the trash.
@@ -219,7 +231,8 @@ onDragStart(d => {
     // The card moves by exactly as far as the pointer has, so it never jumps when picked up.
     // It stays inside the board, but a card already past an edge isn't yanked back on the first frame.
     const x = clamp(start.left + d.x - d.sx + canvas.scrollLeft - scroll0.x, Math.min(LEFT, start.left), Math.max(start.left, canvas.clientWidth - el.offsetWidth - 8));
-    const y = clamp(start.top + d.y - d.sy + canvas.scrollTop - scroll0.y, Math.min(8, start.top), Math.max(start.top, canvas.clientHeight - el.offsetHeight - 8));
+    const y = Math.max(Math.min(8, start.top), start.top + d.y - d.sy + canvas.scrollTop - scroll0.y);
+    growFloor(y + el.offsetHeight);
     live.last = { x, y };
     el.style.transform = `translate(${x - live.base.left}px, ${y - live.base.top}px)`;
     if (group) group.els.forEach(o => { o.style.transform = `translate(${x - live.base.left}px, ${y - live.base.top}px)`; });
@@ -378,7 +391,7 @@ function renderCanvas() {
   canvas.style.setProperty('--tab-color', tab?.color || '#8E9BC9');
   dots?.recolor();
   const cards = tab ? tabCards(tab.id) : [];
-  const cw = canvas.clientWidth || 1000, ch = canvas.clientHeight || 600;
+  const cw = canvas.clientWidth || 1000;
   // A board laid out on a wide screen, seen on a narrower one, gets squeezed against the right edge. Where that
   // would put one card on top of another, the later one steps down until it's clear (on screen only; the saved
   // layout is untouched, so it's back as it was on the wide screen).
@@ -389,7 +402,7 @@ function renderCanvas() {
     const [w0, hh] = SIZES[c.type] || SIZES.note;
     const w = cardW(c) || w0, hgt = c.type === 'note' && c.description ? hh + 22 : hh + (c.description ? 10 : 0);
     const x = clamp(c.meta?.x ?? 24, LEFT, Math.max(LEFT, cw - w - 8));
-    let y = clamp(c.meta?.y ?? 24, 8, Math.max(8, ch - hh - 8));
+    let y = Math.max(8, c.meta?.y ?? 24);
     const squeezed = x !== (c.meta?.x ?? 24);
     if (squeezed) for (let i = 0; i < 40 && placed.some(r => x < r.x + r.w && x + w > r.x && y < r.y + r.h + 6 && y + hgt > r.y - 6); i++) y += 12;
     placed.push({ x, y, w, h: hgt });
@@ -403,7 +416,9 @@ function renderCanvas() {
     el.style.left = x + 'px';
     el.style.top = y + 'px';
     return el;
-  }), h('div', { class: 'sel-hint', 'aria-live': 'polite' }));
+  }), floor, h('div', { class: 'sel-hint', 'aria-live': 'polite' }));
+  floorAt = 0;
+  growFloor(Math.max(0, ...placed.map(r => r.y + r.h)));
   [...sel].forEach(id => { if (!cards.some(c => c.id === id)) sel.delete(id); });
   paintSel();
   if (!cards.length) canvas.append(h('div', { class: 'canvas-empty' }, `Add a goal, task or note to ${tab?.name || 'this category'}.${matchMedia('(hover: none)').matches ? '' : ' Shortcut: G, T or N.'}`));
@@ -534,11 +549,12 @@ function addCard(type) {
   const pos = freeSpot(tab.id);
   const [w, hh] = SIZES[type];
   pos.x = clamp(pos.x, LEFT, (canvas.clientWidth || 900) - w - 8);
-  pos.y = clamp(pos.y, 8, (canvas.clientHeight || 500) - hh - 8);
+  pos.y = Math.max(8, pos.y);
   const title = { goal: 'New goal', task: 'New task', note: 'New note' }[type];
   const card = store.createCard({ type, tool: 'boardly', title, meta: { tabId: tab.id, ...pos, ...(type === 'goal' ? { smart: {} } : {}) } });
   sel.clear(); sel.add(card.id);
   requestAnimationFrame(() => requestAnimationFrame(() => {
+    canvas.querySelector(`[data-id="${card.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     const t = canvas.querySelector(`[data-id="${card.id}"] .tile-title`);
     if (t) editInline(t, { onCommit: v => store.updateCard(card.id, { title: v }) });
   }));

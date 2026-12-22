@@ -247,6 +247,34 @@ test('create, edit, drag between tools via the Universal Board, delete with Undo
 });
 
 // ---------- 4. Export → clear → import round trip ----------
+test('Boardly: every card sits where it was put, and the board scrolls instead of piling cards at the bottom', async ({ page }) => {
+  await offline(page);
+  const errors = watchErrors(page);
+  await open(page, 'boardly');
+  await page.evaluate(async () => {
+    const store = await import('/js/store.js');
+    const tab = store.get('boardlyTabs', [])[0];
+    const add = (title, type, x, y) => store.createCard({ title, type, tool: 'boardly', meta: { tabId: tab.id, x, y } }, { silent: true });
+    add('Top goal', 'goal', 140, 30); add('Top task', 'task', 400, 30); add('Low task', 'task', 400, 1200); add('Low note', 'note', 140, 1300);
+    store.notify();
+  });
+  await expect(page.locator('.board-canvas > .tile', { hasText: 'Low note' })).toHaveCount(1);
+  const place = title => page.evaluate(t => { const el = [...document.querySelectorAll('.board-canvas > .tile')].find(e => e.textContent.includes(t)); return el && { x: el.offsetLeft, y: el.offsetTop, pos: getComputedStyle(el).position }; }, title);
+  // Task cards used to pick up Taskly's position: relative and sit in the page flow instead of where they were put.
+  expect(await place('Top task')).toEqual({ x: 400, y: 30, pos: 'absolute' });
+  expect(await place('Low task')).toEqual({ x: 400, y: 1200, pos: 'absolute' });
+  const sc = await page.evaluate(() => { const c = document.querySelector('.board-canvas'); return { sh: c.scrollHeight, ch: c.clientHeight }; });
+  expect(sc.sh).toBeGreaterThan(1300 + 60);
+  // Drag the top task down a little: only it moves, and it lands under the pointer.
+  const box = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 20); await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 180, { steps: 12 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  expect(await place('Top task')).toEqual({ x: 460, y: 190, pos: 'absolute' });
+  expect(await place('Top goal')).toEqual({ x: 140, y: 30, pos: 'absolute' });
+  expect(errors).toEqual([]);
+});
+
 test('export, clear storage, import: counts match', async ({ page }) => {
   await open(page, 'home');
   await loadFixture(page);
