@@ -4859,3 +4859,28 @@ body[data-drop-kind="boardly-tab"] .drag-ghost { scale: 0.42; opacity: 0.92; }
 @keyframes tabTook { 0% { transform: scale(1.08); } 35% { transform: scale(1.16); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tab-color) 70%, white); } 100% { transform: scale(1); } }
 .drag-ghost.tab-fly { position: fixed; z-index: 9999; pointer-events: none; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .boardly-tabs .tab.took { animation: none; } }
+
+/* ---------- Pick which tasks go (Hand off, Ship all) ---------- */
+.task-picker { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--well); font-size: 12.5px; }
+.tp-head { display: flex; align-items: center; gap: 8px; }
+.tp-sum { font-weight: 550; }
+.tp-toggle { margin-left: auto; font-size: 12.5px; }
+.tp-list { display: flex; flex-direction: column; gap: 1px; max-height: 200px; overflow-y: auto; margin-top: 4px; }
+.tp-row { display: flex; align-items: flex-start; gap: 8px; padding: 4px 2px; cursor: pointer; line-height: 1.35; }
+.tp-row input { margin-top: 2px; flex: none; }
+.tp-all { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 2px; font-weight: 550; }
+.ship-sheet .task-picker { margin: 0; }
+.ed-sum { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+.ed-sum svg { width: 13px; height: 13px; }
+.field-label-row .ed-sum + * { margin-left: 0; }
+
+/* ---------- My links: change an item's icon ---------- */
+.peek-icon { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--line); }
+.ic-top { display: flex; align-items: center; gap: 8px; }
+.ic-top b { font-size: 12.5px; font-weight: 600; margin-right: auto; }
+.ic-preview { display: inline-flex; }
+.ic-letter { width: 48px; text-align: center; text-transform: uppercase; padding: 4px 6px; }
+.ic-auto { font-size: 12px; color: var(--muted); }
+.ic-colors { display: flex; flex-wrap: wrap; gap: 6px; }
+.ic-swatch { width: 20px; height: 20px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.ic-swatch.on { box-shadow: 0 0 0 2px var(--paper, #fff), 0 0 0 4px var(--ink); }

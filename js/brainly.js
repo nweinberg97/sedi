@@ -110,8 +110,15 @@ function runSearch(quiet = false) {
 }
 
 // ---------- My Links ----------
+// Anything in My links can wear its own icon: an emoji, one or two letters, and a colour. Without one, Sedi picks.
 function favicon(c) {
   const m = c.meta || {};
+  const ic = m.icon;
+  if (ic && (ic.emoji || ic.letter || ic.color)) {
+    const color = ic.color || colorFor(m.host || c.title);
+    if (ic.emoji) return h('span', { class: 'link-badge word-badge custom', style: { '--tint': color } }, ic.emoji);
+    return h('span', { class: 'link-badge custom', style: { background: color } }, (ic.letter || (m.host || c.title || '?')[0]).toUpperCase());
+  }
   const kind = kindOf(c);
   if (kind === 'pdf') return h('span', { class: 'link-badge pdf-badge' }, 'PDF');
   if (kind === 'text') return h('span', { class: 'link-badge', style: { background: '#9AA3AD' } }, '📄');
@@ -552,6 +559,7 @@ function previewItem(anchor, id) {
   rows.push(h('div', { class: 'peek-task' },
     h('button', { class: 'chip task-chip', title: `Adds “${taskName}” to To do in Taskly`, onclick: () => { closePopovers(); makeTaskFrom(c); } }, icon('checklist'), 'Make a task'),
     h('span', { class: 'muted small' }, `“${taskName}”`)));
+  rows.push(iconRow(c));
   rows.push(h('div', { class: 'peek-delete' }, h('button', { class: 'chip danger-text', type: 'button', onclick: () => { closePopovers(); trashCard(id); } }, icon('trash'), kind === 'link' ? 'Delete link' : 'Delete file')));
   popover(anchor, h('div', { class: 'item-peek' }, h('div', { class: 'item-peek-head' }, favicon(c), title), ...rows), { className: 'item-peek-pop' });
 }
@@ -635,6 +643,33 @@ function folderEl(f) {
   return el;
 }
 
+// ---------- Change a link's icon ----------
+const ICON_COLORS = ['#8E9BC9', '#5a8fd6', '#7FAEBE', '#86AE95', '#C9A46E', '#d98a5f', '#C98E8E', '#c27ba0', '#A796CB', '#6b7280'];
+function iconRow(c) {
+  const id = c.id;
+  const cur = () => store.getCard(id)?.meta?.icon || null;
+  const set = patch => { const next = patch === null ? null : { ...(cur() || {}), ...patch }; store.updateCard(id, { meta: { icon: next } }, { log: true, logLabel: 'Changed icon' }); paint(); };
+  const preview = h('span', { class: 'ic-preview' });
+  const letter = h('input', { class: 'field-input sm ic-letter', maxlength: 2, placeholder: 'Ab', 'aria-label': 'Letters for the icon', value: cur()?.letter || '' });
+  letter.addEventListener('keydown', e => e.stopPropagation());
+  letter.addEventListener('input', () => { const v = letter.value.trim(); set({ letter: v || null, emoji: v ? null : cur()?.emoji || null }); });
+  const swatches = h('div', { class: 'ic-colors', role: 'radiogroup', 'aria-label': 'Icon colour' });
+  const paint = () => {
+    const card = store.getCard(id); if (!card) return;
+    preview.replaceChildren(favicon(card));
+    const head = preview.closest('.item-peek')?.querySelector('.item-peek-head > .link-badge, .item-peek-head > .fav-wrap');
+    if (head) head.replaceWith(favicon(card));
+    swatches.replaceChildren(...ICON_COLORS.map(col => h('button', { class: `ic-swatch ${cur()?.color === col ? 'on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(cur()?.color === col), 'aria-label': `Colour ${col}`, style: { background: col }, onclick: () => set({ color: col }) })));
+  };
+  paint();
+  return h('div', { class: 'peek-icon' },
+    h('div', { class: 'ic-top' }, preview, h('b', {}, 'Icon'),
+      h('button', { class: 'chip xs', type: 'button', onclick: e => { e.stopPropagation(); const a = e.currentTarget; pickEmoji(a, v => { set({ emoji: v, letter: null }); letter.value = ''; }); } }, 'Emoji…'),
+      letter,
+      h('button', { class: 'linkish ic-auto', type: 'button', title: 'Let Sedi pick again', onclick: () => { letter.value = ''; set(null); } }, 'Automatic')),
+    swatches);
+}
+
 // ---------- Hover preview with summary (SD-V2, SD-I2) ----------
 let peekTimer = null;
 function showPeek(anchor, id) {
@@ -665,6 +700,32 @@ function showPeek(anchor, id) {
 // A browser app can't load another site's page itself, so the picture comes from WordPress.com's free
 // screenshot service (mShots). That sends the link's address to WordPress.com, so it's off until you turn it on.
 export const linkPreviewsOn = () => store.pref('linkPreviews') === true;
+// Previews keep loading in the background once asked for, so moving the pointer away and back doesn't start over.
+// The service answers with a small "generating" picture until the real one is ready, so ask again with a backoff.
+const shots = new Map();
+function pageShot(url, onState) {
+  let st = shots.get(url);
+  if (!st) {
+    st = { ready: false, failed: false, tries: 0, src: '', subs: new Set() };
+    shots.set(url, st);
+    const tell = () => st.subs.forEach(fn => fn(st));
+    const tryOnce = () => {
+      const im = new Image();
+      im.referrerPolicy = 'no-referrer';
+      const src = shotUrl(url, st.tries ? Date.now() : 0);
+      im.onload = () => {
+        if (im.naturalWidth >= 600) { st.ready = true; st.src = src; tell(); return; }
+        if (++st.tries > 10) { st.failed = true; tell(); return; }
+        tell(); setTimeout(tryOnce, Math.min(1500 + st.tries * 700, 5000));
+      };
+      im.onerror = () => { if (++st.tries > 3) { st.failed = true; tell(); } else setTimeout(tryOnce, 2000); };
+      im.src = src;
+    };
+    tryOnce();
+  }
+  st.subs.add(onState);
+  onState(st);
+}
 const shotUrl = (url, retry = 0) => `https://s0.wp.com/mshots/v1/${encodeURIComponent(url)}?w=640&h=400${retry ? `&r=${retry}` : ''}`;
 function hoverPreview(el, c) {
   if (kindOf(c) !== 'link' || !safeUrl(c.meta?.url) || !/^https?:/.test(c.meta.url)) return;
@@ -682,15 +743,14 @@ function showLinkPeek(anchor, id) {
     const m = c.meta || {};
     let shot = null;
     if (linkPreviewsOn()) {
-      const img = h('img', { alt: '', referrerpolicy: 'no-referrer', src: shotUrl(m.url) });
-      shot = h('div', { class: 'link-shot loading' }, img, h('span', { class: 'link-shot-wait' }, 'Loading preview…'));
-      let tries = 0;
-      // The service answers with a "generating" placeholder the first time it sees a page; ask again shortly.
-      img.addEventListener('load', () => {
-        if (img.naturalWidth && img.naturalWidth < 600 && tries < 3) { tries++; setTimeout(() => { if (img.isConnected) img.src = shotUrl(m.url, Date.now()); }, 1800); return; }
-        shot.classList.remove('loading');
+      const img = h('img', { alt: '', referrerpolicy: 'no-referrer' });
+      const wait = h('span', { class: 'link-shot-wait' }, 'Making a preview…');
+      shot = h('div', { class: 'link-shot loading' }, img, wait);
+      pageShot(m.url, st => {
+        if (st.ready) { img.src = st.src; shot.classList.remove('loading'); }
+        else if (st.failed) shot.replaceWith(h('p', { class: 'muted small' }, 'No preview for this page.'));
+        else if (st.tries > 2) wait.textContent = 'Still making the preview. The first one for a page takes a few seconds.';
       });
-      img.addEventListener('error', () => shot.replaceWith(h('p', { class: 'muted small' }, 'No preview for this page.')));
     }
     peekEl = h('div', { class: 'note-peek link-peek', role: 'tooltip' },
       shot,

@@ -46,7 +46,7 @@ export function buildAssistant() {
     h('div', { class: 'as-head' },
       h('div', { class: 'as-head-side' }, earsChip),
       h('div', { class: 'as-name' }, h('strong', {}, 'Atom'), statusEl),
-      h('div', { class: 'as-head-side end' }, more,
+      h('div', { class: 'as-head-side end' }, h('button', { class: 'icon-btn xs as-sum-btn', type: 'button', 'aria-label': 'Summarize…', title: 'Summarize: pick exactly what Atom may read', onclick: () => { if (tray.dataset.view === 'unload') setMode('ask'); if (tray.dataset.view === 'voice') setView('type'); openPicker(); } }, icon('sparkle')), more,
         h('button', { class: 'icon-btn xs', 'aria-label': 'Close assistant', title: 'Close', onclick: () => toggle(false) }, icon('x')))),
     h('div', { class: 'as-modes-row' }, modes),
     live,

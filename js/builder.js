@@ -122,12 +122,43 @@ function sendTo(target, text) {
 }
 
 /** The "Hand off to…" menu. The last choice comes first, so it's one tap next time. */
-export function openSendMenu(anchor, getText, { title = 'Hand off to' } = {}) {
+/**
+ * Pick which tasks go: "All 6 tasks · Choose…" by default; Choose opens a checklist with Select all.
+ * onChange(selected) runs whenever the choice changes. Returns { el, selected() }.
+ */
+export function taskPicker(cards, onChange) {
+  const chosen = new Set(cards.map(c => c.id));
+  const sel = () => cards.filter(c => chosen.has(c.id));
+  const summary = h('span', { class: 'tp-sum' });
+  const list = h('div', { class: 'tp-list', hidden: true });
+  const all = h('input', { type: 'checkbox', checked: true });
+  const boxes = cards.map(c => {
+    const cb = h('input', { type: 'checkbox', checked: true, onchange: () => { cb.checked ? chosen.add(c.id) : chosen.delete(c.id); paint(); } });
+    return h('label', { class: 'tp-row' }, cb, h('span', {}, c.title));
+  });
+  all.addEventListener('change', () => { cards.forEach(c => (all.checked ? chosen.add(c.id) : chosen.delete(c.id))); boxes.forEach(b => { b.firstChild.checked = all.checked; }); paint(); });
+  const toggle = h('button', { class: 'linkish tp-toggle', type: 'button', onclick: e => { e.stopPropagation(); list.hidden = !list.hidden; toggle.textContent = list.hidden ? 'Choose…' : 'Done choosing'; } }, 'Choose…');
+  const paint = () => {
+    const n = chosen.size;
+    all.checked = n === cards.length; all.indeterminate = n > 0 && n < cards.length;
+    summary.textContent = n === cards.length ? `All ${n} task${n === 1 ? '' : 's'}` : `${n} of ${cards.length} tasks`;
+    onChange?.(sel());
+  };
+  list.append(h('label', { class: 'tp-row tp-all' }, all, h('span', {}, 'Select all')), ...boxes);
+  const el = h('div', { class: 'task-picker', onclick: e => e.stopPropagation() }, h('div', { class: 'tp-head' }, summary, cards.length > 1 ? toggle : null), list);
+  paint();
+  return { el, selected: sel };
+}
+
+export function openSendMenu(anchor, getText, { title = 'Hand off to', cards = null, toText = null } = {}) {
+  const picker = cards && cards.length > 1 && toText ? taskPicker(cards, () => {}) : null;
+  const textNow = () => (picker ? toText(picker.selected()) : getText());
   const last = store.pref('builderTarget', 'claude');
   const order = [...TARGETS].sort((a, b) => (b.id === last) - (a.id === last));
   popover(anchor, h('div', { class: 'send-menu' },
     h('p', { class: 'send-head' }, title),
-    ...order.map(t => h('button', { class: `send-item ${t.id === last ? 'last' : ''}`, type: 'button', onclick: () => { closePopovers(); sendTo(t, getText()); } },
+    picker?.el,
+    ...order.map(t => h('button', { class: `send-item ${t.id === last ? 'last' : ''}`, type: 'button', onclick: () => { if (picker && !picker.selected().length) { toast('Pick at least one task.'); return; } closePopovers(); sendTo(t, textNow()); } },
       h('span', {}, t.label), t.id === last ? h('small', {}, 'Last used') : null)),
     h('p', { class: 'send-note' }, 'Opens the app with this typed in. You press send there; Sedi sends nothing itself.')), { className: 'send-pop' });
 }
@@ -172,7 +203,7 @@ export const sendListButton = (name, getCards, cls = '', { primary = true } = {}
     e.stopPropagation();
     const cards = getCards();
     if (!cards.length) { toast('Nothing in this list yet.'); return; }
-    openSendMenu(e.currentTarget, () => listMarkdown(name, getCards()), { title: `Hand off “${name}” (${cards.length}) to` });
+    openSendMenu(e.currentTarget, () => listMarkdown(name, getCards()), { title: `Hand off “${name}” to`, cards, toText: sel => listMarkdown(name, sel) });
   },
 }, icon('send'));
 
@@ -210,11 +241,13 @@ const PROJECT_LIMIT = 6000; // long links get cut off by some browsers; past thi
 // and you press send there. Claude types text in only when it opens a new chat, so every typed-in option is a
 // new chat: inside your Claude project when the project has one (keeps its files and instructions), or a plain
 // new chat. A link to one particular chat is offered too, but there you paste the message yourself.
-export function ship(ct, getText, anchor, { title } = {}) {
+export function ship(ct, getText, anchor, { title, cards = null, toText = null } = {}) {
   const t = shipTarget(ct?.shipUrl);
   const text0 = getText();
+  // Ship all: choose which tasks go (all by default); the message follows the choice.
+  const picker = cards && cards.length > 1 && toText ? taskPicker(cards, sel => { if (box) box.value = sel.length ? toText(sel) : ''; }) : null;
   const count = (text0.match(/^\d+\.\s/gm) || []).length;
-  const box = h('textarea', { class: 'field-input ship-preview', rows: 12, spellcheck: false, 'aria-label': 'The message' });
+  var box = h('textarea', { class: 'field-input ship-preview', rows: 12, spellcheck: false, 'aria-label': 'The message' });
   box.value = text0;
   const dests = [
     t.kind === 'project' && { id: 'project', label: 'New chat in your Claude project', note: 'Typed in, with the project’s files and instructions.', url: q => `https://claude.ai/new?q=${encodeURIComponent(q)}&project=${encodeURIComponent(t.id)}`, typed: true },
@@ -250,6 +283,7 @@ export function ship(ct, getText, anchor, { title } = {}) {
   go.onclick = open;
   const body = h('div', { class: 'ship-sheet' },
     h('p', { class: 'muted small' }, ct?.repo ? `${ct.name} · ${ct.repo}` : ct?.name || ''),
+    picker?.el,
     box,
     h('label', { class: 'field-label' }, 'Open in'), opts,
     h('div', { class: 'ship-foot' }, h('span', { class: 'muted small' }, 'Enter opens it · Shift+Enter for a new line. Nothing is sent until you press send in the chat.'), h('span', { class: 'head-spacer' }), go));
