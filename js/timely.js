@@ -101,7 +101,7 @@ function openCatNames(anchorEl, onChange) {
   paint();
   popover(anchorEl, box, { className: 'cat-names-pop' });
 }
-const TYPE_DEFAULTS = { task: { label: 'Task', icon: 'checklist' }, meeting: { label: 'Meeting', icon: 'calendar' }, appointment: { label: 'Appointment', icon: 'clock' }, work: { label: 'Deep work', icon: 'target' }, event: { label: 'Event', icon: 'sparkle' }, trip: { label: 'Trip', icon: 'plane', span: true }, conference: { label: 'Conference', icon: 'people', span: true } };
+const TYPE_DEFAULTS = { task: { label: 'Task', icon: 'checklist' }, meeting: { label: 'Meeting', icon: 'calendar' }, appointment: { label: 'Appointment', icon: 'clock' }, work: { label: 'Deep work', icon: 'target' }, event: { label: 'Event', icon: 'ticket' }, trip: { label: 'Trip', icon: 'plane', span: true }, conference: { label: 'Conference', icon: 'people', span: true } };
 // Types can carry your own names too ("Class" instead of Appointment). The label is read fresh each time.
 export const ITEM_TYPES = Object.fromEntries(Object.entries(TYPE_DEFAULTS).map(([k, t]) => [k, {
   ...t, get label() { return (store.pref('typeNames', {})[k] || '').trim() || t.label; },
@@ -295,7 +295,7 @@ function openDayMore(anchorEl, key) {
   popover(anchorEl, h('div', { class: 'day-more' },
     item('clock', 'Push back…', () => openPushBack(anchorEl, key)),
     item('calendar', 'Send to calendar…', () => openSendToCalendar(anchorEl, key)),
-    item('sparkle', 'Add a daily reminder', () => document.querySelector('.day-notes')?._add?.()),
+    item('twinkle', 'Add a daily reminder', () => document.querySelector('.day-notes')?._add?.()),
     item('check', 'Select items', () => { selectMode = true; paintDaySel(); })), { className: 'day-more-pop' });
 }
 function toggleFocus() {
@@ -1400,6 +1400,17 @@ function addExpander(buttons) {
     const t = setInterval(() => { if (!document.querySelector('.popover')) { clearInterval(t); if (!el.matches(':hover')) el.classList.remove('pinned'); } }, 250);
   };
   items.addEventListener('click', () => setTimeout(holdWhilePopover, 0));
+  // Not enough room beside the tools for the row of kinds? Open them as a list under Add instead, so nothing
+  // squeezes, wraps onto a new line or jumps while you aim for it.
+  const fit = () => {
+    const row = el.parentElement, tools = row?.querySelector('.action-tools');
+    const need = [...items.children].reduce((w, c) => w + c.scrollWidth + 6, 0);
+    const room = row ? row.clientWidth - (tools?.offsetWidth || 0) - el.querySelector('.ax-btn').offsetWidth - 40 : 0;
+    el.classList.toggle('drop', need > room);
+  };
+  el.addEventListener('pointerenter', fit);
+  el.addEventListener('focusin', fit);
+  el.querySelector('.ax-btn').addEventListener('pointerdown', fit);
   el.addEventListener('mouseleave', () => { if (!document.querySelector('.popover')) el.classList.remove('pinned'); });
   return el;
 }
@@ -1409,7 +1420,7 @@ const sendTool = key => toolBtn('calendar', 'Send to calendar', e => openSendToC
 function dayTools(key) {
   return [
     toolBtn('clock', 'Push back', e => openPushBack(e.currentTarget, key), 'Running late? Move the rest of the day later (or earlier)'),
-    toolBtn('sparkle', 'Daily reminder', () => document.querySelector('.day-notes')?._add?.(), 'A line on top of every day: a quote, an intention, something to remember'),
+    toolBtn('twinkle', 'Daily reminder', () => document.querySelector('.day-notes')?._add?.(), 'A line on top of every day: a quote, an intention, something to remember'),
     sendTool(key),
   ];
 }

@@ -360,6 +360,10 @@ export const ICONS = {
   star: S('<path d="M12 4.2l2.35 4.76 5.25.77-3.8 3.7.9 5.23L12 16.2l-4.7 2.46.9-5.23-3.8-3.7 5.25-.77z"/>'),
   focus: S('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/>'),
   arrowR: S('<path d="M5 12h12M13 7.5 17.5 12 13 16.5"/>'),
+  // An event: a ticket stub (the sparkle is Summarize's).
+  ticket: S('<path d="M4 7.5h16V10a2 2 0 0 0 0 4v2.5H4V14a2 2 0 0 0 0-4Z"/><path d="M15 8.6v1.3M15 11.35v1.3M15 14.1v1.3"/>'),
+  // A daily reminder: the same four-point star that marks each reminder on the day.
+  twinkle: S('<path d="M12 4.5c.55 3.9 3.6 6.95 7.5 7.5-3.9.55-6.95 3.6-7.5 7.5-.55-3.9-3.6-6.95-7.5-7.5 3.9-.55 6.95-3.6 7.5-7.5Z"/>'),
   sparkle: S('<path d="M12 4v4M12 16v4M4 12h4M16 12h4M7 7l2 2M15 15l2 2M7 17l2-2M15 9l2-2"/>'),
   grip: S('<circle cx="9" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="17" r="1" fill="currentColor"/><circle cx="15" cy="17" r="1" fill="currentColor"/>'),
   menu: S('<path d="M4 8h16M4 16h16"/>'),

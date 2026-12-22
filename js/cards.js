@@ -416,10 +416,10 @@ export function openEditor(id, { extra, collect, title = 'Edit card', readOnlyDe
   const shownDesc = refs.desc.value; // if the details aren't changed, keep the original (with its formatting)
   if (readOnlyDescription) refs.desc.readOnly = true;
   const body = h('div', { class: 'editor' },
-    h('div', { class: 'editor-meta' }, typeIcon(card.type), h('span', {}, `${card.type[0].toUpperCase()}${card.type.slice(1)} in ${TOOL_NAMES[card.tool]}`)),
-    refs.title,
-    h('div', { class: 'field-label-row' }, h('label', { class: 'field-label' }, 'Details'), mic,
+    h('div', { class: 'editor-meta' }, typeIcon(card.type), h('span', {}, `${card.type[0].toUpperCase()}${card.type.slice(1)} in ${TOOL_NAMES[card.tool]}`),
       card.meta?.locked ? null : h('button', { class: 'chip ghost xs ed-sum', type: 'button', title: 'Summarize this card (only this card is read)', onclick: () => import('./summaries.js').then(m => m.openSummary([store.getCard(id) || card])) }, icon('sparkle'), 'Summarize')),
+    refs.title,
+    h('div', { class: 'field-label-row' }, h('label', { class: 'field-label' }, 'Details'), mic),
     refs.desc,
     extra ? extra(card, refs) : null,
     h('label', { class: 'field-label' }, 'Move to…'),
