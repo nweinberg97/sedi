@@ -1,0 +1,326 @@
+[
+ [
+  "How do I add or create a task?",
+  "Add or create a task"
+ ],
+ [
+  "How do I complete a task?",
+  "Complete a task"
+ ],
+ [
+  "How do I move a task to another column?",
+  "Move a task to another column"
+ ],
+ [
+  "How do I set a review timer?",
+  "Set a review timer"
+ ],
+ [
+  "How do I clear completed tasks?",
+  "Clear completed tasks"
+ ],
+ [
+  "How do I add a category in Boardly?",
+  "Add a category in Boardly"
+ ],
+ [
+  "How do I rename a category in Boardly?",
+  "Rename a category in Boardly"
+ ],
+ [
+  "How do I change a category colour in Boardly?",
+  "Change a category colour in Boardly"
+ ],
+ [
+  "How do I delete a category in Boardly?",
+  "Delete a category in Boardly"
+ ],
+ [
+  "How do I add a goal in Boardly?",
+  "Add a goal in Boardly"
+ ],
+ [
+  "How do I add a task or note in Boardly?",
+  "Add a task or note in Boardly"
+ ],
+ [
+  "How do I fill in a SMART goal?",
+  "Fill in a SMART goal"
+ ],
+ [
+  "How do I move several cards at once in Boardly?",
+  "Move several cards at once in Boardly"
+ ],
+ [
+  "How do I file a Boardly card under a different category?",
+  "File a Boardly card under a different category"
+ ],
+ [
+  "How do I switch Timely views?",
+  "Switch Timely views"
+ ],
+ [
+  "How do I push back the rest of my day?",
+  "Push back the rest of your day"
+ ],
+ [
+  "How do I add a daily reminder?",
+  "Add a daily reminder"
+ ],
+ [
+  "How do I send my day to my calendar?",
+  "Send your day to your calendar"
+ ],
+ [
+  "How do I use Focus in Timely?",
+  "Use Focus in Timely"
+ ],
+ [
+  "How do I add something to my day?",
+  "Add something to your day"
+ ],
+ [
+  "How do I add a block at a specific time?",
+  "Add a block at a specific time"
+ ],
+ [
+  "How do I add a routine?",
+  "Add a routine"
+ ],
+ [
+  "How do I make something repeat?",
+  "Make something repeat"
+ ],
+ [
+  "How do I tick off a routine for today?",
+  "Tick off a routine for today"
+ ],
+ [
+  "How do I add a trip or conference?",
+  "Add a trip or conference"
+ ],
+ [
+  "How do I add a reminder?",
+  "Add a reminder"
+ ],
+ [
+  "How do I add a reminder by voice?",
+  "Add a reminder by voice"
+ ],
+ [
+  "How do I send a reminder to Apple Reminders?",
+  "Send a reminder to Apple Reminders"
+ ],
+ [
+  "How do I set up Apple Reminders?",
+  "Set up Apple Reminders"
+ ],
+ [
+  "How do I add an event to my calendar?",
+  "Add an event to your calendar"
+ ],
+ [
+  "How do I plan my week?",
+  "Plan your week"
+ ],
+ [
+  "How do I add to today's plan?",
+  "Add to today's plan"
+ ],
+ [
+  "How do I schedule a task today?",
+  "Schedule a task today"
+ ],
+ [
+  "How do I restore something from the archive?",
+  "Restore something from the archive"
+ ],
+ [
+  "How do I add a project in Timely?",
+  "Add a project in Timely"
+ ],
+ [
+  "How do I set a goal in Timely?",
+  "Set a goal in Timely"
+ ],
+ [
+  "How do I ship project tasks to the chat that builds them?",
+  "Ship project tasks to the chat that builds them (Builder mode)"
+ ],
+ [
+  "How do I delete a link, file or link folder?",
+  "Delete a link, file or link folder"
+ ],
+ [
+  "How do I add or create a note?",
+  "Add or create a note"
+ ],
+ [
+  "How do I dictate a note?",
+  "Dictate a note"
+ ],
+ [
+  "How do I format a note?",
+  "Format a note"
+ ],
+ [
+  "How do I make a folder for notes?",
+  "Make a folder for notes"
+ ],
+ [
+  "How do I save a link?",
+  "Save a link"
+ ],
+ [
+  "How do I upload a PDF or file?",
+  "Upload a PDF or file"
+ ],
+ [
+  "How do I turn a link into a task?",
+  "Turn a link into a task"
+ ],
+ [
+  "How do I search everything?",
+  "Search everything"
+ ],
+ [
+  "How do I open a note as a Google Doc?",
+  "Open a note as a Google Doc"
+ ],
+ [
+  "How do I move the assistant?",
+  "Move the assistant"
+ ],
+ [
+  "How do I talk to Atom?",
+  "Talk to Atom"
+ ],
+ [
+  "How do I unload everything on my mind?",
+  "Unload everything on your mind"
+ ],
+ [
+  "How do I hand off a list to Claude, ChatGPT or another app?",
+  "Hand off a list to Claude, ChatGPT or another app"
+ ],
+ [
+  "How do I type to the assistant?",
+  "Type to the assistant"
+ ],
+ [
+  "How do I change things with the assistant?",
+  "Change things with the assistant"
+ ],
+ [
+  "How do I see the assistant's command history?",
+  "See the assistant's command history"
+ ],
+ [
+  "How do I clear the assistant conversation?",
+  "Clear the assistant conversation"
+ ],
+ [
+  "How do I set up the private voice?",
+  "Set up the private voice"
+ ],
+ [
+  "How do I change voice settings?",
+  "Change voice settings"
+ ],
+ [
+  "How do I remove voice downloads?",
+  "Remove voice downloads"
+ ],
+ [
+  "How do I turn on the on-device AI?",
+  "Turn on the on-device AI"
+ ],
+ [
+  "How do I remove the on-device AI?",
+  "Remove the on-device AI"
+ ],
+ [
+  "How do I use Claude or another AI engine?",
+  "Use Claude or another AI engine"
+ ],
+ [
+  "How do I remove saved API keys?",
+  "Remove saved API keys"
+ ],
+ [
+  "How do I move a card through the Universal Board?",
+  "Move a card through the Universal Board"
+ ],
+ [
+  "How do I capture something to the Universal Board?",
+  "Capture something to the Universal Board"
+ ],
+ [
+  "How do I move the Universal Board button?",
+  "Move the Universal Board button"
+ ],
+ [
+  "How do I switch tools while dragging a card?",
+  "Switch tools while dragging a card"
+ ],
+ [
+  "How do I edit a card?",
+  "Edit a card"
+ ],
+ [
+  "How do I duplicate a card?",
+  "Duplicate a card"
+ ],
+ [
+  "How do I delete a card?",
+  "Delete a card"
+ ],
+ [
+  "How do I move a card or task to another tool?",
+  "Move a card or task to another tool (Taskly, Boardly, Timely, Brainly)"
+ ],
+ [
+  "How do I get help in Sedi?",
+  "Get help in Sedi"
+ ],
+ [
+  "How do I show the tool buttons?",
+  "Show the tool buttons"
+ ],
+ [
+  "How do I put moved buttons back?",
+  "Put moved buttons back"
+ ],
+ [
+  "How do I move the help panel?",
+  "Move the help panel"
+ ],
+ [
+  "How do I change the weather location?",
+  "Change the weather location"
+ ],
+ [
+  "How do I see what's next?",
+  "See what's next"
+ ],
+ [
+  "How do I connect my Google account?",
+  "Connect your Google account (optional)"
+ ],
+ [
+  "How do I download my data?",
+  "Download your data"
+ ],
+ [
+  "How do I import data?",
+  "Import data"
+ ],
+ [
+  "How do I delete everything and start over?",
+  "Delete everything and start over"
+ ],
+ [
+  "My data: where it lives and how to keep it safe",
+  "Your data: where it lives and how to keep it safe"
+ ]
+]
