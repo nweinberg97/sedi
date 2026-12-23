@@ -80,7 +80,11 @@ registerDrop('taskly-col', {
     const moving = before?.meta?.columnId !== col || before?.tool !== 'taskly';
     routeCard(id, { tool: 'taskly', type: 'task', meta: { columnId: col, order: index ?? 0, ...columnMeta(before, col) }, log: moving ? `Moved to ${COLUMNS.find(c => c.id === col).name}` : null });
     reorder(colCards(col), id, index);
-    if (col === 'completed' && moving) makeRoomInCompleted(id);
+    if (col === 'completed' && moving) {
+      makeRoomInCompleted(id);
+      // Dropped into Completed: the same little cheer as ticking it off.
+      requestAnimationFrame(() => requestAnimationFrame(() => celebrate(document.querySelector(`.task-card[data-id="${id}"] .check, .task-card[data-id="${id}"]`))));
+    }
   },
 });
 

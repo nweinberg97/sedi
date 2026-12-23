@@ -303,7 +303,11 @@ test('Weekly board: write the week like paper, see names in the cells, drag betw
   await page.mouse.move(tb.x + 30, tb.y + 30, { steps: 12 }); await page.mouse.up();
   await expect.poll(async () => (await cardByTitle(page, 'Run'))?.meta?.slot).toBe('evening');
   await page.locator(`.week-allday[data-date="${run.meta.date}"]`).click();
-  await expect(page.locator('.popover select[aria-label="Part of day"]')).toHaveValue('');
+  const qa = page.locator('.quick-add input');
+  await expect(qa).toBeFocused();
+  await qa.fill('Pack for trip');
+  await qa.press('Enter');
+  await expect.poll(async () => { const c = await cardByTitle(page, 'Pack for trip'); return c && [c.meta.date, c.meta.slot || '', c.meta.start ?? null]; }).toEqual([run.meta.date, '', null]);
   expect(errors).toEqual([]);
 });
 

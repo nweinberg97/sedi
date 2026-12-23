@@ -361,7 +361,7 @@ export const ICONS = {
   focus: S('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/>'),
   arrowR: S('<path d="M5 12h12M13 7.5 17.5 12 13 16.5"/>'),
   // An event: a ticket stub (the sparkle is Summarize's).
-  ticket: S('<path d="M4 7.5h16V10a2 2 0 0 0 0 4v2.5H4V14a2 2 0 0 0 0-4Z"/><path d="M15 8.6v1.3M15 11.35v1.3M15 14.1v1.3"/>'),
+  ticket: S('<path d="M5.5 6.5h13A1.5 1.5 0 0 1 20 8v2a2 2 0 0 0 0 4v2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16v-2a2 2 0 0 0 0-4V8a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M12 9.4l.85 1.72 1.9.28-1.38 1.34.33 1.89L12 13.74l-1.7.89.33-1.89-1.38-1.34 1.9-.28Z"/>'),
   // A daily reminder: the same four-point star that marks each reminder on the day.
   twinkle: S('<path d="M12 4.5c.55 3.9 3.6 6.95 7.5 7.5-3.9.55-6.95 3.6-7.5 7.5-.55-3.9-3.6-6.95-7.5-7.5 3.9-.55 6.95-3.6 7.5-7.5Z"/>'),
   sparkle: S('<path d="M12 4v4M12 16v4M4 12h4M16 12h4M7 7l2 2M15 15l2 2M7 17l2-2M15 9l2-2"/>'),

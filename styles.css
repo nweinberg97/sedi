@@ -4960,3 +4960,23 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 .week-allday .cell-add { top: 50%; translate: 0 -50%; }
 .week-allday.has-items .wk-chips { padding-top: 0; padding-right: 26px; }
 .wk-star { flex: none; width: 10px; height: 10px; color: #d4951c; fill: currentColor; align-self: center; }
+
+/* ---------- Weekly board, calmer: each day reads as one column, parts of the day as quiet bands ---------- */
+@media (min-width: 701px) {
+  .timely .week-grid { row-gap: 0; column-gap: 8px; }
+  .timely .week-cell { border: 0; border-radius: 0; box-shadow: none; background: color-mix(in srgb, var(--well) 70%, white); border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); cursor: pointer; transform: none; }
+  .timely .week-cell.week-allday { border-top: 0; border-radius: 12px 12px 0 0; border-bottom: 1px solid var(--line); }
+  .timely .week-cell[data-slot="night"] { border-radius: 0 0 12px 12px; }
+  .timely .week-cell.today { background: color-mix(in srgb, var(--timely) 9%, white); border: 0; border-top: 1px solid color-mix(in srgb, var(--timely) 18%, transparent); box-shadow: none; }
+  .timely .week-cell.week-allday.today { border-top: 0; border-bottom: 1px solid color-mix(in srgb, var(--timely) 25%, transparent); }
+  .timely .week-cell.now { background: color-mix(in srgb, var(--timely) 16%, white); border: 0; border-top: 1px solid color-mix(in srgb, var(--timely) 30%, transparent); box-shadow: inset 2px 0 0 var(--timely); }
+  .timely .week-cell:hover { background: color-mix(in srgb, var(--well) 100%, #e9ebf0); border-color: color-mix(in srgb, var(--line) 70%, transparent); box-shadow: none; }
+  .timely .week-cell.today:hover, .timely .week-cell.now:hover { background: color-mix(in srgb, var(--timely) 20%, white); }
+  .timely .week-cell:not(.has-items):not(.week-allday)::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: 300; color: var(--faint); opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .timely .week-cell:not(.has-items):hover::after { opacity: 1; }
+  .timely .week-cell.drop-over { box-shadow: inset 0 0 0 2px var(--timely); }
+}
+.quick-add { display: flex; flex-direction: column; gap: 8px; width: 300px; }
+.qa-where { font-size: 12px; font-weight: 600; color: var(--muted); }
+.qa-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12.5px; }
+.qa-hint { flex-basis: 100%; }
