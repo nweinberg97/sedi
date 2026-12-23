@@ -281,6 +281,32 @@ test('Boardly: every card sits where it was put, and the board scrolls instead o
   expect(errors).toEqual([]);
 });
 
+test('Weekly board: write the week like paper, see names in the cells, drag between parts of the day, add all day', async ({ page }) => {
+  await offline(page);
+  const errors = watchErrors(page);
+  await open(page, 'timely');
+  await page.evaluate(async () => { const s = await import('/js/store.js'); s.setPref('timelyMode', 'schedule'); s.setPref('timelyView', 'week'); s.notify(); });
+  await page.waitForTimeout(300);
+  const box = page.locator('input[aria-label="Add to your weekly plan"]');
+  const lines = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]; });
+  await box.fill(`${lines} morning run`); await box.press('Enter');
+  await box.fill('Buy a domain'); await box.press('Enter');
+  const run = await cardByTitle(page, 'Run');
+  expect(run?.meta?.slot).toBe('morning');
+  expect((await cardByTitle(page, 'Buy a domain'))?.meta?.board).toBe('weekplan');
+  const chip = page.locator('.wk-chip', { hasText: 'Run' });
+  await expect(chip).toBeVisible();
+  const cb = await chip.boundingBox();
+  const target = page.locator(`.week-cell[data-date="${run.meta.date}"][data-slot="evening"]`);
+  const tb = await target.boundingBox();
+  await page.mouse.move(cb.x + 10, cb.y + 5); await page.mouse.down();
+  await page.mouse.move(tb.x + 30, tb.y + 30, { steps: 12 }); await page.mouse.up();
+  await expect.poll(async () => (await cardByTitle(page, 'Run'))?.meta?.slot).toBe('evening');
+  await page.locator(`.week-allday[data-date="${run.meta.date}"]`).click();
+  await expect(page.locator('.popover select[aria-label="Part of day"]')).toHaveValue('');
+  expect(errors).toEqual([]);
+});
+
 test('export, clear storage, import: counts match', async ({ page }) => {
   await open(page, 'home');
   await loadFixture(page);

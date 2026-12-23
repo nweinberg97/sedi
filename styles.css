@@ -4938,3 +4938,25 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 .voice-settings .vs-lede { margin: -4px 0 8px; }
 .voice-settings .vs-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .voice-settings .vs-remove { font-size: 12.5px; color: #b8383d; white-space: nowrap; }
+
+/* ---------- Weekly board: names you can see and drag ---------- */
+.wk-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin-top: auto; }
+.wk-chip { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 2px 6px; border-radius: 6px; background: var(--paper, #fff); box-shadow: 0 1px 2px rgba(20, 24, 40, .06), inset 2px 0 0 var(--cat, var(--timely, #c29a5b)); font-size: 11.5px; line-height: 1.35; cursor: grab; }
+.wk-chip:hover { box-shadow: 0 2px 6px rgba(20, 24, 40, .12), inset 2px 0 0 var(--cat, var(--timely, #c29a5b)); }
+.wk-chip.is-done .wk-title { text-decoration: line-through; color: var(--faint); }
+.wk-chip.is-starred { box-shadow: 0 1px 2px rgba(20, 24, 40, .06), inset 3px 0 0 #e0a526; background: #fffaf0; }
+.wk-time { flex: none; font-size: 10.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wk-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wk-more { align-self: flex-start; border: 0; background: none; padding: 0 2px; font: inherit; font-size: 11px; color: var(--muted); cursor: pointer; }
+.wk-more:hover { color: var(--ink); text-decoration: underline; }
+.week-allday { flex-direction: row; align-items: center; gap: 4px; }
+.week-allday .wk-chips { margin-top: 0; flex: 1; }
+.week-allday .cell-add, .week-cell .cell-add { opacity: 0; transition: opacity .15s; }
+.week-cell:hover .cell-add, .week-cell:focus-within .cell-add { opacity: 1; }
+.week-allday { cursor: pointer; }
+/* the cell's own buttons sit in its top corner, so they never cover a name */
+.week-cell .cell-add { top: 4px; bottom: auto; }
+.week-cell .cell-zoom { top: 4px; bottom: auto; }
+.week-allday .cell-add { top: 50%; translate: 0 -50%; }
+.week-allday.has-items .wk-chips { padding-top: 0; padding-right: 26px; }
+.wk-star { flex: none; width: 10px; height: 10px; color: #d4951c; fill: currentColor; align-self: center; }

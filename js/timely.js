@@ -1360,6 +1360,23 @@ function cellDots(list, { compact = false } = {}) {
       list.slice(0, MAX).map(o => paintCat(h('i', { class: `cd ${catClass(o.card)} it-${itemTypeOf(o.card)} ${isRoutine(o.card) ? 'is-r' : ''} ${o.done ? 'is-done' : ''}` }), o.card)),
       list.length > MAX ? h('em', {}, `+${list.length - MAX}`) : null));
 }
+/** The week at a glance: each cell shows what's in it by name, small, and each one can be dragged to another part
+ *  of the day or another day. Past three, a quiet "+N" opens the cell. */
+function weekChips(list, { max = 3, onMore = null } = {}) {
+  if (!list.length) return null;
+  const chips = list.slice(0, max).map(o => {
+    const c = o.card, m = c.meta || {};
+    const el = h('div', { class: `wk-chip ${catClass(c)} it-${itemTypeOf(c)} ${o.done ? 'is-done' : ''} ${starred(c) ? 'is-starred' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: `${m.start != null ? `${fmtMinutes(m.start)} ` : ''}${c.title}` },
+      starred(c) ? icon('star', 'wk-star') : null,
+      m.start != null ? h('span', { class: 'wk-time' }, fmtMinutes(m.start).replace(/:00/, '')) : null,
+      h('span', { class: 'wk-title' }, c.title));
+    el.addEventListener('click', e => { e.stopPropagation(); openEventEditor(c.id); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); openEventEditor(c.id); } });
+    return paintCat(el, c);
+  });
+  return h('div', { class: 'wk-chips' }, ...chips,
+    list.length > max ? h('button', { class: 'wk-more', type: 'button', onclick: e => { e.stopPropagation(); onMore?.(); } }, `+${list.length - max} more`) : null);
+}
 /** Trips and conferences read as one thin bar across the days they cover. */
 function spanBars(list, key) {
   return list.filter(o => o.card.meta.endDate).map(o => {
@@ -1511,8 +1528,13 @@ function renderWeek() {
   for (const d of days) {
     const k = dateKey(d);
     const items = byDay[k].filter(o => slotOf(o.card) === null);
-    grid.append(h('div', { class: `week-cell week-allday ${k === today ? 'today' : ''}`, title: cellTitle(items), dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '' },
-      spanBars(items, k), cellDots(items.filter(o => !o.card.meta.endDate), { compact: true })));
+    const ad = h('div', { class: `week-cell week-allday ${k === today ? 'today' : ''} ${items.length ? 'has-items' : ''}`, title: cellTitle(items) || 'All day · click to add', dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '' },
+      spanBars(items, k), weekChips(items.filter(o => !o.card.meta.endDate), { max: 1, onMore: () => openZoom('week', k, 'morning', ad) }));
+    if (k >= today) {
+      ad.append(h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add an all-day item on ${DAY_NAMES[d.getDay()]}`, onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'event', date: k, slot: null, allDay: true }); } }, icon('plus')));
+      ad.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) openItemForm(ad, { type: 'event', date: k, slot: null, allDay: true }); });
+    }
+    grid.append(ad);
   }
   for (const slot of SLOTS) {
     const [a, b] = SLOT_HOURS[slot];
@@ -1525,12 +1547,12 @@ function renderWeek() {
       const cell = h('div', {
         class: `week-cell ${k === today ? 'today' : ''} ${isNow ? 'now' : ''} ${items.length ? 'has-items' : ''}`, title: cellTitle(items) || `${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot].toLowerCase()} · click to zoom in`,
         dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
-      }, isNow ? h('span', { class: 'now-badge' }, h('i'), 'Now') : null,
-      cellDots(items));
+      }, isNow ? h('span', { class: 'now-badge' }, h('i'), 'Now') : null);
+      cell.append(weekChips(items, { onMore: () => openZoom('week', k, slot, cell) }) || '');
       cell.append(
         h('button', { class: 'cell-zoom icon-btn xs', 'aria-label': `Zoom into ${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot]}`, title: 'Zoom in', onclick: e => { e.stopPropagation(); openZoom('week', k, slot, cell); } }, icon('expand')),
         h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add to ${SLOT_LABELS[slot]}`, onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, slot }); } }, icon('plus')));
-      cell.addEventListener('click', e => { if (!e.target.closest('.t-chip, button')) openZoom('week', k, slot, cell); });
+      cell.addEventListener('click', e => { if (!e.target.closest('.t-chip, .wk-chip, button')) openZoom('week', k, slot, cell); });
       grid.append(cell);
     }
   }
@@ -1695,15 +1717,51 @@ registerDrop('timely-hour', {
 const PLAN_BOARDS = new Set(['weekplan', 'monthplan']);
 const isPlanItem = c => c.tool === 'timely' && PLAN_BOARDS.has(c.meta?.board);
 const periodCards = (kind = 'weekplan') => store.cardsWhere(c => isPlanItem(c) && c.meta.board === kind).sort((a, b) => (!!a.meta.done - !!b.meta.done) || byOrder(a, b));
+// Writing the week like on paper: "Wed morning run", "Thu dentist 2pm", "Sat all day hike". A line that names a day
+// lands on that day of the week you're looking at (in its part of the day, at its time, or all day); a line without
+// a day stays in the plan. Nothing is guessed beyond the words you typed.
+const DAY_WORDS = { sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2, wed: 3, weds: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4, fri: 5, friday: 5, sat: 6, saturday: 6 };
+export function parseWeekLine(text, weekStart) {
+  let rest = ` ${text} `;
+  let date = null, slot = null, allDay = false, start = null;
+  const ws = weekStart instanceof Date ? weekStart : parseKey(weekStart);
+  let m = /\s(today|tonight|tomorrow|sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b\.?/i.exec(rest);
+  if (m) {
+    const w = m[1].toLowerCase();
+    if (w === 'today' || w === 'tonight') date = todayKey();
+    else if (w === 'tomorrow') date = dateKey(addDays(new Date(), 1));
+    else { const dow = DAY_WORDS[w]; const d = [...Array(7)].map((_, i) => addDays(ws, i)).find(x => x.getDay() === dow); date = d ? dateKey(d) : null; }
+    if (w === 'tonight') slot = 'evening';
+    rest = rest.replace(m[0], ' ');
+  }
+  if (!date) return null;
+  if ((m = /\s(?:all[\s-]?day)\b/i.exec(rest))) { allDay = true; rest = rest.replace(m[0], ' '); }
+  if ((m = /\s(?:in the\s+|at\s+)?(morning|noon|lunch(?:time)?|afternoon|evening|night)\b/i.exec(rest))) {
+    const w = m[1].toLowerCase(); slot = w.startsWith('lunch') ? 'noon' : w; rest = rest.replace(m[0], ' ');
+  }
+  const t = extractWhen(rest.trim());
+  if (t.when?.start != null) { start = t.when.start; rest = ` ${t.rest} `; slot = null; allDay = false; }
+  const title = rest.replace(/\s{2,}/g, ' ').replace(/^[\s,.:-]+|[\s,.:-]+$/g, '');
+  if (!title) return null;
+  return { date, slot: allDay ? null : slot, start, title: title[0].toUpperCase() + title.slice(1) };
+}
+
 function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
   kind = kind === 'monthplan' ? 'monthplan' : 'weekplan';
   const label = kind === 'monthplan' ? 'Monthly plan' : 'Weekly plan';
   const list = periodCards(kind);
   const done = list.filter(c => c.meta.done).length;
-  const input = h('input', { class: 'field-input sm', placeholder: `Add to your ${label.toLowerCase()}, then Enter`, 'aria-label': `Add to your ${label.toLowerCase()}`, 'data-keep': `pp-${kind}` });
+  const week = kind === 'weekplan';
+  const input = h('input', { class: 'field-input sm', placeholder: week ? 'Wed morning run · Thu dentist 2pm · or just a task' : `Add to your ${label.toLowerCase()}, then Enter`, 'aria-label': `Add to your ${label.toLowerCase()}`, 'data-keep': `pp-${kind}` });
   input.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || !input.value.trim()) return;
-    store.createCard({ type: 'task', tool: 'timely', title: input.value.trim(), meta: { board: kind, planKey: null, order: list.length, done: false } });
+    const text = input.value.trim();
+    const placed = week ? parseWeekLine(text, startOfWeek(parseKey(anchor()))) : null;
+    if (placed && placed.date >= todayKey()) {
+      const meta = { date: placed.date, itemType: 'task', ...(placed.start != null ? { start: placed.start, dur: 60 } : placed.slot ? { slot: placed.slot } : {}) };
+      store.createCard({ type: 'event', tool: 'timely', title: placed.title, meta }, { log: true });
+      toast(`${placed.title} → ${DAY_NAMES[parseKey(placed.date).getDay()].slice(0, 3)} · ${placed.start != null ? fmtMinutes(placed.start) : placed.slot ? SLOT_LABELS[placed.slot] : 'All day'}`);
+    } else store.createCard({ type: 'task', tool: 'timely', title: text, meta: { board: kind, planKey: null, order: list.length, done: false } });
     input.value = '';
   });
   const items = list.map(c => {
@@ -1831,7 +1889,7 @@ function daySelect(value) {
   return wrap;
 }
 /** SD-T14 / SD-T17: a one-off Task, Meeting, Appointment or Work session, with an optional exact time. */
-function openItemForm(anchorEl, { type = 'task', date = todayKey(), slot = null, start: startAt = null, pickDate = true, title: heading, routine = false } = {}) {
+function openItemForm(anchorEl, { type = 'task', date = todayKey(), slot = null, start: startAt = null, pickDate = true, title: heading, routine = false, allDay = false } = {}) {
   const typeSel = h('select', { class: 'field-input sm', 'aria-label': 'Type' }, Object.entries(ITEM_TYPES).filter(([, t]) => !t.span).map(([v, t]) => h('option', { value: v, selected: v === type }, t.label)));
   const title = h('input', { class: 'field-input sm', placeholder: routine ? 'Morning stretch' : { task: 'Pick up the dry cleaning', meeting: 'Sync with Sam', appointment: 'Dentist', work: 'Budget draft' }[type], 'aria-label': 'Title' });
   const dateIn = daySelect(date);
@@ -1841,7 +1899,7 @@ function openItemForm(anchorEl, { type = 'task', date = todayKey(), slot = null,
   const { time, dur, read } = timeFields(startAt);
   // The part of the day follows the time you picked (3:30pm → Afternoon), so the two never disagree.
   const slotFor = mins => (mins == null ? null : slotOfMinutes(mins));
-  const slotSel = h('select', { class: 'field-input sm', 'aria-label': 'Part of day' }, SLOTS.map(s => h('option', { value: s, selected: s === (slot || slotFor(startAt) || 'morning') }, SLOT_LABELS[s])));
+  const slotSel = h('select', { class: 'field-input sm', 'aria-label': 'Part of day' }, [h('option', { value: '', selected: allDay }, 'All day'), ...SLOTS.map(s => h('option', { value: s, selected: !allDay && s === (slot || slotFor(startAt) || 'morning') }, SLOT_LABELS[s]))]);
   const sync = () => { slotSel.disabled = !!time.value; dur.disabled = !time.value; };
   time.addEventListener('input', sync); sync();
   // Routines: how often, from the same choices as everywhere else.
@@ -1850,7 +1908,7 @@ function openItemForm(anchorEl, { type = 'task', date = todayKey(), slot = null,
   const save = () => {
     const start = read();
     store.createCard({ type: 'event', tool: 'timely', title: title.value.trim() || (routine ? 'Routine' : ITEM_TYPES[typeSel.value].label),
-      meta: { date: dateIn.value || date, itemType: typeSel.value, start, dur: start != null ? +dur.value : undefined, slot: start != null ? null : slotSel.value,
+      meta: { date: dateIn.value || date, itemType: typeSel.value, start, dur: start != null ? +dur.value : undefined, slot: start != null ? null : (slotSel.value || null),
         ...(routine ? { recurrence: recSel.value, doneDates: [] } : {}) } });
     closePopovers();
     if (routine) toast(`Routine added. It repeats ${recurLabel({ recurrence: recSel.value }).toLowerCase()}.`);
