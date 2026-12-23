@@ -16,3 +16,9 @@ python3 tests/navoro/sedi_other.py                                  # troublesho
 SHARD=0/3 python3 tests/navoro/sedi_sweep2.py 1280                  # every walkthrough clicked through (run 0/3, 1/3, 2/3)
 SHARD=0/3 python3 tests/navoro/sedi_sweep2.py 600                   # same at side-panel width
 ```
+
+## Browse help (Dec 22)
+`engine-changes/` holds the Navoro engine files changed to add "Or browse by tool": the pack builder groups every
+how-to by the patterns in `navoro.config.json` → `launcher.browse` (first match wins, leftovers go to "More"),
+and the panel shows one tile per tool. Copy them over the engine in navoro-sedi before rebuilding with build-sedi.mjs.
+`sedi_questions_browse.json` asks every browse question and expects its own answer (81/81).
