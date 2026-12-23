@@ -75,6 +75,9 @@ h2{margin:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;te
 .b-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .b-q{width:100%;text-align:left;padding:8px 10px;border-radius:10px;font-size:13px;color:var(--ink2)}
 .b-q:hover{background:var(--sunk);color:var(--ink)}
+.homebar{padding:6px 10px 0;border-bottom:0}
+.homebar[hidden]{display:none}
+.card{z-index:3}
 .home-link{margin-left:auto;margin-right:2px;padding:3px 8px;border-radius:999px;font-size:12px;color:var(--muted);white-space:nowrap}
 .home-link:hover{background:var(--sunk);color:var(--ink)}
 .chip:hover,.secondary:hover:not(:disabled),.form input:focus-visible{border-color:var(--ink)}
@@ -125,7 +128,7 @@ summary{cursor:pointer;font-size:12.5px;color:var(--muted);border-radius:6px}
 .link{font-weight:550;text-decoration:underline;text-underline-offset:2px;border-radius:4px;align-self:flex-start;color:inherit}
 .fb{gap:4px;font-size:12.5px}
 .inspect pre{margin:6px 0 0;max-height:220px;overflow:auto;font:11.5px/1.4 ui-monospace,Menlo,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
-.layer{position:fixed;inset:0;pointer-events:none}
+.layer{position:fixed;inset:0;pointer-events:none;z-index:2}
 .ring{position:fixed;pointer-events:none}
 .ring{border-radius:10px;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--blue),0 0 0 9999px rgba(22,27,54,.16);transition:all .25s cubic-bezier(.3,1.3,.5,1)}
 .pulse::after{content:"";position:absolute;inset:-5px;border-radius:11px;border:2px solid var(--lime);animation:pulse 1.1s ease-out 2}

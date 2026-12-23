@@ -146,6 +146,7 @@ export class Panel {
         h('div', { class: 'name' }, h('h2', { id: titleId }, config.applicationName || 'Help'), h('div', { class: 'by' }, 'Guided by Navoro')),
         closeBtn('Close help', () => cb.onClose()),
       )),
+      (this.#homeBar = h('div', { class: 'homebar', hidden: true })),
       this.#body,
       form,
       (this.#stuckBar = cb.onStuck
@@ -447,6 +448,8 @@ export class Panel {
   }
 
   #browseOpen: string | null = null;
+  /** Sits under the header, outside the scrolling answer, so Back to never scrolls out of view. */
+  #homeBar!: HTMLElement;
   /** What "back" says: the tool being browsed, or all topics. */
   get homeLabel(): string { return this.#config.launcher.browse?.length ? (this.#browseOpen ? `Back to ${this.#browseOpen}` : 'All topics') : 'Start over'; }
   /** Browse help: one tile per tool with its icon and how many questions it has; open one to see them all,
@@ -498,6 +501,14 @@ export class Panel {
 
     const nodes: (Node | null)[] = [];
     const cfg = this.#config;
+    const showHome = !!(this.#cb.onHome && state.question && state.status !== 'idle' && state.status !== 'opening');
+    this.#homeBar.hidden = !showHome;
+    if (showHome) {
+      const home = btn('b-back b-home', '', () => this.#cb.onHome?.());
+      home.replaceChildren(h('span', { 'aria-hidden': 'true' }, '‹'), h('span', {}, this.homeLabel));
+      home.setAttribute('aria-label', `${this.homeLabel}: see the help topics`);
+      this.#homeBar.replaceChildren(home);
+    }
     if (!state.question || state.status === 'idle' || state.status === 'opening') {
       nodes.push(h('p', { class: 'greet' }, cfg.launcher.greeting || 'What are you trying to do?'));
       if (cfg.launcher.suggestions.length > 0) {
@@ -513,13 +524,6 @@ export class Panel {
       }
       if (cfg.launcher.browse?.length) nodes.push(this.#browseNodes(cfg.launcher.browse));
     } else {
-      if (this.#cb.onHome && !busy) {
-        const home = btn('b-back b-home', '', () => this.#cb.onHome?.());
-        const where = this.homeLabel;
-        home.replaceChildren(h('span', { 'aria-hidden': 'true' }, '‹'), h('span', {}, where));
-        home.setAttribute('aria-label', `${where}: see every help topic again`);
-        nodes.push(h('div', { class: 'b-top' }, home));
-      }
       nodes.push(h('div', { class: 'q' }, h('span', { class: 'sr' }, 'You asked: '), state.question));
     }
 
