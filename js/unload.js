@@ -87,7 +87,7 @@ export function openUnload(host, api) {
       h('span', {}, e.sort ? ` Sorting: ${e.sort}.` : ' Sorting: Sedi’s built-in rules.'),
       !e.brainOn && api.openBrain ? h('button', { class: 'linkish', type: 'button', onclick: () => api.openBrain() }, 'Sort smarter') : null].filter(Boolean));
   };
-  const panel = h('div', { class: 'unload', role: 'region', 'aria-label': 'Brain dump' },
+  const panel = h('div', { class: 'unload', role: 'region', 'aria-label': 'Unload' },
     h('div', { class: 'ul-head' },
       h('span', { class: 'ul-dot', 'aria-hidden': 'true' }),
       status, h('span', { class: 'head-spacer' }), clock),
@@ -351,7 +351,7 @@ export function openUnload(host, api) {
     const kept = chunks.filter(c => !c.deleted);
     if (!kept.length) return null;
     const at = new Date();
-    const title = `Brain dump · ${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+    const title = `Unload · ${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
     const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     return store.createCard({ type: 'note', tool: 'brainly', title, description: kept.map(c => `<div>${esc(c.text)}</div>`).join(''), meta: { emoji: '🎙️', unload: todayKey() } }).id;
   }
@@ -407,7 +407,7 @@ export function openUnload(host, api) {
   }
   if (!earsNow() || isMicBlocked()) { typeMode(); return { stop: close, pause() {}, resume() {}, finish, busy }; }
   timer = setInterval(tickClock, 1000);
-  softStop = setTimeout(() => { toast('Brain dump stopped after 15 minutes. Tap Keep going to carry on.'); finish(); }, SOFT_STOP_MS);
+  softStop = setTimeout(() => { toast('Unload stopped after 15 minutes. Tap Keep going to carry on.'); finish(); }, SOFT_STOP_MS);
   listen();
   return { stop: close, pause, resume, finish, busy, el: panel };
 }

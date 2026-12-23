@@ -41,7 +41,7 @@ export function buildAssistant() {
   // Two modes, side by side at the top: Ask (a question or a change) and Unload (talk it all out).
   modes = h('div', { class: 'as-modes', role: 'tablist', 'aria-label': 'Atom mode' },
     h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'ask' }, title: 'One thing at a time: find, summarize, or a quick change', onclick: () => setMode('ask') }, 'Ask'),
-    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'unload' }, title: 'Everything at once: Atom sorts it into cards and moves you approve', onclick: () => setMode('unload') }, 'Brain dump'));
+    h('button', { class: 'as-mode', type: 'button', role: 'tab', dataset: { mode: 'unload' }, title: 'Everything at once: Atom sorts it into cards and moves you approve', onclick: () => setMode('unload') }, 'Unload'));
   modeDesc = h('p', { class: 'as-mode-desc', 'aria-live': 'polite' });
   tray = h('section', { class: 'assistant-tray', 'aria-label': 'Atom', hidden: true, dataset: { view: 'voice', state: 'idle' } },
     // Its name sits in the middle, as a title (not a button); the two modes sit centred beneath it.
@@ -104,7 +104,7 @@ export function buildAssistant() {
 }
 
 // ---------- Summarize: you pick exactly what Atom may read ----------
-function openPicker() {
+function openPicker(start = '') {
   if (output.querySelector('.as-hint')) output.replaceChildren();
   output.querySelector('.sum-pick')?.closest('.as-msg')?.remove();
   const chosen = new Map();
@@ -121,6 +121,7 @@ function openPicker() {
       : [h('p', { class: 'muted small' }, q ? 'Nothing matches.' : 'Type to find what to summarize. Atom reads only what you tick.')]));
   };
   const paintGo = () => { go.disabled = !chosen.size; go.textContent = chosen.size ? `Summarize ${chosen.size}` : 'Summarize'; };
+  find.value = start;
   find.addEventListener('input', paint);
   find.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') toggle(false); });
   paint();
@@ -135,7 +136,9 @@ function paintLive() {
   // A sentence that asks for a change, or a long one, is a request, not a search: no results under it.
   if (q && (q.split(/\s+/).length > 6 || looksLikeCommand(q) || /^(?:summari[sz]e|sum up|recap)\b/i.test(q))) { live.hidden = true; live.replaceChildren(); live.dataset.q = q; output.hidden = false; return; }
   if (!q) { live.hidden = true; live.replaceChildren(); live.dataset.q = ''; output.hidden = false; return; }
-  live.replaceChildren(renderResults(q, { onOpen: openResult }).el);
+  // Summarize only shows up once you've started: it offers to summarize what you're looking for.
+  const r = renderResults(q, { onOpen: openResult });
+  live.replaceChildren(r.el, h('button', { class: 'as-try as-sum-offer', type: 'button', onclick: () => { const v = input.value.trim(); input.value = ''; input.style.height = 'auto'; paintLive(); openPicker(v); } }, icon('sparkle'), `Summarize “${q.length > 24 ? q.slice(0, 24) + '…' : q}”…`));
   live.dataset.q = q;
   live.hidden = false;
   output.hidden = true;
@@ -218,9 +221,7 @@ function greet() {
   store.setPref('atomGreeted', true);
   const tries = ['What’s next today?', 'Find my launch notes', 'Move dentist to Friday'];
   output.replaceChildren(h('div', { class: 'as-hint' },
-    h('p', {}, 'Type a few words to find anything you’ve saved, or ask for one change. You confirm every change.'),
-    h('div', { class: 'as-tries' }, ...(first ? tries.map(t => h('button', { class: 'as-try', type: 'button', onclick: () => submit(t, { fromVoice: tray.dataset.view === 'voice' }) }, t)) : []),
-      h('button', { class: 'as-try', type: 'button', onclick: () => openPicker() }, icon('sparkle'), 'Summarize…'))));
+    first ? h('div', { class: 'as-tries' }, ...tries.map(t => h('button', { class: 'as-try', type: 'button', onclick: () => submit(t, { fromVoice: tray.dataset.view === 'voice' }) }, t))) : null));
 }
 /** Clear conversation forgets everything said in it: the messages on screen, the last question kept
  *  for "Ask Claude", and the command history (which records the words of each command). Undo puts it back. */

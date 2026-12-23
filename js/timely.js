@@ -1360,32 +1360,6 @@ function cellDots(list, { compact = false } = {}) {
       list.slice(0, MAX).map(o => paintCat(h('i', { class: `cd ${catClass(o.card)} it-${itemTypeOf(o.card)} ${isRoutine(o.card) ? 'is-r' : ''} ${o.done ? 'is-done' : ''}` }), o.card)),
       list.length > MAX ? h('em', {}, `+${list.length - MAX}`) : null));
 }
-/** Click a part of a day on the weekly board: one line to add something right there, like jotting it down.
- *  A time in the words ("call Sam 2pm") pins it; otherwise it stays anytime that part of the day (or all day). */
-function weekQuickAdd(anchorEl, date, slot) {
-  const d = parseKey(date);
-  const where = `${DAY_NAMES[d.getDay()]}, ${fmtShortDate(d)} · ${slot ? SLOT_LABELS[slot] : 'All day'}`;
-  const input = h('input', { class: 'field-input', placeholder: slot ? `Something for this ${SLOT_LABELS[slot].toLowerCase()}…` : 'Something for the whole day…', 'aria-label': `Add to ${where}`, autocomplete: 'off' });
-  const add = () => {
-    const raw = input.value.trim();
-    if (!raw) return;
-    const t = extractWhen(raw);
-    const start = t.when?.start ?? null;
-    const title = (start != null ? t.rest : raw).replace(/^\w/, ch => ch.toUpperCase());
-    store.createCard({ type: 'event', tool: 'timely', title, meta: { date, itemType: 'task', ...(start != null ? { start, dur: 60 } : slot ? { slot } : {}) } }, { log: true });
-    input.value = '';
-    input.focus();
-  };
-  input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); add(); } if (e.key === 'Escape') closePopovers(); });
-  popover(anchorEl, h('div', { class: 'quick-add' },
-    h('div', { class: 'qa-where' }, where),
-    withMic(input, { label: 'Say it' }),
-    h('div', { class: 'qa-foot' },
-      h('button', { class: 'linkish', type: 'button', onclick: () => { const v = input.value; closePopovers(); openItemForm(anchorEl, { type: 'task', date, slot, allDay: !slot, title: undefined }); if (v) setTimeout(() => { const f = document.querySelector('.popover input'); if (f) f.value = v; }, 60); } }, 'More options'),
-      slot ? h('button', { class: 'linkish', type: 'button', onclick: () => { closePopovers(); openZoom('week', date, slot, anchorEl); } }, `Open this ${SLOT_LABELS[slot].toLowerCase()}`) : null,
-      h('span', { class: 'muted small qa-hint' }, 'Enter adds · add a time like 2pm to pin it'))), { className: 'quick-add-pop' });
-  setTimeout(() => input.focus(), 30);
-}
 /** The week at a glance: each cell shows what's in it by name, small, and each one can be dragged to another part
  *  of the day or another day. Past three, a quiet "+N" opens the cell. */
 function weekChips(list, { max = 3, onMore = null } = {}) {
@@ -1556,7 +1530,10 @@ function renderWeek() {
     const items = byDay[k].filter(o => slotOf(o.card) === null);
     const ad = h('div', { class: `week-cell week-allday ${k === today ? 'today' : ''} ${items.length ? 'has-items' : ''}`, title: cellTitle(items) || 'All day · click to add', dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '' },
       spanBars(items, k), weekChips(items.filter(o => !o.card.meta.endDate), { max: 1, onMore: () => openZoom('week', k, 'morning', ad) }));
-    if (k >= today) ad.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) weekQuickAdd(ad, k, null); });
+    if (k >= today) {
+      ad.append(h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add an all-day item on ${DAY_NAMES[d.getDay()]}`, onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'event', date: k, slot: null, allDay: true }); } }, icon('plus')));
+      ad.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) openItemForm(ad, { type: 'event', date: k, slot: null, allDay: true }); });
+    }
     grid.append(ad);
   }
   for (const slot of SLOTS) {
@@ -1572,12 +1549,10 @@ function renderWeek() {
         dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
       }, isNow ? h('span', { class: 'now-badge' }, h('i'), 'Now') : null);
       cell.append(weekChips(items, { onMore: () => openZoom('week', k, slot, cell) }) || '');
-      if (k >= today) {
-        cell.tabIndex = 0;
-        cell.setAttribute('aria-label', `Add to ${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot].toLowerCase()}`);
-        cell.addEventListener('click', e => { if (!e.target.closest('.t-chip, .wk-chip, button')) weekQuickAdd(cell, k, slot); });
-        cell.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === cell) weekQuickAdd(cell, k, slot); });
-      }
+      cell.append(
+        h('button', { class: 'cell-zoom icon-btn xs', 'aria-label': `Zoom into ${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot]}`, title: 'Zoom in', onclick: e => { e.stopPropagation(); openZoom('week', k, slot, cell); } }, icon('expand')),
+        h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add to ${SLOT_LABELS[slot]}`, onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, slot }); } }, icon('plus')));
+      cell.addEventListener('click', e => { if (!e.target.closest('.t-chip, .wk-chip, button')) openZoom('week', k, slot, cell); });
       grid.append(cell);
     }
   }

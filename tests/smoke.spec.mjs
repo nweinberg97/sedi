@@ -303,11 +303,7 @@ test('Weekly board: write the week like paper, see names in the cells, drag betw
   await page.mouse.move(tb.x + 30, tb.y + 30, { steps: 12 }); await page.mouse.up();
   await expect.poll(async () => (await cardByTitle(page, 'Run'))?.meta?.slot).toBe('evening');
   await page.locator(`.week-allday[data-date="${run.meta.date}"]`).click();
-  const qa = page.locator('.quick-add input');
-  await expect(qa).toBeFocused();
-  await qa.fill('Pack for trip');
-  await qa.press('Enter');
-  await expect.poll(async () => { const c = await cardByTitle(page, 'Pack for trip'); return c && [c.meta.date, c.meta.slot || '', c.meta.start ?? null]; }).toEqual([run.meta.date, '', null]);
+  await expect(page.locator('.popover select[aria-label="Part of day"]')).toHaveValue('');
   expect(errors).toEqual([]);
 });
 
@@ -533,7 +529,7 @@ test.describe('assistant', () => {
     await expect(page.locator('.as-confirm')).toHaveCount(0);
   });
 
-  test('Brain dump: a change to a card you have is a change to approve, and a misheard word can be taught', async ({ page }) => {
+  test('Unload: a change to a card you have is a change to approve, and a misheard word can be taught', async ({ page }) => {
     await open(page, 'home');
     await loadFixture(page);
     await page.evaluate(async () => (await import('/js/store.js')).setPref('hearing', 'browser'));
@@ -551,7 +547,7 @@ test.describe('assistant', () => {
     expect((await cardByTitle(page, title))?.meta?.board).toBe('weekplan');
   });
 
-  test('Brain dump: rambling speech becomes suggested cards you tick and add, and the transcript is kept if you choose', async ({ page }) => {
+  test('Unload: rambling speech becomes suggested cards you tick and add, and the transcript is kept if you choose', async ({ page }) => {
     await open(page, 'home');
     await loadFixture(page);
     await page.evaluate(async () => (await import('/js/store.js')).setPref('hearing', 'browser'));
@@ -573,7 +569,7 @@ test.describe('assistant', () => {
     await page.locator('.ul-sum-actions .btn.primary').click();
     expect((await cardByTitle(page, 'Pay rent'))?.meta?.kind).toBe('reminder');
     expect((await cardByTitle(page, 'Learn Spanish'))?.type).toBe('goal');
-    const notes = () => page.evaluate(async () => (await import('/js/store.js')).allCards().filter(c => c.tool === 'brainly' && c.title.startsWith('Brain dump')).length);
+    const notes = () => page.evaluate(async () => (await import('/js/store.js')).allCards().filter(c => c.tool === 'brainly' && c.title.startsWith('Unload')).length);
     // The transcript isn't filed away on its own: it's saved only when you ask.
     expect(await notes()).toBe(0);
     await page.locator('.ul-save .btn').click();
