@@ -1752,7 +1752,7 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
   const list = periodCards(kind);
   const done = list.filter(c => c.meta.done).length;
   const week = kind === 'weekplan';
-  const input = h('input', { class: 'field-input sm', placeholder: week ? 'Wed morning run · Thu dentist 2pm · or just a task' : `Add to your ${label.toLowerCase()}, then Enter`, 'aria-label': `Add to your ${label.toLowerCase()}`, 'data-keep': `pp-${kind}` });
+  const input = h('input', { class: 'field-input sm', placeholder: week ? 'Add to this week, then Enter' : `Add to your ${label.toLowerCase()}, then Enter`, 'aria-label': `Add to your ${label.toLowerCase()}`, title: week ? 'Tip: start with a day to put it straight on the board, like “Thu dentist 2pm” or “Wed morning run”' : null, 'data-keep': `pp-${kind}` });
   input.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || !input.value.trim()) return;
     const text = input.value.trim();
@@ -1791,7 +1791,7 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
     h('div', { class: 'day-plan-list' }, items),
     withMic(input, { label: 'Dictate a plan item' }),
     h('div', { class: 'pp-foot' },
-      h('p', { class: 'muted small' }, !list.length ? 'Add what you need to get done. It stays here as you move between days, weeks and months, until you give it a day.'
+      h('p', { class: 'muted small' }, !list.length ? (week ? 'Add what you want to get done this week. Start with a day, like “Thu dentist 2pm”, and it goes straight onto the board.' : 'Add what you need to get done. It stays here as you move between days, weeks and months, until you give it a day.')
         : scheduleOn ? 'Tap the clock on an item to give it a day and time.' : 'Drag an item onto any day or time to schedule it.'),
       clearDone));
 }

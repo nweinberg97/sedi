@@ -4964,3 +4964,39 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 .wk-star { flex: none; width: 10px; height: 10px; color: #d4951c; fill: currentColor; align-self: center; }
 
 .as-sum-offer { margin: 8px 0 2px; }
+
+/* ---------- Weekly board, built like Daily: one calm panel, the parts of the day as rows with hairlines,
+   labels in the gutter, today as one softly lit column. Click a cell to zoom in; hover shows one quiet +. ---------- */
+@media (min-width: 701px) {
+  .timely .week-grid { gap: 0; position: relative; }
+  /* The panel behind the five parts of the day, and the soft strip behind All day (like Daily's Any time). */
+  .timely .week-grid::before { content: ""; position: absolute; inset: 0; grid-column: 1 / -1; grid-row: 3 / -1; background: var(--paper); border: 1px solid var(--line-2); border-radius: 16px; z-index: 0; pointer-events: none; }
+  .timely .week-grid > * { z-index: 1; }
+  .timely .week-day-head { padding: 2px 0 10px; }
+
+  .timely .week-slot-label { justify-content: flex-start; padding: 10px 0 0 14px; border-top: 1px solid var(--line-2); }
+  .timely .week-slot-label.allday-label { border-top: 0; padding: 0 0 0 14px; margin-bottom: 10px; justify-content: center; width: auto; background: var(--well); border-radius: 12px 0 0 12px; }
+  .timely .week-slot-label.allday-label span { font-weight: 500; color: var(--muted); font-size: var(--fs-xs); }
+
+  .timely .week-cell { background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none !important; transform: none;
+    border-top: 1px solid var(--line-2) !important; border-left: 1px solid color-mix(in srgb, var(--line-2) 60%, transparent) !important; padding: 8px; cursor: zoom-in; }
+  .timely .week-cell.week-allday { border: 0 !important; margin-bottom: 10px; padding: 5px 6px; min-height: 38px; cursor: pointer; background: var(--well) !important; }
+  .timely .week-cell.week-allday:has(+ .week-slot-label) { border-radius: 0 12px 12px 0; }
+  .timely .week-cell.week-allday:hover { background: color-mix(in srgb, var(--ink) 6%, var(--well)) !important; }
+  .timely .week-cell.today { background: color-mix(in srgb, var(--timely) 6%, white) !important; }
+  .timely .week-cell.week-allday.today { background: color-mix(in srgb, var(--timely) 14%, var(--well)) !important; }
+  .timely .week-cell.now { background: color-mix(in srgb, var(--timely) 12%, white) !important; }
+  .timely .week-cell:hover { background: color-mix(in srgb, var(--ink) 3%, transparent) !important; }
+  .timely .week-cell.today:hover { background: color-mix(in srgb, var(--timely) 12%, transparent) !important; }
+  .timely .week-cell.drop-over { background: color-mix(in srgb, var(--timely) 16%, transparent) !important; box-shadow: inset 0 0 0 1.5px var(--timely) !important; }
+  /* The first row of the panel has no line above it: the panel's own edge is the line. */
+  .timely .week-cell[data-slot="morning"], .timely .week-slot-label:has(+ .week-cell[data-slot="morning"]) { border-top: 0 !important; }
+  .timely .week-cell[data-slot="night"]:last-child { border-bottom-right-radius: 15px; }
+  /* One quiet affordance: clicking zooms in, the + adds. */
+  .timely .week-cell .cell-zoom { display: none; }
+  .timely .week-cell .cell-add { top: 6px; right: 6px; bottom: auto; background: var(--paper); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .timely .week-cell.week-allday .cell-add { top: 50%; translate: 0 -50%; box-shadow: none; }
+}
+@media (min-width: 701px) {
+  .timely .week-cell:not(.week-allday) .wk-chips { margin-top: 0; }
+}
