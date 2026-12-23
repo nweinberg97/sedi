@@ -2547,7 +2547,8 @@ function holidayTag(k) {
   const list = holidaysOn(k);
   if (!list.length) return null;
   const names = list.map(x => x.name).join(' · ');
-  return h('span', { class: `holiday ${list.some(x => x.off) ? 'off' : ''}`, title: list.some(x => x.off) ? `${names} (public holiday)` : names }, names);
+  const tip = list.map(x => x.name + (x.off ? ' (public holiday)' : '') + (x.note ? ` (${x.note.toLowerCase()})` : '')).join(' · ');
+  return h('span', { class: `holiday ${list.some(x => x.off) ? 'off' : ''}`, title: tip }, names);
 }
 
 /** Worked example goals: what a well-made goal looks like, end to end. Used by the starter demo and by the

@@ -642,6 +642,8 @@ test('Restart the tour brings back only the starter cards; holidays and goal exa
   await expect.poll(() => page.evaluate(async () => { const s = await import('/js/store.js'); const all = s.allCards(); return [all.filter(c => c.meta?.tour).length, all.filter(c => c.title === '4 · Trash me').length, !!all.find(c => c.title === 'Mine')]; })).toEqual([15, 1, true]);
   const xmas = await page.evaluate(async () => { const m = await import('/js/holidays.js'); return m.holidaysFor(2027, { country: 'CA', bc: true }).get('2027-05-24')?.[0]?.name; });
   expect(xmas).toBe('Victoria Day');
+  const jewish = await page.evaluate(async () => { const m = await import('/js/holidays.js'); const h = m.holidaysFor(2027, null); return ['2027-04-22', '2027-10-02', '2027-10-11', '2027-12-25'].map(k => h.get(k)?.[0]?.name); });
+  expect(jewish).toEqual(['Passover', 'Rosh Hashanah', 'Yom Kippur', 'Hanukkah']);
   const goals = await page.evaluate(async () => { const s = await import('/js/store.js'); return (s.get('planContainers').goals || []).length; });
   expect(goals).toBe(3);
   expect(errors).toEqual([]);

@@ -888,6 +888,6 @@ Also asked as: restart the tour; reset tour cards; replay the tour; numbered car
 
 ## Feature: Holidays
 
-Timely's Monthly view shows public holidays and well-known days, like Canada Day or Thanksgiving, in small text under the date, and Weekly shows them under the day's name. Public holidays are a little bolder. They're worked out on your device for Canada or the US, from your device's time zone, so nothing is fetched. BC gets BC Day.
+Timely's Monthly view shows public holidays and well-known days, like Canada Day or Thanksgiving, in small text under the date, and Weekly shows them under the day's name. Public holidays are a little bolder. They're worked out on your device for Canada or the US, from your device's time zone, so nothing is fetched. BC gets BC Day. The major Jewish holidays show too: Rosh Hashanah, Yom Kippur, Sukkot, Simchat Torah, Hanukkah, Purim, Passover and Shavuot, each on its day (it begins at sundown the evening before).
 
 
