@@ -292,6 +292,7 @@ export function initDnd(navigate) {
     clearGridMark();
     const ghost = drag.ghost, el = drag.el;
     document.body.classList.remove('is-dragging'); delete document.body.dataset.dropKind;
+    if (accepted) markLanded(el.dataset.id);
     if (accepted || !el.isConnected) {
       ghost.remove();
       el.classList.remove('drag-source');
@@ -338,4 +339,26 @@ export function initDnd(navigate) {
       }
     }
   }
+}
+
+/** After a drop: once the board has redrawn, the thing you moved gives a small settle-and-glow, and the place it
+ *  landed lights up for a moment, so you can see it went where you meant. */
+function markLanded(id) {
+  if (!id) return;
+  const run = () => {
+    const sel = `[data-id="${CSS.escape(id)}"]:not(.drag-source)`;
+    const els = [...document.querySelectorAll(sel)].filter(x => x.offsetParent && !x.closest('.drag-ghost'));
+    for (const x of els) {
+      x.classList.remove('landed'); void x.offsetWidth; x.classList.add('landed');
+      setTimeout(() => x.classList.remove('landed'), 1600);
+      const home = x.parentElement?.closest('[data-drop]');
+      if (home && home !== x && getComputedStyle(home).position !== 'static' && !home.querySelector(':scope > .landed-zone')) {
+        const glow = document.createElement('span');
+        glow.className = 'landed-zone';
+        home.append(glow);
+        setTimeout(() => glow.remove(), 1500);
+      }
+    }
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(run, 40)));
 }

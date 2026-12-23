@@ -5000,3 +5000,19 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 @media (min-width: 701px) {
   .timely .week-cell:not(.week-allday) .wk-chips { margin-top: 0; }
 }
+/* The + to add: faint in every open cell while you're over the board, clear in the cell you're on. */
+@media (hover: hover) {
+  .timely .week-grid:hover .week-cell .cell-add, .timely .month-grid:hover .month-cell .cell-add { opacity: .32; }
+  .timely .week-grid .week-cell:hover .cell-add, .timely .month-grid .month-cell:hover .cell-add, .timely .cell-add:focus-visible { opacity: 1; }
+  .timely .cell-add:hover { background: var(--ink); color: #fff; }
+}
+.month-cell { position: relative; }
+.month-cell .cell-add { position: absolute; top: 6px; right: 6px; bottom: auto; opacity: 0; background: var(--paper); transition: opacity .15s, background .15s; }
+/* A drop you can see: the moved thing settles with a soft glow, and where it landed lights up for a moment. */
+@keyframes landedPop { 0% { transform: scale(.94); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #4f7cff) 0%, transparent); } 30% { transform: scale(1.04); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #4f7cff) 28%, transparent); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
+@keyframes landedZone { 0% { background-color: color-mix(in srgb, var(--accent, #4f7cff) 14%, transparent); } 100% { background-color: transparent; } }
+.landed { animation: landedPop 1.1s cubic-bezier(.2,.8,.2,1); position: relative; z-index: 2; }
+.landed-zone { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; animation: landedZone 1.4s ease-out forwards; }
+.timely .landed { --accent: var(--timely); }
+.timely .landed-zone { --accent: var(--timely); }
+@media (prefers-reduced-motion: reduce) { .landed { animation: landedZone 1.4s ease-out; } }

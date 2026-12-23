@@ -49,7 +49,7 @@ export function celebrate(checkEl, { big = false } = {}) {
     { boxShadow: '0 0 0 0 rgba(79,174,124,0)', backgroundColor: '' },
     { boxShadow: '0 0 0 4px rgba(79,174,124,.28)', backgroundColor: 'rgba(79,174,124,.10)', offset: .3 },
     { boxShadow: '0 0 0 0 rgba(79,174,124,0)', backgroundColor: '' },
-  ], { duration: 1100, easing: 'ease-out' });
+  ], { duration: 1800, easing: 'ease-out' });
   checkSound();
   if (big) setTimeout(checkSound, 180);
 }
@@ -65,7 +65,7 @@ function cheerLine(el, text) {
   document.body.append(t);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   t.animate(still
-    ? [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0 }]
-    : [{ transform: 'translate(-50%, 4px) scale(.8)', opacity: 0 }, { transform: 'translate(-50%, -14px) scale(1)', opacity: 1, offset: .25 }, { transform: 'translate(-50%, -26px)', opacity: 1, offset: .7 }, { transform: 'translate(-50%, -36px)', opacity: 0 }],
-    { duration: 1300, easing: 'ease-out', fill: 'forwards' }).onfinish = () => t.remove();
+    ? [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .85 }, { opacity: 0 }]
+    : [{ transform: 'translate(-50%, 4px) scale(.8)', opacity: 0 }, { transform: 'translate(-50%, -14px) scale(1)', opacity: 1, offset: .12 }, { transform: 'translate(-50%, -20px)', opacity: 1, offset: .85 }, { transform: 'translate(-50%, -30px)', opacity: 0 }],
+    { duration: 2600, easing: 'ease-out', fill: 'forwards' }).onfinish = () => t.remove();
 }

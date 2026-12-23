@@ -361,7 +361,7 @@ export const ICONS = {
   focus: S('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/>'),
   arrowR: S('<path d="M5 12h12M13 7.5 17.5 12 13 16.5"/>'),
   // An event: a ticket stub (the sparkle is Summarize's).
-  ticket: S('<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5v2.25a2.25 2.25 0 0 0 0 4.5v2.25a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5v-2.25a2.25 2.25 0 0 0 0-4.5Z"/><path d="M14.5 6v1.6M14.5 11.2v1.6M14.5 16.4V18"/>'),
+  ticket: S('<path d="M3.5 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v1.6a2.4 2.4 0 0 0 0 4.8V16a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-1.6a2.4 2.4 0 0 0 0-4.8Z"/><path d="M15 9v.01M15 12v.01M15 15v.01" stroke-width="2"/>'),
   frameGoal: S('<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>'),
   breakDown: S('<rect x="3.5" y="4" width="7" height="5" rx="1.5"/><path d="M7 9v9.5a1.5 1.5 0 0 0 1.5 1.5H11M7 14h4"/><path d="M14 9.5h6.5M14 14h6.5M14 20h6.5"/>'),
   bulb: S('<path d="M9 17.5h6M10 20.5h4"/><path d="M8.6 14.6A5.5 5.5 0 1 1 15.4 14.6c-.6.5-.9 1.2-.9 1.9v1h-5v-1c0-.7-.3-1.4-.9-1.9Z"/>'),

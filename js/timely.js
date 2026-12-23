@@ -19,8 +19,8 @@ import * as google from './google.js';
 
 export const SLOTS = ['morning', 'noon', 'afternoon', 'evening', 'night'];
 export const SLOT_LABELS = { morning: 'Morning', noon: 'Noon', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' };
-const RECUR = { '': 'Does not repeat', daily: 'Every day (daily routine)', weekdays: 'Every weekday', weekly: 'Every week (weekly routine)', monthly: 'Every month (monthly routine)', custom: 'Custom…' };
-const RECUR_SHORT = { daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly' };
+const RECUR = { '': 'Does not repeat', daily: 'Every day (daily routine)', weekdays: 'Every weekday', weekly: 'Every week (weekly routine)', monthly: 'Every month (monthly routine)', monthStart: 'Start of every month', monthEnd: 'End of every month', custom: 'Custom…' };
+const RECUR_SHORT = { daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly', monthStart: 'Start of month', monthEnd: 'End of month' };
 // SD-T14: one-off item kinds. Stored as meta.itemType so it never collides with meta.kind ('reminder').
 // Category = which part of life (a color). Type = what kind of thing (task, meeting…). Kept apart on purpose.
 // Categories are yours: rename them, recolor them, add your own, remove the ones you don't use.
@@ -559,6 +559,8 @@ function recursOn(meta, key) {
     case 'weekdays': return d.getDay() >= 1 && d.getDay() <= 5;
     case 'weekly': return d.getDay() === base.getDay();
     case 'monthly': return d.getDate() === base.getDate();
+    case 'monthStart': return d.getDate() === 1;
+    case 'monthEnd': return addDays(d, 1).getDate() === 1;
     case 'custom': {
       const r = meta.repeat || {};
       if (r.until && key > r.until) return false;
@@ -1595,7 +1597,8 @@ function renderMonth() {
     spanBars(occ, k),
     cellDots(occ.filter(o => !o.card.meta.endDate)));
     if (k >= today) {
-      cell.addEventListener('click', () => openZoom('month', k, null, cell));
+      cell.append(h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add to ${DAY_NAMES[d.getDay()]}, ${fmtShortDate(d)}`, title: 'Add something to this day', onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k }); } }, icon('plus')));
+      cell.addEventListener('click', e => { if (!e.target.closest('button')) openZoom('month', k, null, cell); });
       cell.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === cell) openZoom('month', k, null, cell); });
     }
     grid.append(cell);
@@ -1605,6 +1608,8 @@ function renderMonth() {
   const host = h('div', { class: 'zoom-host month-main' }, head, grid);
   const first0 = dateKey(a < parseKey(today) ? parseKey(today) : a);
   const adds = () => [
+    h('button', { class: 'add-btn add-routine', type: 'button', title: 'Something you do every month: on the 1st, the last day, or the same date', onclick: e => openItemForm(e.currentTarget, { type: 'task', date: first0, routine: true, title: 'New monthly routine', repeat: 'monthStart' }) }, h('span', { class: 'add-btn-ic' }, icon('repeat')), 'Routine'),
+    addBtn('appointment', e => openItemForm(e.currentTarget, { type: 'appointment', date: first0 })),
     addBtn('trip', e => openSpanForm(e.currentTarget, 'trip', first0)),
     addBtn('meeting', e => openItemForm(e.currentTarget, { type: 'meeting', date: first0 })),
     addBtn('conference', e => openSpanForm(e.currentTarget, 'conference', first0)),
@@ -1889,7 +1894,7 @@ function daySelect(value) {
   return wrap;
 }
 /** SD-T14 / SD-T17: a one-off Task, Meeting, Appointment or Work session, with an optional exact time. */
-function openItemForm(anchorEl, { type = 'task', date = todayKey(), slot = null, start: startAt = null, pickDate = true, title: heading, routine = false, allDay = false } = {}) {
+function openItemForm(anchorEl, { type = 'task', date = todayKey(), slot = null, start: startAt = null, pickDate = true, title: heading, routine = false, allDay = false, repeat = 'daily' } = {}) {
   const typeSel = h('select', { class: 'field-input sm', 'aria-label': 'Type' }, Object.entries(ITEM_TYPES).filter(([, t]) => !t.span).map(([v, t]) => h('option', { value: v, selected: v === type }, t.label)));
   const title = h('input', { class: 'field-input sm', placeholder: routine ? 'Morning stretch' : { task: 'Pick up the dry cleaning', meeting: 'Sync with Sam', appointment: 'Dentist', work: 'Budget draft' }[type], 'aria-label': 'Title' });
   const dateIn = daySelect(date);
@@ -1903,15 +1908,18 @@ function openItemForm(anchorEl, { type = 'task', date = todayKey(), slot = null,
   const sync = () => { slotSel.disabled = !!time.value; dur.disabled = !time.value; };
   time.addEventListener('input', sync); sync();
   // Routines: how often, from the same choices as everywhere else.
-  const recSel = routine ? h('select', { class: 'field-input sm', 'aria-label': 'Repeat' }, Object.entries(RECUR).filter(([v]) => v && v !== 'custom').map(([v, l]) => h('option', { value: v, selected: v === 'daily' }, l.replace(/ \(.*\)/, '')))) : null;
+  const recSel = routine ? h('select', { class: 'field-input sm', 'aria-label': 'Repeat' }, Object.entries(RECUR).filter(([v]) => v && v !== 'custom').map(([v, l]) => h('option', { value: v, selected: v === repeat }, l.replace(/ \(.*\)/, '')))) : null;
   if (routine) { time.value = '07:00'; sync(); }
   const save = () => {
     const start = read();
+    // A start- or end-of-month routine begins on its first real day, so calendars show it from the right date.
+    let on = dateIn.value || date;
+    if (routine && (recSel.value === 'monthStart' || recSel.value === 'monthEnd')) { let d = parseKey(on); while (!recursOn({ recurrence: recSel.value, date: on }, dateKey(d))) d = addDays(d, 1); on = dateKey(d); }
     store.createCard({ type: 'event', tool: 'timely', title: title.value.trim() || (routine ? 'Routine' : ITEM_TYPES[typeSel.value].label),
-      meta: { date: dateIn.value || date, itemType: typeSel.value, start, dur: start != null ? +dur.value : undefined, slot: start != null ? null : (slotSel.value || null),
+      meta: { date: on, itemType: typeSel.value, start, dur: start != null ? +dur.value : undefined, slot: start != null ? null : (slotSel.value || null),
         ...(routine ? { recurrence: recSel.value, doneDates: [] } : {}) } });
     closePopovers();
-    if (routine) toast(`Routine added. It repeats ${recurLabel({ recurrence: recSel.value }).toLowerCase()}.`);
+    if (routine) toast(`Routine added. It repeats ${(RECUR[recSel.value] || recurLabel({ recurrence: recSel.value })).replace(/ \(.*\)/, '').toLowerCase().replace(/^start/, 'at the start').replace(/^end/, 'at the end')}.`);
   };
   title.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
   popover(anchorEl, h('div', { class: 'form-pop' },
@@ -2227,7 +2235,7 @@ const field = (label, input) => h('label', { class: 'mini-field' }, h('span', { 
 // ---------- .ics export ----------
 const plainText = s => String(s || '').replace(/<\/(div|p|li)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
 const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
-const RRULE = { daily: 'FREQ=DAILY', weekdays: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', weekly: 'FREQ=WEEKLY', monthly: 'FREQ=MONTHLY' };
+const RRULE = { daily: 'FREQ=DAILY', weekdays: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', weekly: 'FREQ=WEEKLY', monthly: 'FREQ=MONTHLY', monthStart: 'FREQ=MONTHLY;BYMONTHDAY=1', monthEnd: 'FREQ=MONTHLY;BYMONTHDAY=-1' };
 // A reminder needs a moment to go off. Without a time it would land in a calendar as an all-day event, and
 // its alert would ring at midnight. So it goes in at the part of day you picked, or 9am, for 15 minutes.
 const SLOT_TIME = { morning: 9 * 60, noon: 12 * 60, afternoon: 14 * 60, evening: 18 * 60, night: 20 * 60 };
