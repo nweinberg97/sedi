@@ -18,6 +18,8 @@ export interface PanelCallbacks {
   onClose(): void;
   onAsk(question: string): void;
   onStop(): void;
+  /** Back to the start: the greeting, the suggestions and Browse by tool. */
+  onHome?(): void;
   onRetry(): void;
   onStartWalkthrough(): void;
   onFeedback(helpful: boolean): void;
@@ -509,6 +511,13 @@ export class Panel {
       }
       if (cfg.launcher.browse?.length) nodes.push(this.#browseNodes(cfg.launcher.browse));
     } else {
+      if (this.#cb.onHome && !busy) {
+        const home = btn('b-back b-home', '', () => this.#cb.onHome?.());
+        const where = cfg.launcher.browse?.length ? (this.#browseOpen ? `Back to ${this.#browseOpen}` : 'All topics') : 'Start over';
+        home.replaceChildren(h('span', { 'aria-hidden': 'true' }, '‹'), h('span', {}, where));
+        home.setAttribute('aria-label', `${where}: see every help topic again`);
+        nodes.push(h('div', { class: 'b-top' }, home));
+      }
       nodes.push(h('div', { class: 'q' }, h('span', { class: 'sr' }, 'You asked: '), state.question));
     }
 
