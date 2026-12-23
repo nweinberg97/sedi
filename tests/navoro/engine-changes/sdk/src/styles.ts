@@ -75,6 +75,8 @@ h2{margin:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;te
 .b-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .b-q{width:100%;text-align:left;padding:8px 10px;border-radius:10px;font-size:13px;color:var(--ink2)}
 .b-q:hover{background:var(--sunk);color:var(--ink)}
+.home-link{margin-left:auto;margin-right:2px;padding:3px 8px;border-radius:999px;font-size:12px;color:var(--muted);white-space:nowrap}
+.home-link:hover{background:var(--sunk);color:var(--ink)}
 .chip:hover,.secondary:hover:not(:disabled),.form input:focus-visible{border-color:var(--ink)}
 .form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#fff}
 .mic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line2);background:#fff}

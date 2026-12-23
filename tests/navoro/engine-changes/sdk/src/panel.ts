@@ -447,6 +447,8 @@ export class Panel {
   }
 
   #browseOpen: string | null = null;
+  /** What "back" says: the tool being browsed, or all topics. */
+  get homeLabel(): string { return this.#config.launcher.browse?.length ? (this.#browseOpen ? `Back to ${this.#browseOpen}` : 'All topics') : 'Start over'; }
   /** Browse help: one tile per tool with its icon and how many questions it has; open one to see them all,
    *  and choosing a question runs the same answer (and Show me) as typing it. */
   #browseNodes(groups: NonNullable<PublicSdkConfig['launcher']['browse']>): Node {
@@ -513,7 +515,7 @@ export class Panel {
     } else {
       if (this.#cb.onHome && !busy) {
         const home = btn('b-back b-home', '', () => this.#cb.onHome?.());
-        const where = cfg.launcher.browse?.length ? (this.#browseOpen ? `Back to ${this.#browseOpen}` : 'All topics') : 'Start over';
+        const where = this.homeLabel;
         home.replaceChildren(h('span', { 'aria-hidden': 'true' }, '‹'), h('span', {}, where));
         home.setAttribute('aria-label', `${where}: see every help topic again`);
         nodes.push(h('div', { class: 'b-top' }, home));

@@ -756,6 +756,8 @@ export class NavoroController {
           else this.#m.send({ type: 'NEXT_STEP' });
         },
         onClose: () => this.#dismissSteps(),
+        onHome: () => this.home(),
+        homeLabel: this.#panel?.homeLabel,
         onStuck: this.options.fullClicky ? () => { this.#panel?.show(false); this.#panel?.handOff(this.#m.state); } : undefined,
         stuckUrl: this.options.fullClickyUrl ?? null,
         relocate: resolve,
