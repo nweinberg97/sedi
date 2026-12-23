@@ -69,6 +69,7 @@ export function buildDrawer() {
       item('file', 'Google Docs', 'Works without setup; connecting is optional', openGooglePanel),
       item('bell', 'Apple Reminders', 'Set up the Shortcuts bridge', openRemindersSetup),
       item('home', 'Reset button positions', 'Put moved buttons back in place', resetPositions),
+      item('repeat', 'Restart the tour', 'Bring back the numbered starter cards', () => import('./onboarding.js').then(m => m.resetTour())),
       h('div', { class: 'drawer-sep' }),
       item('trash', 'Clear storage', 'Erase everything on this device', clearStorage, 'danger', 'menu.clear')),
     fileInput);

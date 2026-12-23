@@ -2,6 +2,7 @@
 // Past one-off items move to a 30-day archive, then delete themselves to keep storage light.
 // Routines (SD-T4) are cards with meta.recurrence; ticking one day adds that date to meta.doneDates.
 
+import { holidaysOn } from './holidays.js';
 import * as store from './store.js';
 import { builderOn, toggleBuilder, sendButton, openSendMenu, taskPrompt, listPrompt, ship, shipButton, shipLabel, openShipSettings } from './builder.js';
 import {
@@ -713,7 +714,7 @@ export function render() {
         : tabs([['projects', 'Projects', 'folder'], ['goals', 'Goals', 'flag']], planBoard(), v => { store.setPref('timelyPlan', v); render(); }),
       tbRight));
   if (mode() === 'plan') tbRight.append(...[
-    planBoard() === 'goals' ? h('button', { class: 'chip ghost', onclick: openGoalGuide }, icon('bulb'), 'How to set a good goal') : null,
+    planBoard() === 'goals' ? h('button', { class: 'chip ghost', onclick: () => openGoalGuide() }, icon('bulb'), 'How to set a good goal') : null,
     // Builder mode is a quiet switch, so it never reads like an action button.
     planBoard() === 'projects' ? h('button', { class: `builder-switch builder-chip ${builderOn() ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(builderOn()), title: 'Builder mode: repo, Ship and Ship all for software projects', onclick: () => toggleBuilder(render) }, h('span', { class: 'bs-track' }, h('span', { class: 'bs-knob' })), 'Builder mode') : null,
     // On a computer the "Add project" tile at the end of the board does this; phones keep a button.
@@ -1522,7 +1523,8 @@ function renderWeek() {
   for (const d of days) {
     const k = dateKey(d);
     grid.append(h('div', { class: `week-day-head ${k === today ? 'today' : ''}` },
-      h('span', { class: 'wd-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', { class: 'wd-num' }, d.getDate())));
+      h('span', { class: 'wd-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', { class: 'wd-num' }, d.getDate()),
+      holidayTag(k)));
   }
   const byDay = Object.fromEntries(days.map(d => [dateKey(d), occurrencesOn(dateKey(d))]));
   // All day: trips, conferences and untimed things, so the parts of the day stay clean.
@@ -1594,6 +1596,7 @@ function renderMonth() {
       title: k < today ? '' : (cellTitle(occ) || `${DAY_NAMES[d.getDay()]}, ${fmtShortDate(d)} · click to zoom in`),
       dataset: { drop: 'timely-month', accept: 'card', date: k },
     }, h('span', { class: 'month-num' }, d.getDate()),
+    holidayTag(k),
     spanBars(occ, k),
     cellDots(occ.filter(o => !o.card.meta.endDate)));
     if (k >= today) {
@@ -2539,6 +2542,50 @@ function togglePlanCard(c, check, row) {
   }
   setTimeout(() => store.notify({ reason: 'check' }), nowDone ? 650 : 120);
 }
+/** A quiet line naming the holiday (public holidays a touch stronger). Worked out on this device. */
+function holidayTag(k) {
+  const list = holidaysOn(k);
+  if (!list.length) return null;
+  const names = list.map(x => x.name).join(' · ');
+  return h('span', { class: `holiday ${list.some(x => x.off) ? 'off' : ''}`, title: list.some(x => x.off) ? `${names} (public holiday)` : names }, names);
+}
+
+/** Worked example goals: what a well-made goal looks like, end to end. Used by the starter demo and by the
+ *  "How to set a good goal" guide, where any of them can be copied onto your Goals board. */
+const exampleDue = (m, d, minDays = 45) => {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  let x = new Date(t.getFullYear(), m - 1, d);
+  if ((x - t) / 864e5 < minDays) x = new Date(t.getFullYear() + 1, m - 1, d);
+  return dateKey(x);
+};
+export const EXAMPLE_GOALS = () => [
+  { area: 'Health', emoji: '🏃', name: 'Run a 10K race without walking', due: exampleDue(5, 31),
+    woop: { wish: 'Run a 10K race without walking', outcome: 'More energy for the whole week, and proud crossing the finish line', obstacle: 'I skip runs when I’m tired after work', plan: 'If I’m tired after work, then I’ll still run 15 easy minutes' },
+    milestones: ['Run 5K without stopping', 'Sign up for a race', 'Run 8K without stopping'], next: 'Shoes by the door tonight' },
+  { area: 'Craft', emoji: '💼', name: 'Launch my portfolio site with three case studies', due: exampleDue(3, 15),
+    woop: { wish: 'Launch my portfolio site with three case studies', outcome: 'Land freelance work I’m excited about, and stop apologising for an old site', obstacle: 'I keep polishing the design instead of publishing', plan: 'If I want to tweak the design again, then I’ll write the next case study first' },
+    milestones: ['Pick my 3 best projects', 'Write the first case study', 'Site live with all three'], next: 'List my 5 best projects' },
+  { area: 'People', emoji: '🤝', name: 'A real catch-up with a close friend every week, for 8 weeks', due: exampleDue(2, 28, 30),
+    woop: { wish: 'A real catch-up with a close friend every week, for 8 weeks', outcome: 'Feel close to the people I love, instead of “we should catch up soon”', obstacle: 'I wait until I feel less busy, and the week fills up', plan: 'If it’s Sunday evening and nothing’s booked, then I’ll text one friend a time' },
+    milestones: ['List eight friends', 'Four weeks in a row', 'Eight weeks in a row'], next: 'Text Sam about coffee' },
+  { area: 'Money', emoji: '🏦', name: 'Save a $3,000 emergency fund', due: exampleDue(8, 31),
+    woop: { wish: 'Save a $3,000 emergency fund', outcome: 'Surprise bills stop being scary', obstacle: 'I spend on impulse when I’m stressed', plan: 'If I want to buy something over $50, then I’ll wait 48 hours first' },
+    milestones: ['$250 saved every payday', 'First $1,000 saved', '$3,000 saved'], next: 'Set up the auto-transfer' },
+  { area: 'Growth', emoji: '📚', name: 'Read 12 books in a year', due: exampleDue(12, 31, 200),
+    woop: { wish: 'Read 12 books in a year', outcome: 'Calmer evenings and better sleep than scrolling', obstacle: 'My phone comes to bed with me', plan: 'If I get into bed, then my phone charges in the kitchen and I read 10 pages' },
+    milestones: ['Three books done', 'Six books done', 'Twelve books done'], next: 'Book on my pillow tonight' },
+];
+/** Puts one example (or any goal in the same shape) on the Goals board as a list with its plan and steps. */
+export function addExampleGoal(g, { silent = false } = {}) {
+  const ct = { id: uuid(), name: g.name, woop: g.woop, due: g.due || null };
+  store.set('planContainers', { ...containers(), goals: [...boardContainers('goals'), ct] }, { silent: true });
+  let order = 0;
+  for (const t of g.milestones || []) store.createCard({ type: 'goal', tool: 'timely', title: t, meta: { board: 'goals', containerId: ct.id, order: order++, stepKind: 'milestone', done: false } }, { silent: true, log: false });
+  if (g.next) store.createCard({ type: 'goal', tool: 'timely', title: g.next, meta: { board: 'goals', containerId: ct.id, order: order++, stepKind: 'action', done: false } }, { silent: true, log: false });
+  if (!silent) store.notify({ reason: 'goal' });
+  return ct;
+}
+
 export const DEFAULT_CONTAINERS = () => ({
   projects: ['Ideas', 'In motion', 'Wrapping up'].map(name => ({ id: uuid(), name })),
   goals: ['Health', 'Craft', 'People'].map(name => ({ id: uuid(), name })),
@@ -2780,23 +2827,45 @@ export function openGoalWizard(ctId) {
   });
   show();
 }
-function openGoalGuide() {
-  const row = (n, title, ex) => h('li', { class: 'gg-row' }, h('span', { class: 'gg-n' }, n), h('div', {}, h('strong', {}, title), h('span', { class: 'gg-ex' }, ex)));
-  modal({
-    title: 'A goal that sticks', className: 'goal-guide-modal',
-    body: h('div', { class: 'goal-guide gg' },
-      h('p', { class: 'gg-lead' }, 'Five small moves. Each one takes a line.'),
-      h('ol', { class: 'gg-list' },
-        row('1', 'Name it, and when it’s done', 'Run a 10K by May'),
-        row('2', 'Picture the best result', 'More energy, proud at the finish'),
-        row('3', 'Spot what in you could stop you', 'Skipping runs when I’m tired'),
-        row('4', 'Plan for it: if …, then I’ll …', 'If I’m tired, then I’ll run 15 easy minutes'),
-        row('5', 'Know the very next move', 'Shoes by the door tonight')),
-      h('p', { class: 'gg-foot' }, 'Then check in once a week: tick what’s done, write the next move.'),
-      h('details', { class: 'gg-why' }, h('summary', {}, 'Why this works'),
-        h('p', {}, 'Picturing the result and the obstacle together (Gabriele Oettingen’s WOOP) gives you energy for goals you can reach. If-then plans (Peter Gollwitzer) make follow-through far more likely. Specific, stretching goals beat “do your best” (Locke & Latham).'))),
-    actions: [{ label: 'Got it', kind: 'primary' }],
-  });
+function openGoalGuide(start = 'how') {
+  const step = (n, title, tip, weak, strong) => h('li', { class: 'gg-step' },
+    h('span', { class: 'gg-n' }, n),
+    h('div', { class: 'gg-body' },
+      h('strong', {}, title), h('p', { class: 'gg-tip' }, tip),
+      h('div', { class: 'gg-pair' },
+        h('div', { class: 'gg-weak' }, h('span', { class: 'gg-tag' }, 'Instead of'), weak),
+        h('div', { class: 'gg-strong' }, h('span', { class: 'gg-tag' }, 'Try'), strong))));
+  const how = h('div', { class: 'gg-pane' },
+    h('p', { class: 'gg-lead' }, 'A good goal answers seven small questions. Each takes a line, and together they make something you’ll actually do.'),
+    h('ol', { class: 'gg-steps' },
+      step('1', 'What does done look like?', 'Describe the finish line so clearly that anyone could tell whether you made it.', 'Get fit', 'Run a 10K race without walking'),
+      step('2', 'By when?', 'A real date turns a wish into a plan. Pick one that stretches you but isn’t fantasy.', 'Someday this year', 'By Sunday, May 31'),
+      step('3', 'How will you measure it?', 'Choose a number you can check each week, so progress is visible long before the deadline.', 'Run more', 'Three runs a week, logged every Sunday'),
+      step('4', 'Why does it matter to you?', 'Picture the best result in your own words. This is the fuel on days you don’t feel like it.', 'I should be healthier', 'More energy for the week, and proud at the finish line'),
+      step('5', 'What in you could stop you?', 'Name the inner obstacle: a habit, a feeling, a pattern. Not “no time”, but what you do with the time.', 'I’m too busy', 'I skip runs when I’m tired after work'),
+      step('6', 'If that happens, then what?', 'Decide now what you’ll do when the obstacle shows up. One “If …, then I’ll …” sentence.', 'Try harder', 'If I’m tired after work, then I’ll still run 15 easy minutes'),
+      step('7', 'What are the milestones, and the very next move?', 'Two or three checkpoints on the way, and one action small enough to do today.', 'Train for it', '5K without stopping → sign up → 8K. Next: shoes by the door tonight')),
+    h('div', { class: 'gg-rhythm' }, h('strong', {}, 'Then, once a week'), h('p', {}, 'Look at the goal for two minutes: tick what’s done, note what got in the way, and write the next move.')),
+    h('details', { class: 'gg-why' }, h('summary', {}, 'Why this works'),
+      h('p', {}, 'Specific, stretching goals beat “do your best” (Locke & Latham). Picturing the result and the obstacle together, then planning for the obstacle, is Gabriele Oettingen’s WOOP. If-then plans (Peter Gollwitzer) make follow-through far more likely. A visible next step keeps the goal moving.')));
+  let m;
+  const ex = g => h('article', { class: 'gg-example' },
+    h('header', {}, h('span', { class: 'gg-emo', 'aria-hidden': 'true' }, g.emoji), h('div', {}, h('span', { class: 'gg-area' }, g.area), h('strong', {}, g.name), h('span', { class: 'gg-due' }, `By ${fmtShortDate(parseKey(g.due))}`))),
+    h('dl', {},
+      h('dt', {}, 'Why it matters'), h('dd', {}, g.woop.outcome),
+      h('dt', {}, 'What could stop me'), h('dd', {}, g.woop.obstacle),
+      h('dt', {}, 'My if-then plan'), h('dd', {}, g.woop.plan),
+      h('dt', {}, 'Milestones'), h('dd', {}, g.milestones.join(' → ')),
+      h('dt', {}, 'Next move'), h('dd', {}, g.next)),
+    h('button', { class: 'chip gg-use', type: 'button', onclick: () => { addExampleGoal(g); m?.close(); toast(`Added “${g.name}” to Goals. Make it yours: open it and change anything.`); } }, icon('plus'), 'Use this one'));
+  const examples = h('div', { class: 'gg-pane' }, h('p', { class: 'gg-lead' }, 'Five complete goals, one for each part of life. Copy one onto your Goals board and make it yours.'), h('div', { class: 'gg-examples' }, ...EXAMPLE_GOALS().map(ex)));
+  const panes = { how, examples };
+  const tabs = h('div', { class: 'gg-tabs', role: 'tablist' }, ...[['how', 'How'], ['examples', 'Examples']].map(([k, l]) =>
+    h('button', { class: 'gg-tabbtn', type: 'button', role: 'tab', dataset: { k }, onclick: () => show(k) }, l)));
+  const holder = h('div', { class: 'gg-holder' });
+  const show = k => { holder.replaceChildren(panes[k]); tabs.querySelectorAll('.gg-tabbtn').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === k))); };
+  m = modal({ title: 'How to set a good goal', className: 'goal-guide-modal', body: h('div', { class: 'goal-guide gg' }, tabs, holder), actions: [{ label: 'Got it', kind: 'primary' }] });
+  show(start);
 }
 
 registerDrop('plan-container', ({ id, data, index }) => {

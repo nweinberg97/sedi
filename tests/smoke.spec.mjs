@@ -294,7 +294,7 @@ test('Weekly board: write the week like paper, see names in the cells, drag betw
   const run = await cardByTitle(page, 'Run');
   expect(run?.meta?.slot).toBe('morning');
   expect((await cardByTitle(page, 'Buy a domain'))?.meta?.board).toBe('weekplan');
-  const chip = page.locator('.wk-chip', { hasText: 'Run' });
+  const chip = page.locator('.wk-chip', { has: page.getByText('Run', { exact: true }) });
   await expect(chip).toBeVisible();
   const cb = await chip.boundingBox();
   const target = page.locator(`.week-cell[data-date="${run.meta.date}"][data-slot="evening"]`);
@@ -630,4 +630,19 @@ test.describe('assistant', () => {
     expect(await page.evaluate(async () => (await import('/js/store.js')).get('commandLog', []).length)).toBe(0);
     await expect(page.locator('.as-msg')).toHaveCount(0);
   });
+});
+
+test('Restart the tour brings back only the starter cards; holidays and goal examples are there', async ({ page }) => {
+  await offline(page);
+  const errors = watchErrors(page);
+  await open(page, 'taskly');
+  await page.evaluate(async () => { const s = await import('/js/store.js'); const c = s.allCards().find(c => c.title === '4 · Trash me'); s.deleteCard(c.id); s.createCard({ title: 'Mine', type: 'task', tool: 'taskly', meta: { columnId: 'todo', order: 9 } }); });
+  await page.locator('.menu-btn').click();
+  await page.locator('.drawer-item', { hasText: 'Restart the tour' }).click();
+  await expect.poll(() => page.evaluate(async () => { const s = await import('/js/store.js'); const all = s.allCards(); return [all.filter(c => c.meta?.tour).length, all.filter(c => c.title === '4 · Trash me').length, !!all.find(c => c.title === 'Mine')]; })).toEqual([15, 1, true]);
+  const xmas = await page.evaluate(async () => { const m = await import('/js/holidays.js'); return m.holidaysFor(2027, { country: 'CA', bc: true }).get('2027-05-24')?.[0]?.name; });
+  expect(xmas).toBe('Victoria Day');
+  const goals = await page.evaluate(async () => { const s = await import('/js/store.js'); return (s.get('planContainers').goals || []).length; });
+  expect(goals).toBe(3);
+  expect(errors).toEqual([]);
 });

@@ -5016,3 +5016,37 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 .timely .landed { --accent: var(--timely); }
 .timely .landed-zone { --accent: var(--timely); }
 @media (prefers-reduced-motion: reduce) { .landed { animation: landedZone 1.4s ease-out; } }
+/* How to set a good goal: two tabs, seven steps with before/after, five worked examples. */
+.goal-guide-modal .modal { max-width: 640px; }
+.gg-tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--well); border-radius: 999px; margin-bottom: 14px; }
+.gg-tabbtn { border: 0; background: transparent; padding: 6px 16px; border-radius: 999px; font: inherit; font-size: var(--fs-sm); color: var(--muted); cursor: pointer; }
+.gg-tabbtn[aria-selected="true"] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.gg-holder { max-height: min(62vh, 620px); overflow: auto; padding-right: 4px; }
+.gg-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.gg-step { display: flex; gap: 12px; }
+.gg-body { flex: 1; min-width: 0; }
+.gg-body > strong { display: block; font-size: 15px; font-weight: 600; }
+.gg-tip { margin: 2px 0 8px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.gg-pair { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px; }
+.gg-weak, .gg-strong { padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.35; }
+.gg-weak { background: var(--well); color: var(--muted); }
+.gg-strong { background: color-mix(in srgb, #4fae7c 10%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #4fae7c 28%, transparent); }
+.gg-tag { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .7; margin-bottom: 2px; }
+.gg-rhythm { margin: 16px 0 10px; padding: 12px 14px; border-radius: 12px; background: var(--well); }
+.gg-rhythm p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.gg-examples { display: flex; flex-direction: column; gap: 12px; }
+.gg-example { border: 1px solid var(--line-2); border-radius: 14px; padding: 14px 16px; }
+.gg-example header { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.gg-emo { font-size: 22px; line-height: 1; }
+.gg-area { display: block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.gg-example header strong { display: block; font-size: 15px; }
+.gg-due { font-size: 12px; color: var(--muted); }
+.gg-example dl { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: 13px; }
+.gg-example dt { color: var(--muted); }
+.gg-example dd { margin: 0; }
+@media (max-width: 560px) { .gg-pair { grid-template-columns: 1fr; } .gg-example dl { grid-template-columns: 1fr; } .gg-example dt { margin-top: 4px; } }
+/* Holidays: a quiet line under the date. Public holidays a touch stronger. */
+.holiday { display: block; font-size: 10.5px; line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; margin-top: 1px; }
+.holiday.off { color: color-mix(in srgb, var(--timely) 70%, var(--ink)); font-weight: 600; }
+.week-day-head .holiday { margin-top: 2px; text-align: center; }
+.month-cell .holiday { padding-right: 22px; }
