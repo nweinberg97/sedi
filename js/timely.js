@@ -711,7 +711,7 @@ export function render() {
         : tabs([['projects', 'Projects', 'folder'], ['goals', 'Goals', 'flag']], planBoard(), v => { store.setPref('timelyPlan', v); render(); }),
       tbRight));
   if (mode() === 'plan') tbRight.append(...[
-    planBoard() === 'goals' ? h('button', { class: 'chip ghost', onclick: openGoalGuide }, icon('sparkle'), 'How to set a good goal') : null,
+    planBoard() === 'goals' ? h('button', { class: 'chip ghost', onclick: openGoalGuide }, icon('bulb'), 'How to set a good goal') : null,
     // Builder mode is a quiet switch, so it never reads like an action button.
     planBoard() === 'projects' ? h('button', { class: `builder-switch builder-chip ${builderOn() ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(builderOn()), title: 'Builder mode: repo, Ship and Ship all for software projects', onclick: () => toggleBuilder(render) }, h('span', { class: 'bs-track' }, h('span', { class: 'bs-knob' })), 'Builder mode') : null,
     // On a computer the "Add project" tile at the end of the board does this; phones keep a button.
@@ -2676,7 +2676,7 @@ function goalEl(ct) {
     steps.map(c => stepEl(c)));
   if (!steps.length && !adding) listEl.append(h('div', { class: 'goal-empty' },
     h('p', {}, 'No steps yet.'),
-    h('button', { class: 'btn sm primary', onclick: () => openGoalWizard(ct.id) }, icon('sparkle'), 'Break it down')));
+    h('button', { class: 'btn sm primary', onclick: () => openGoalWizard(ct.id) }, icon('breakDown'), 'Break it down')));
   return h('section', { class: 'ct goal-ct', dataset: { drag: 'ctcol', id: ct.id } },
     listHead(b, ct, [h('span', { class: 'col-count' }, steps.length ? `${done}/${steps.length}` : '')]),
     h('div', { class: 'goal-meta' },
@@ -2686,7 +2686,7 @@ function goalEl(ct) {
         daysLeft != null ? h('span', { class: `goal-due ${daysLeft < 0 ? 'late' : ''}` }, icon('flag'), daysLeft < 0 ? `${-daysLeft}d past due` : daysLeft === 0 ? 'Due today' : `${daysLeft}d left`) : null),
       w.outcome ? h('p', { class: 'goal-line' }, h('b', {}, 'Outcome '), w.outcome) : null,
       w.plan ? h('p', { class: 'goal-line ifthen' }, h('b', {}, 'If-then '), w.plan) : null,
-      h('button', { class: 'chip ghost goal-frame-btn', onclick: () => openGoalWizard(ct.id) }, icon('sparkle'), w.wish || w.outcome ? 'Edit the plan' : 'Frame this goal')),
+      h('button', { class: 'chip ghost goal-frame-btn', onclick: () => openGoalWizard(ct.id) }, icon('frameGoal'), w.wish || w.outcome ? 'Edit the plan' : 'Frame this goal')),
     listEl);
 }
 function stepEl(c) {
