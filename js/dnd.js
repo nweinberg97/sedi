@@ -352,7 +352,11 @@ function markLanded(id) {
       x.classList.remove('landed'); void x.offsetWidth; x.classList.add('landed');
       setTimeout(() => x.classList.remove('landed'), 1600);
       const home = x.parentElement?.closest('[data-drop]');
-      if (home && home !== x && getComputedStyle(home).position !== 'static' && !home.querySelector(':scope > .landed-zone')) {
+      // Only a cell-sized spot lights up (a day, a part of the day, a column). A whole board or canvas never
+      // flashes: there the card's own settle is enough.
+      const hr = home?.getBoundingClientRect();
+      const small = hr && hr.width * hr.height < innerWidth * innerHeight * 0.12 && !home.matches('.board-canvas, .brain-canvas, [data-drop-slack]');
+      if (home && home !== x && small && getComputedStyle(home).position !== 'static' && !home.querySelector(':scope > .landed-zone')) {
         const glow = document.createElement('span');
         glow.className = 'landed-zone';
         home.append(glow);
