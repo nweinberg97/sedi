@@ -95,7 +95,7 @@
       {
         "label": "Getting around",
         "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10.5 12 4l8 6.5\"></path><path d=\"M6 9.5V20h12V9.5\"></path><path d=\"M10 20v-5h4v5\"></path></svg>",
-        "match": "\\bhelp\\b|tool-buttons|moved buttons|\\bhome\\b|weather|what's next"
+        "match": "\\bhelp\\b|tour cards|tool-buttons|moved buttons|\\bhome\\b|weather|what's next"
       },
       {
         "label": "Your data",

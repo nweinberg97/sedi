@@ -54,6 +54,14 @@ By default, voice starts right away with your browser's speech recognition (in C
 
 Also asked as: get help; ask for help; how does this work; i'm stuck
 
+## How to browse all help topics
+
+1. Click **Help** in the top right, next to the menu.
+2. Under the suggestions, find **Or browse by tool** and click a tool, such as Timely or Brainly.
+3. Click any question to see how, with the steps highlighted. Click **All tools** to go back.
+
+Also asked as: browse help; see all help topics; list of questions; faq; help by tool; what can sedi do
+
 ## How to switch between tools
 
 1. Choose **Taskly**, **Boardly**, **Home**, **Timely** or **Brainly** in the tool buttons (right edge, or the bottom bar on phones). If they're hidden, click the small triangle on the right edge first.
@@ -353,6 +361,15 @@ Also asked as: add a meeting at a time; block time; time block; block time on my
 
 Also asked as: add a routine; daily habit; create a habit; morning routine; habit tracker; new routine
 
+## How to add a routine for the 1st or the last day
+
+1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
+2. Click **Monthly**.
+3. Click **Add**, then **Routine**.
+4. Name it, and under Repeat pick **Start of every month**, **End of every month** or Every month (the same date), then click **Add**. It starts on its first real day, such as the 1st.
+
+Also asked as: monthly routine; routine on the first of every month; routine on the last day of every month; monthly review routine
+
 ## How to make something repeat
 
 1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
@@ -474,6 +491,16 @@ Also asked as: add a project; new project; create a project
 5. Click **Create goal**.
 
 Also asked as: set a goal in timely; goal with a deadline
+
+## How to set a good goal
+
+1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
+2. Click **Planning**, then **Goals**.
+3. Click **How to set a good goal**, at the top right.
+4. Read the seven steps under **How**: each shows a weak goal next to a strong one.
+5. Click **Examples** to see five complete goals, and **Use this one** to put one on your Goals board.
+
+Also asked as: how to write a good goal; goal examples; example goals; smart goal tips; how do i make a goal stick; woop; goal ideas
 
 ## How to add or create a note
 
@@ -850,3 +877,17 @@ Sedi has no accounts and no server. Everything you make is stored in this browse
 What erases Sedi: clearing "cookies and site data" (Safari: "history and website data") for this site, closing a private or incognito window, or using a different browser, profile or device. Clearing only cached images and files does not. Safari can remove data from sites you haven't opened for about a week, so on a Mac or iPhone add Sedi to your Dock or Home Screen.
 
 Also asked as: where is my data stored; is my data safe; where does my data live; privacy of my data
+
+## How to bring back the tour cards
+
+1. Click the menu in the top right.
+2. Click **Restart the tour**.
+3. The numbered tour cards come back in every tool, and your own cards stay as they are.
+
+Also asked as: restart the tour; reset tour cards; replay the tour; numbered cards again
+
+## Feature: Holidays
+
+Timely's Monthly view shows public holidays and well-known days, like Canada Day or Thanksgiving, in small text under the date, and Weekly shows them under the day's name. Public holidays are a little bolder. They're worked out on your device for Canada or the US, from your device's time zone, so nothing is fetched. BC gets BC Day.
+
+

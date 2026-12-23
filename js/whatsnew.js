@@ -12,6 +12,8 @@ const SETTLE_MS = 1400;       // you've been still on the page this long
 
 // Newest last. `where` is a route ('*' = anywhere); `target` is what gets the spotlight.
 const FEATURES = [
+  { id: '2026-12-browse-help', where: '*', target: '.help-btn', title: 'Browse help by tool', body: 'Open Help to see every question, grouped by tool. Tap one and it shows you how.' },
+  { id: '2026-12-restart-tour', where: '*', target: '.menu-btn', title: 'Take the tour again', body: 'Restart the tour, in this menu, brings back the numbered starter cards. Your own cards stay put.' },
   { id: '2026-12-atom-modes', where: '*', target: '.assistant-token', title: 'Atom has two modes', body: 'Ask is for one thing: find, summarize or a quick change. Unload is for everything at once: talk it out, then tick what to keep. Click any word Atom gets wrong to teach it.' },
   { id: '2026-10-magnet-dock', where: '*', target: '.universal-trigger', title: 'Toss it home', body: 'Drag Atom or this button anywhere. Let go near its spot and it clicks back into place.', demo: 'dock' },
   { id: '2026-10-day-side', where: 'timely', target: '.side-switch', title: 'Plan from your week', body: 'Switch to Week or Month here, then drag something onto a time.' },
