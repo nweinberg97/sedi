@@ -247,7 +247,7 @@ test('create, edit, drag between tools via the Universal Board, delete with Undo
 });
 
 // ---------- 4. Export → clear → import round trip ----------
-test('Boardly: every card sits where it was put, and the board scrolls instead of piling cards at the bottom', async ({ page }) => {
+test('Boardly: every card sits where it was put, the board fits the window, and dragging is smooth', async ({ page }) => {
   await offline(page);
   const errors = watchErrors(page);
   await open(page, 'boardly');
@@ -255,29 +255,59 @@ test('Boardly: every card sits where it was put, and the board scrolls instead o
     const store = await import('/js/store.js');
     const tab = store.get('boardlyTabs', [])[0];
     const add = (title, type, x, y) => store.createCard({ title, type, tool: 'boardly', meta: { tabId: tab.id, x, y } }, { silent: true });
-    add('Top goal', 'goal', 140, 30); add('Top task', 'task', 400, 30); add('Low task', 'task', 400, 1200); add('Low note', 'note', 140, 1300);
+    add('Top goal', 'goal', 140, 30); add('Top task', 'task', 400, 30); add('Low task', 'task', 400, 1200); add('Low task 2', 'task', 400, 1300);
     store.notify();
   });
-  await expect(page.locator('.board-canvas > .tile', { hasText: 'Low note' })).toHaveCount(1);
-  const place = title => page.evaluate(t => { const el = [...document.querySelectorAll('.board-canvas > .tile')].find(e => e.textContent.includes(t)); return el && { x: el.offsetLeft, y: el.offsetTop, pos: getComputedStyle(el).position }; }, title);
+  await expect(page.locator('.board-canvas > .tile', { hasText: 'Low task 2' })).toHaveCount(1);
+  const place = title => page.evaluate(t => { const el = [...document.querySelectorAll('.board-canvas > .tile')].find(e => e.querySelector('.tile-title')?.textContent === t); return el && { x: el.offsetLeft, y: el.offsetTop, h: el.offsetHeight, pos: getComputedStyle(el).position }; }, title);
+  const board = await page.evaluate(() => { const c = document.querySelector('.board-canvas'); return { oy: getComputedStyle(c).overflowY, ch: c.clientHeight }; });
   // Task cards used to pick up Taskly's position: relative and sit in the page flow instead of where they were put.
-  expect(await place('Top task')).toEqual({ x: 400, y: 30, pos: 'absolute' });
-  expect(await place('Low task')).toEqual({ x: 400, y: 1200, pos: 'absolute' });
-  const sc = await page.evaluate(() => { const c = document.querySelector('.board-canvas'); return { sh: c.scrollHeight, ch: c.clientHeight }; });
-  expect(sc.sh).toBeGreaterThan(1300 + 60);
+  expect(await place('Top task')).toMatchObject({ x: 400, y: 30, pos: 'absolute' });
+  // No scrolling: cards saved below this window show at its bottom edge, one above the other, not piled up.
+  expect(['auto', 'scroll']).not.toContain(board.oy);
+  const lo1 = await place('Low task'), lo2 = await place('Low task 2');
+  expect(lo1.y + lo1.h).toBeLessThanOrEqual(board.ch);
+  expect(lo2.y + lo2.h).toBeLessThanOrEqual(board.ch);
+  expect(Math.abs(lo1.y - lo2.y)).toBeGreaterThanOrEqual(lo1.h);
   // Drag the top task down a little: only it moves, and it lands under the pointer.
   const box = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
   await page.mouse.move(box.x + 40, box.y + 20); await page.mouse.down();
   await page.mouse.move(box.x + 100, box.y + 180, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(300);
-  expect(await place('Top task')).toEqual({ x: 460, y: 190, pos: 'absolute' });
-  expect(await place('Top goal')).toEqual({ x: 140, y: 30, pos: 'absolute' });
+  expect(await place('Top task')).toMatchObject({ x: 460, y: 190 });
+  expect(await place('Top goal')).toMatchObject({ x: 140, y: 30 });
+  // Past the bottom edge: it stops at the edge, still fully on the board. Past the top: same.
+  const tb = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
+  const cb = await page.locator('.board-canvas').boundingBox();
+  await page.mouse.move(tb.x + 40, tb.y + 20); await page.mouse.down();
+  await page.mouse.move(tb.x + 40, cb.y + cb.height + 30, { steps: 12 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  const down = await place('Top task');
+  expect(down.y + down.h).toBeLessThanOrEqual(board.ch);
+  expect(down.y).toBeGreaterThan(board.ch - down.h - 30);
   // No invisible wall on the left: above the Add toolbar a card goes right to the edge, even if you overshoot it.
   const gb = await page.locator('.board-canvas > .tile', { hasText: 'Top goal' }).boundingBox();
   await page.mouse.move(gb.x + 40, gb.y + 20); await page.mouse.down();
-  await page.mouse.move(gb.x - 160, gb.y + 20, { steps: 12 }); await page.mouse.up();
+  await page.mouse.move(gb.x - 160, cb.y + 5, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(300);
-  expect(await place('Top goal')).toEqual({ x: 8, y: 30, pos: 'absolute' });
+  expect(await place('Top goal')).toMatchObject({ x: 8, y: 8 });
+  // Smooth: a burst of pointer moves inside one frame moves the card once, not once per event.
+  const g2 = await page.locator('.board-canvas > .tile', { hasText: 'Top goal' }).boundingBox();
+  await page.mouse.move(g2.x + 40, g2.y + 20); await page.mouse.down();
+  await page.mouse.move(g2.x + 60, g2.y + 30, { steps: 3 });
+  await page.waitForTimeout(100);
+  const writes = await page.evaluate(async x0 => {
+    const el = document.querySelector('.tile.live-drag');
+    let n = 0;
+    const mo = new MutationObserver(() => n++);
+    mo.observe(el, { attributes: true, attributeFilter: ['style'] });
+    for (let i = 1; i <= 30; i++) document.dispatchEvent(new PointerEvent('pointermove', { clientX: x0 + i * 3, clientY: 300, pointerId: 1, bubbles: true, cancelable: true }));
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    mo.disconnect();
+    return n;
+  }, g2.x + 60);
+  await page.mouse.up();
+  expect(writes).toBeLessThanOrEqual(2);
   expect(errors).toEqual([]);
 });
 

@@ -5,12 +5,15 @@
 const handlers = new Map();   // zone -> { drop(info), accepts?(info) }
 const startHooks = new Set();
 const endHooks = new Set();
+const moveHooks = new Set();
 let drag = null;
 let suppressClick = false;
 
 export function registerDrop(zone, spec) { handlers.set(zone, typeof spec === 'function' ? { drop: spec } : spec); }
 export function onDragStart(fn) { startHooks.add(fn); }
 export function onDragEnd(fn) { endHooks.add(fn); }
+/** Runs once per frame while a drag moves, after the drop target is known (no work of your own per pointer event). */
+export function onDragMove(fn) { moveHooks.add(fn); }
 export const isDragging = () => !!drag?.active;
 export const currentDrag = () => drag;
 
@@ -62,12 +65,22 @@ export function initDnd(navigate) {
       }
       if (moved < 5) return;
       begin();
+      moveGhost(); // under the pointer from the very first frame
     }
     e.preventDefault();
+    // A trackpad sends far more moves than the screen can show. Do the work once per frame, with the newest
+    // position: one layout per frame instead of several per move is what keeps a drag smooth.
+    if (!drag.raf) drag.raf = requestAnimationFrame(frame);
+  }, { passive: false });
+  function frame() {
+    if (!drag) return;
+    drag.raf = 0;
+    if (!drag.active) return;
     moveGhost();
     hitTest();
     autoScroll();
-  }, { passive: false });
+    moveHooks.forEach(fn => fn(drag));
+  }
 
   // A finger's touch events stay with the element it first touched. When a drag switches tools,
   // that element would be cleared away with the old view and the drag would stop, so park it
@@ -155,8 +168,7 @@ export function initDnd(navigate) {
     drag.ghost.style.setProperty('transform', `rotate(${drag.ghost.classList.contains('ct') ? 1 : 1.5}deg)`, 'important');
   }
 
-  function findZone() {
-    const stack = document.elementsFromPoint(drag.x, drag.y);
+  function findZone(stack = document.elementsFromPoint(drag.x, drag.y)) {
     for (const node of stack) {
       if (node.classList?.contains('drag-ghost') || drag.ghost.contains(node)) continue;
       // Walk outwards: a zone can pass the drop to the zone around it (spec.hit returns false),
@@ -181,7 +193,8 @@ export function initDnd(navigate) {
   }
 
   function hitTest() {
-    const z = findZone();
+    const stack = document.elementsFromPoint(drag.x, drag.y); // asked once per frame, used three times below
+    const z = findZone(stack);
     if (z !== drag.zone) {
       drag.zone?.classList.remove('drop-over', 'drop-deny');
       drag.zone = z;
@@ -197,7 +210,7 @@ export function initDnd(navigate) {
       if (z?.dataset.list !== 'grid') clearGridMark();
     }
     // Spring-loaded navigation: hover a navigator pill while dragging to switch tools.
-    const spring = document.elementsFromPoint(drag.x, drag.y).find(n => n.closest?.('[data-spring-route]'))?.closest('[data-spring-route]');
+    const spring = stack.find(n => n.closest?.('[data-spring-route]'))?.closest('[data-spring-route]');
     if (spring !== drag.spring) {
       clearTimeout(drag.springTimer);
       drag.spring = spring;
@@ -205,7 +218,7 @@ export function initDnd(navigate) {
     }
     // Spring-loaded buttons (Timely's ‹ › and Today): hold over one and it's pressed, so the view flips while you
     // keep dragging; keep holding and it flips again.
-    const sc = document.elementsFromPoint(drag.x, drag.y).find(n => n.closest?.('[data-spring-click]'))?.closest('[data-spring-click]');
+    const sc = stack.find(n => n.closest?.('[data-spring-click]'))?.closest('[data-spring-click]');
     if (sc !== drag.springBtn) {
       clearInterval(drag.springBtnTimer); clearTimeout(drag.springBtnTimer);
       drag.springBtn = sc;
@@ -277,6 +290,7 @@ export function initDnd(navigate) {
   }
 
   function end(cancelled) {
+    if (drag.raf) { cancelAnimationFrame(drag.raf); frame(); } // land on the newest position, not the last frame's
     clearTimeout(drag.springTimer); clearTimeout(drag.springBtnTimer);
     document.querySelectorAll('.spring-arming').forEach(b => b.classList.remove('spring-arming'));
     clearInterval(drag.scrollTimer);

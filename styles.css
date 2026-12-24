@@ -4789,16 +4789,10 @@ body.push-dragging, body.push-dragging * { cursor: ns-resize !important; user-se
 .peek-delete { display: flex; justify-content: flex-end; border-top: 1px solid var(--line, #eee); padding-top: 8px; }
 .glass-sub .glass-del { right: auto; left: 6px; }
 
-/* ---------- Boardly: the board grows and scrolls (no ceiling at the window's edge) ---------- */
+/* ---------- Boardly: cards sit exactly where you put them (the board fits the window; no scrolling) ---------- */
 /* Task cards were picking up Taskly's `.task-card { position: relative }`, so on a board they sat in the page flow
    instead of where you put them, and jumped whenever another card moved. Every card on a board is placed exactly. */
 .board-canvas > .tile { position: absolute; }
-@media (min-width: 701px) {
-  .boardly .board-canvas { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--tab-color, #8e9bc9) 45%, transparent) transparent; }
-  .boardly .board-canvas > .dot-field { position: sticky; top: 0; left: 0; display: block; width: 100%; height: 100%; }
-}
-.board-floor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; visibility: hidden; }
-@media (max-width: 700px) { .board-floor { display: none; } }
 .vtools { -webkit-user-select: none; user-select: none; }
 
 /* ---------- Atom: Search as you type ---------- */
