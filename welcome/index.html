@@ -127,6 +127,7 @@ p { margin: 0; text-wrap: pretty; }
 .idea { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
 .orbit { position: relative; display: grid; place-items: center; min-height: 420px; }
 .orbit-core { position: relative; z-index: 2; display: grid; justify-items: center; gap: 8px; padding: 28px 34px; border-radius: 28px; background: #fff; border: 1px solid var(--line); box-shadow: 0 30px 70px -40px rgba(22, 66, 110, .5); text-align: center; }
+.orbit > .apps, .orbit > .orbit-core { grid-area: 1 / 1; }
 .orbit-core svg { width: 40px; height: 40px; }
 .orbit-core b { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
 .orbit-core span { font-size: 14px; color: var(--muted); }
@@ -577,37 +578,88 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes hpS2 { 0%, 45% { display: none; } 46%, 100% { display: block; } }
 .hp-next { display: inline-block; padding: .25em .8em; border-radius: .5em; background: var(--ink); color: #fff; font-size: .9em; }
 
-/* Capture now, sort later */
-.sc-uni .ucol { --c: #6e7fc4; position: absolute; left: 4%; width: 44%; top: 6%; bottom: 6%; }
-.sc-uni .v1 { animation: vA var(--T) infinite; } .sc-uni .v2 { opacity: 0; animation: vB var(--T) infinite; }
-@keyframes vA { 0%, 59% { opacity: 1; } 60%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
-@keyframes vB { 0%, 59% { opacity: 0; } 60%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
-.upanel { position: absolute; right: 4%; width: 44%; top: 6%; bottom: 6%; background: #fff; border: 1px solid var(--line); border-radius: .9em; box-shadow: 0 1em 2em -1.2em rgba(22, 66, 110, .45); padding: .8em; display: flex; flex-direction: column; gap: .55em; }
-.uph { display: flex; align-items: center; height: 1.3em; } .uph b { font-size: .92em; font-weight: 600; } .uph small { margin-left: auto; display: inline-grid; font-size: .72em; }
-.uph .u1 { animation: uA var(--T) infinite; } .uph .u2 { opacity: 0; animation: uB var(--T) infinite; }
-@keyframes uA { 0%, 19% { opacity: 1; } 20%, 59% { opacity: 0; } 60%, 100% { opacity: 1; } }
-@keyframes uB { 0%, 19% { opacity: 0; } 20%, 59% { opacity: 1; } 60%, 100% { opacity: 0; } }
-.ucap { position: relative; border: 1px solid var(--line); border-radius: .5em; padding: .5em .6em; font-size: .78em; height: 2.15em; white-space: nowrap; overflow: hidden; }
-.ucap .ph { left: .6em; top: .5em; animation: phU var(--T) infinite; } .ucap .typed { animation: typeU var(--T) steps(30) infinite; }
-@keyframes typeU { 0%, 3% { max-width: 0; opacity: 1; } 17%, 19% { max-width: 22em; opacity: 1; } 20%, 100% { opacity: 0; } }
-@keyframes phU { 0%, 2% { opacity: 1; } 3%, 19% { opacity: 0; } 20%, 100% { opacity: 1; } }
-.uitem { display: flex; align-items: center; gap: .5em; height: 2.1em; padding: 0 .55em; border: 1px solid var(--line); border-radius: .55em; font-size: .78em; flex: none; }
-.uitem .i { color: var(--muted); width: .95em; height: .95em; } .uitem b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.uhint { margin-top: auto; font-size: .62em; }
-.umove { position: absolute; z-index: 3; left: calc(52% + .8em + 1px); top: calc(6% + 7.4em); width: calc(44% - 1.6em - 2px); height: 2.6em; animation: uMove var(--T) var(--ease) infinite; }
-.umove .uic { display: grid; flex: none; } .umove .uic.pen { color: var(--muted); animation: icP var(--T) infinite; } .umove .uic.box { width: 0; overflow: hidden; animation: icX var(--T) infinite; }
-.umove .uic .i { width: .95em; height: .95em; }
-.umove .cur { right: 20%; bottom: -.8em; animation: curU var(--T) infinite; }
-@keyframes uMove {
-  0%, 19% { left: calc(52% + .8em + 1px); top: calc(6% + 7.4em); width: calc(44% - 1.6em - 2px); opacity: 0; transform: none; }
-  22%, 30% { left: calc(52% + .8em + 1px); top: calc(6% + 7.4em); width: calc(44% - 1.6em - 2px); opacity: 1; transform: none; }
-  34% { transform: scale(1.05) rotate(-1.5deg); box-shadow: 0 1.2em 2em -1em rgba(22, 66, 110, .5); }
-  56% { left: calc(4% + .55em + 1px); top: calc(6% + 13.1em + 1px); width: calc(44% - 1.1em - 2px); transform: scale(1.05) rotate(-1.5deg); box-shadow: 0 1.2em 2em -1em rgba(22, 66, 110, .5); }
-  60%, 91% { left: calc(4% + .55em + 1px); top: calc(6% + 13.1em + 1px); width: calc(44% - 1.1em - 2px); opacity: 1; transform: none; box-shadow: 0 .25em .6em -.45em rgba(22, 66, 110, .35); }
-  95%, 100% { left: calc(4% + .55em + 1px); top: calc(6% + 13.1em + 1px); width: calc(44% - 1.1em - 2px); opacity: 0; } }
-@keyframes icP { 0%, 58% { width: .95em; opacity: 1; } 60%, 100% { width: 0; opacity: 0; } }
-@keyframes icX { 0%, 58% { width: 0; opacity: 0; } 60%, 100% { width: 1.2em; opacity: 1; } }
-@keyframes curU { 0%, 27% { opacity: 0; } 30%, 58% { opacity: 1; } 62%, 100% { opacity: 0; } }
+/* Capture now, sort later: the Universal Board, drawn with the app's own styles, feeding each tool in turn.
+   One 16s loop, four 4s scenes. Each scene: lift a card, carry it over, drop it, and it becomes that tool's card. */
+.sc-uni { --T: 16s; background: linear-gradient(#dfe4f6, #eef1fa 60%, #f7f8fc); font-family: Inter, "SF Pro Text", -apple-system, system-ui, sans-serif; }
+.sc-uni .i { width: 1em; height: 1em; flex: none; }
+.ub-panel { position: absolute; left: 4cqw; top: 9cqw; width: 37cqw; height: 57cqw; background: #fff; border: 1px solid rgba(17,17,17,.08); border-radius: 2.4cqw; box-shadow: 0 .3cqw .9cqw rgba(17,17,17,.05), 0 2.7cqw 6cqw -1.8cqw rgba(17,17,17,.22); padding: 2.1cqw; display: flex; flex-direction: column; gap: 1.5cqw; }
+.ub-head { display: flex; align-items: center; font-size: 2.1cqw; } .ub-head b { font-weight: 600; }
+.ub-count { margin-left: auto; display: grid; font-size: 1.8cqw; color: #9a9ea6; } .ubn { grid-area: 1 / 1; opacity: 0; text-align: right; }
+.ub-in { display: flex; align-items: center; height: 5.4cqw; padding: 0 1.6cqw 0 1.8cqw; border-radius: 1.5cqw; background: #f5f6f8; font-size: 2.1cqw; color: #9a9ea6; } .ub-in .i { margin-left: auto; width: 2.3cqw; height: 2.3cqw; }
+.ub-list { display: flex; flex-direction: column; }
+.ubr { display: flex; align-items: center; gap: 1.4cqw; height: 6cqw; margin-bottom: .9cqw; padding: 0 1.5cqw; border: 1px solid rgba(17,17,17,.08); border-radius: 1.5cqw; background: #fff; font-size: 2.1cqw; white-space: nowrap; overflow: hidden; transform-origin: top; }
+.ubr .i, .ubg-card .i, .l-note .i { color: #9a9ea6; width: 2.3cqw; height: 2.3cqw; }
+/* the destination: one small, faithful view of each tool */
+.ubv { position: absolute; left: 45cqw; top: 9cqw; width: 51cqw; height: 57cqw; opacity: 0; }
+.ubv-h { display: flex; align-items: center; gap: 1.2cqw; font-size: 3.2cqw; font-weight: 600; letter-spacing: -.01em; height: 5cqw; } .ubv-h i { width: 1.2cqw; height: 1.2cqw; border-radius: 50%; }
+.tk-col { position: absolute; top: 7cqw; left: 0; width: 31cqw; bottom: 0; border-radius: 3cqw; border: 1px solid rgba(101,114,168,.35); background: linear-gradient(#eff1f8 0, #fff 22cqw); box-shadow: 0 .15cqw .3cqw rgba(17,17,17,.04), 0 2.7cqw 5.4cqw -4.5cqw rgba(102,115,170,.82); }
+.tk-h { display: flex; align-items: center; gap: 1.2cqw; padding: 2.1cqw 2.1cqw 1.2cqw; font-size: 2.1cqw; } .tk-h b { font-weight: 600; }
+.tk-ic { display: grid; place-items: center; width: 4cqw; height: 4cqw; border-radius: 1.2cqw; background: #e5e8f4; color: #6e7fc4; } .tk-ic .i { width: 2.3cqw; height: 2.3cqw; }
+.tk-n { margin-left: auto; display: grid; padding: .3cqw 1.2cqw; border: 1px solid rgba(17,17,17,.12); border-radius: 99px; font-size: 1.7cqw; } .tk-n span { grid-area: 1 / 1; } .tk-n .b { opacity: 0; }
+.tk-add { margin: 0 1.8cqw; height: 5.2cqw; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(17,17,17,.1); border-radius: 1.5cqw; background: #fff; font-size: 1.9cqw; color: #4b5563; }
+.bd-tabs { display: flex; gap: 1cqw; font-size: 1.9cqw; margin: 1.6cqw 0 1.4cqw; } .bd-tabs span { display: flex; align-items: center; gap: .8cqw; height: 4.6cqw; padding: 0 1.8cqw; border-radius: 99px; color: #6b7280; }
+.bd-tabs .on { background: #faf4f4; box-shadow: inset 0 0 0 .22cqw #e2c1c1; color: #111; font-weight: 600; } .bd-tabs .on i { width: 1.2cqw; height: 1.2cqw; border-radius: 50%; background: #c98e8e; }
+.bd-canvas { position: absolute; top: 13cqw; left: 0; right: 0; bottom: 0; border-radius: 2.4cqw; border: 1px solid #e2d6d9; background: radial-gradient(rgba(17,17,17,.12) .16cqw, transparent .2cqw) 0 0 / 2.4cqw 2.4cqw, #fff; }
+.tm-day { position: absolute; top: 7cqw; left: 0; right: 0; bottom: 0; border-radius: 2.4cqw; border: 1px solid rgba(17,17,17,.08); background: #fff; overflow: hidden; }
+.tm-r { position: absolute; left: 0; right: 0; height: 25%; border-top: 1px solid rgba(17,17,17,.06); } .tm-r:first-child { border-top: 0; } .tm-r span { position: absolute; left: 1.4cqw; top: .9cqw; font-size: 1.65cqw; color: #9a9ea6; }
+.br-canvas { position: absolute; top: 7cqw; left: 0; right: 0; bottom: 0; border-radius: 2.4cqw; border: 1px solid rgba(17,17,17,.08); background: radial-gradient(rgba(17,17,17,.09) .16cqw, transparent .2cqw) 0 0 / 2.4cqw 2.4cqw, #fcfcfd; }
+.br-note, .l-bn { position: absolute; width: 17.6cqw; height: 17.6cqw; padding: 1.5cqw; border-radius: 1.5cqw; display: flex; flex-direction: column; gap: .5cqw; font-size: 1.9cqw;
+  background: repeating-linear-gradient(transparent 0, transparent 2.25cqw, rgba(0,0,0,.06) 2.25cqw, rgba(0,0,0,.06) 2.4cqw) 0 7.8cqw / 100% calc(100% - 7.8cqw) no-repeat, var(--note); }
+.br-note em, .l-bn em { font-style: normal; font-size: 3cqw; line-height: 1; } .br-note b, .l-bn b { font-weight: 600; line-height: 1.2; } .br-note small, .l-bn small { color: #6b7280; font-style: italic; font-size: 1.7cqw; }
+.br-note.old { left: 3cqw; top: 3cqw; }
+/* the landed cards, exactly as each tool draws them */
+.ubl { position: absolute; opacity: 0; z-index: 2; }
+.l-task { left: 46.8cqw; top: 30cqw; width: 27.4cqw; height: 8.6cqw; display: flex; align-items: center; gap: 1.5cqw; padding: 0 1.8cqw; background: #fff; border: 1px solid rgba(17,17,17,.07); border-radius: 2.1cqw; box-shadow: 0 .15cqw .3cqw rgba(17,17,17,.04), 0 .9cqw 2.4cqw -1.8cqw rgba(17,17,17,.25); font-size: 2.1cqw; white-space: nowrap; }
+.chk { flex: none; width: 3cqw; height: 3cqw; border-radius: 50%; border: .25cqw solid #c9ced6; background: #fff; }
+.l-note { left: 52cqw; top: 36cqw; width: 35.8cqw; height: 9cqw; display: flex; align-items: center; gap: 1.2cqw; padding: 0 1.6cqw 0 1.8cqw; background: #fff8d9; border: 1px solid #fff3c2; border-radius: 1.8cqw; box-shadow: 0 .15cqw .3cqw rgba(17,17,17,.06), 0 1.5cqw 3.3cqw -1.8cqw rgba(107,78,78,.62); font-size: 2.1cqw; font-weight: 500; white-space: nowrap; }
+.l-note .i:last-child { margin-left: auto; color: #374151; width: 2.1cqw; height: 2.1cqw; }
+.l-ev { left: 53.6cqw; top: 28.7cqw; width: 40cqw; height: 12.1cqw; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; column-gap: 1.6cqw; align-content: start; padding: 1.4cqw 1.6cqw; background: #f8f1e6; border-left: .45cqw solid #c29a5b; border-radius: 1.5cqw; font-size: 2.1cqw; }
+.l-ev .chk { grid-row: span 2; align-self: start; margin-top: .2cqw; } .l-ev b { font-weight: 600; } .l-ev small { color: #6b7280; font-size: 1.9cqw; }
+.l-bn { left: 70cqw; top: 33cqw; }
+/* the card you carry: the app's drag copy (slight tilt), with a pointer. On the drop it reshapes, in place,
+   into the tool's own card (size, colour, corners), then that card's contents fade in over it. */
+.ubg { position: absolute; z-index: 4; left: 6.1cqw; top: 22.4cqw; width: 32.8cqw; height: 6cqw; opacity: 0; }
+.ubg-card { position: absolute; left: 16.4cqw; top: 3cqw; translate: -50% -50%; box-sizing: border-box; width: 32.8cqw; height: 6cqw; display: flex; align-items: center; gap: 1.4cqw; padding: 0 1.5cqw; overflow: hidden;
+  background-color: #fff; border: 1px solid rgba(17,17,17,.08); border-radius: 1.5cqw; font-size: 2.1cqw; white-space: nowrap; box-shadow: 0 2.4cqw 4.5cqw -2.1cqw rgba(17,17,17,.45); rotate: 1.5deg; }
+.ubg-cur { position: absolute; left: 9cqw; top: 3cqw; width: 3.6cqw; height: 3.6cqw; filter: drop-shadow(0 .3cqw .5cqw rgba(0,0,0,.25)); } .ubg-cur svg { width: 100%; height: 100%; }
+.ubg.ubs0 { --dx: 38cqw; --dy: 8.9cqw; --w: 27.4cqw; --h: 8.6cqw; --bg: #fff; --bc: rgba(17,17,17,.07); --r: 2.1cqw; --blw: 1px; --blc: rgba(17,17,17,.07); }
+.ubg.ubs1 { --dx: 47.4cqw; --dy: 15.1cqw; --w: 35.8cqw; --h: 9cqw; --bg: #fff8d9; --bc: #fff3c2; --r: 1.8cqw; --blw: 1px; --blc: #fff3c2; }
+.ubg.ubs2 { --dx: 51.1cqw; --dy: 9.35cqw; --w: 40cqw; --h: 12.1cqw; --bg: #f8f1e6; --bc: rgba(248,241,230,0); --r: 1.5cqw; --blw: .45cqw; --blc: #c29a5b; }
+.ubg.ubs3 { --dx: 56.3cqw; --dy: 16.4cqw; --w: 17.6cqw; --h: 17.6cqw; --bg: #fdf0d8; --bc: rgba(253,240,216,0); --r: 1.5cqw; --blw: 1px; --blc: rgba(253,240,216,0); }
+.ubl { z-index: 5; }
+/* motion: everything for one scene runs in its own quarter of the loop (delays put the four scenes in turn) */
+.sc-uni { --dl: 0s; }
+.ubv { animation: ubV var(--T) linear infinite; } .ubl { animation: ubLand var(--T) var(--ease) infinite; } .ubg { animation: ubG var(--T) var(--ease) infinite; }
+.ubg-card { animation: ubShape var(--T) var(--ease) var(--dl) infinite; } .ubg-card > * { animation: ubOld var(--T) linear var(--dl) infinite; } .ubg-cur { animation: ubCur var(--T) var(--ease) var(--dl) infinite; }
+.sc-uni .ubs1 { animation-delay: -12s; --dl: -12s; } .sc-uni .ubs2 { animation-delay: -8s; --dl: -8s; } .sc-uni .ubs3 { animation-delay: -4s; --dl: -4s; }
+@keyframes ubV { 0% { opacity: 0; } 2%, 23% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@keyframes ubG { 0%, 4% { opacity: 0; transform: none; } 5% { opacity: 1; transform: translate(0, -.6cqw) scale(1.02); }
+  10.5% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1.02); } 11.5% { transform: translate(var(--dx), var(--dy)); } 16.2% { opacity: 1; transform: translate(var(--dx), var(--dy)); } 16.6%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@keyframes ubShape { 0%, 10.5% { width: 32.8cqw; height: 6cqw; background-color: #fff; border-color: rgba(17,17,17,.08); border-left-width: 1px; border-radius: 1.5cqw; rotate: 1.5deg; box-shadow: 0 2.4cqw 4.5cqw -2.1cqw rgba(17,17,17,.45); }
+  11.5% { width: 32.8cqw; height: 6cqw; background-color: #fff; border-color: rgba(17,17,17,.08); border-left-width: 1px; border-radius: 1.5cqw; rotate: 0deg; box-shadow: 0 .6cqw 1.5cqw -.9cqw rgba(17,17,17,.3); }
+  14.5%, 100% { width: var(--w); height: var(--h); background-color: var(--bg); border-color: var(--bc); border-left-color: var(--blc); border-left-width: var(--blw); border-radius: var(--r); rotate: 0deg; box-shadow: 0 .6cqw 1.5cqw -.9cqw rgba(17,17,17,.2); } }
+@keyframes ubOld { 0%, 12.4% { opacity: 1; } 14%, 100% { opacity: 0; } }
+@keyframes ubCur { 0%, 11.5% { opacity: 1; transform: none; } 13%, 100% { opacity: 0; transform: translate(1.5cqw, 2cqw); } }
+@keyframes ubLand { 0%, 13.8% { opacity: 0; box-shadow: 0 0 0 0 rgba(120,104,214,0); } 15.6% { opacity: 1; box-shadow: 0 0 0 .7cqw rgba(120,104,214,.22); }
+  19% { opacity: 1; box-shadow: 0 0 0 0 rgba(120,104,214,0); } 23% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.l-task, .l-note, .l-bn { --sh: none; }
+/* the list on the board: the card you pick up goes pale, then the list closes up behind it */
+.ubr0 { animation: ubR0 var(--T) var(--ease) infinite; } .ubr1 { animation: ubR1 var(--T) var(--ease) infinite; } .ubr2 { animation: ubR2 var(--T) var(--ease) infinite; } .ubr3 { animation: ubR3 var(--T) var(--ease) infinite; }
+@keyframes ubR0 { 0%, 4% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 5%, 12% { opacity: .35; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 14%, 97% { opacity: 0; height: 0; margin-bottom: 0; border-width: 0; } 100% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } }
+@keyframes ubR1 { 0%, 29% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 30%, 37% { opacity: .35; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 39%, 97% { opacity: 0; height: 0; margin-bottom: 0; border-width: 0; } 100% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } }
+@keyframes ubR2 { 0%, 54% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 55%, 62% { opacity: .35; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 64%, 97% { opacity: 0; height: 0; margin-bottom: 0; border-width: 0; } 100% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } }
+@keyframes ubR3 { 0%, 79% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 80%, 87% { opacity: .35; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } 89%, 97% { opacity: 0; height: 0; margin-bottom: 0; border-width: 0; } 100% { opacity: 1; height: 6cqw; margin-bottom: .9cqw; border-width: 1px; } }
+.ubn0 { animation: ubN0 var(--T) steps(1) infinite; } .ubn1 { animation: ubN1 var(--T) steps(1) infinite; } .ubn2 { animation: ubN2 var(--T) steps(1) infinite; } .ubn3 { animation: ubN3 var(--T) steps(1) infinite; } .ubn4 { animation: ubN4 var(--T) steps(1) infinite; }
+@keyframes ubN0 { 0% { opacity: 1; } 13% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes ubN1 { 0% { opacity: 0; } 13% { opacity: 1; } 38% { opacity: 0; } }
+@keyframes ubN2 { 0% { opacity: 0; } 38% { opacity: 1; } 63% { opacity: 0; } }
+@keyframes ubN3 { 0% { opacity: 0; } 63% { opacity: 1; } 88% { opacity: 0; } }
+@keyframes ubN4 { 0% { opacity: 0; } 88% { opacity: 1; } 99% { opacity: 0; } }
+.tk-n .a { animation: tkA var(--T) steps(1) infinite; } .tk-n .b { animation: tkB var(--T) steps(1) infinite; }
+@keyframes tkA { 0% { opacity: 1; } 13% { opacity: 0; } 25% { opacity: 1; } }
+@keyframes tkB { 0% { opacity: 0; } 13% { opacity: 1; } 25% { opacity: 0; } }
+/* With motion off: the first card already in Taskly. */
+@media (prefers-reduced-motion: reduce) { .sc-uni .ubv.ubs0, .sc-uni .ubl.ubs0, .sc-uni .ubn1, .sc-uni .tk-n .b { opacity: 1; } .sc-uni .ubn0, .sc-uni .tk-n .a, .sc-uni .ubr0 { opacity: 0; } .sc-uni .ubr0 { height: 0; margin: 0; border: 0; } }
 
 /* Pin a reminder */
 .cork { position: absolute; inset: 4%; border-radius: .8em; border: .3em solid #111; box-shadow: inset 0 0 0 .22em #fff; background: radial-gradient(rgba(0, 0, 0, .08) 1px, transparent 1.5px) 0 0 / .55em .55em, radial-gradient(rgba(255, 255, 255, .13) 1px, transparent 1.5px) .27em .27em / .55em .55em, #c9a571; }
@@ -752,6 +804,7 @@ footer .end { margin-left: auto; }
   .scatter.ordered li { top: calc(var(--i) * 58px); }
   .orbit { min-height: 0; display: grid; gap: 18px; }
   .orbit-ring { display: none; }
+  .orbit > .apps, .orbit > .orbit-core { grid-area: auto; }
   .orbit .apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .app { position: static; translate: none; animation: none; }
   .root { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -997,15 +1050,13 @@ footer .end { margin-left: auto; }
     </div>
     <div class="trf"><span class="inp"><span class="typed">What did I want to change after Sunday’s reflection?</span><span class="ph">Ask, or tell Sedi what to change</span></span><i class="mic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><i class="send"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg></i></div>
   </div>
-</div></div><figcaption><b>Talk to your notes.</b> Ask a real question, like what you wrote in Sunday’s reflection. Sedi reads your own notes and answers, with a link to the note.</figcaption></figure><figure class="tile"><div class="stage" data-k="uni" role="img" aria-label="A note typed into the Universal Board is dragged into Taskly’s To do column and becomes a task."><div class="fx sc-uni">
-  <div class="ucol"><div class="th" style="--c:#6e7fc4"><i class="tic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8.5 5"/><path d="M4 13.5l1.5 1.5 3-3"/><path d="M11.5 7h8.5M11.5 14h8.5M11.5 19.5h6"/></svg></i><b>To do</b><span class="n"><span class="k v1">2/9</span><span class="k v2">3/9</span></span></div>
-    <div class="tb"><div class="add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add task</div><div class="tc"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Renew passport</b></span></div><div class="tc"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Draft the Q4 budget</b></span></div></div></div>
-  <div class="upanel"><div class="uph"><b>Universal Board</b><small><span class="k u1">1/7</span><span class="k u2">2/7</span></small></div>
-    <div class="ucap"><span class="typed">Call the landlord about the lease</span><span class="ph">Capture something…</span></div>
-    <div class="uitem"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><b>Gift idea for Alex: pottery class</b></div>
-    <small class="uhint">Drop cards here, switch tools, then drag them out.</small></div>
-  <div class="tc umove"><i class="uic pen"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg></i><i class="uic box"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></i><span><b>Call the landlord about the lease</b></span><i class="cur"></i></div>
-</div></div><figcaption><b>Capture now, sort later.</b> Jot anything on the Universal Board in the corner. When you drag it into a tool, it becomes that tool’s kind of card.</figcaption></figure><figure class="tile"><div class="stage" data-k="rem" role="img" aria-label="A reminder is written, set for tonight and pinned to the Today lane of the cork board."><div class="fx sc-rem"><div class="cork">
+</div></div><figcaption><b>Talk to your notes.</b> Ask a real question, like what you wrote in Sunday’s reflection. Sedi reads your own notes and answers, with a link to the note.</figcaption></figure><figure class="tile"><div class="stage" data-k="uni" role="img" aria-label="Using the Universal Board: “Call the landlord” is dragged into Taskly and becomes a task; “Gift: pottery class” onto a Boardly board as a note; “Dentist” onto 3pm in Timely as an event; “Podcast idea” into Brainly as a note."><div class="fx sc-uni"><div class="ub-panel"><div class="ub-head"><b>Universal Board</b><span class="ub-count"><span class="ubn ubn0">4/25</span><span class="ubn ubn1">3/25</span><span class="ubn ubn2">2/25</span><span class="ubn ubn3">1/25</span><span class="ubn ubn4">0/25</span></span></div><div class="ub-in"><span>Capture something…</span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></div><div class="ub-list"><div class="ubr ubr0"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Call the landlord</span></div><div class="ubr ubr1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Gift: pottery class</span></div><div class="ubr ubr2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Dentist</span></div><div class="ubr ubr3"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Podcast idea</span></div></div></div><div class="ubv ubs0"><div class="ubv-h"><i style="background:#6e7fc4"></i>Taskly</div><div class="tk-col"><div class="tk-h"><span class="tk-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8.5 5"/><path d="M4 13.5l1.5 1.5 3-3"/><path d="M11.5 7h8.5M11.5 14h8.5M11.5 19.5h6"/></svg></span><b>To do</b><span class="tk-n"><span class="a">0/7</span><span class="b">1/7</span></span></div><div class="tk-add">+ Add task</div></div></div>
+<div class="ubv ubs1"><div class="ubv-h"><i style="background:#3f9e6e"></i>Boardly</div><div class="bd-tabs"><span>Health</span><span class="on"><i></i>Relationships</span><span>Work</span></div><div class="bd-canvas"></div></div>
+<div class="ubv ubs2"><div class="ubv-h"><i style="background:#c29a5b"></i>Timely</div><div class="tm-day"><div class="tm-r" style="top:0"><span>2pm</span></div><div class="tm-r" style="top:25%"><span>3pm</span></div><div class="tm-r" style="top:50%"><span>4pm</span></div><div class="tm-r" style="top:75%"><span>5pm</span></div></div></div>
+<div class="ubv ubs3"><div class="ubv-h"><i style="background:#9a8fd6"></i>Brainly</div><div class="br-canvas"><div class="br-note old" style="--note:#dff0fb"><em>📚</em><b>Books to read</b><small>For the 12-book…</small></div></div></div><div class="ubl ubs0 l-task"><i class="chk"></i><span>Call the landlord</span></div>
+<div class="ubl ubs1 l-note"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Gift: pottery class</span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5l-6 6M4.5 19.5l6-6"/></svg></div>
+<div class="ubl ubs2 l-ev"><i class="chk"></i><b>Dentist</b><small>3pm–4pm</small></div>
+<div class="ubl ubs3 l-bn" style="--note:#fdf0d8"><em>🎵</em><b>Podcast idea</b><small>just now</small></div><div class="ubg ubs0"><div class="ubg-card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Call the landlord</span></div><i class="ubg-cur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5l13 7.2-5.6 1.4-2.6 5.4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></i></div><div class="ubg ubs1"><div class="ubg-card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Gift: pottery class</span></div><i class="ubg-cur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5l13 7.2-5.6 1.4-2.6 5.4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></i></div><div class="ubg ubs2"><div class="ubg-card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Dentist</span></div><i class="ubg-cur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5l13 7.2-5.6 1.4-2.6 5.4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></i></div><div class="ubg ubs3"><div class="ubg-card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Podcast idea</span></div><i class="ubg-cur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5l13 7.2-5.6 1.4-2.6 5.4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></i></div></div></div><figcaption><b>Capture now, sort later.</b> Jot anything on the Universal Board. Drag it into a tool and the same card becomes that tool’s kind: a task, a note on a board, an event at a time.</figcaption></figure><figure class="tile"><div class="stage" data-k="rem" role="img" aria-label="A reminder is written, set for tonight and pinned to the Today lane of the cork board."><div class="fx sc-rem"><div class="cork">
   <div class="comp"><i class="bpin"></i><small>NEW REMINDER</small><div class="rin"><span class="typed">Take out the recycling</span><span class="ph">Remind me to…</span></div>
     <small>WHEN?</small><div class="chips"><span>In 1 hour</span><span class="tn">Tonight</span><span>Tomorrow 9am</span><span>Saturday</span></div>
     <div class="cf"><span><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="t0">No time</span><span class="t1">Today · 8pm</span></span><i class="pinit"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5h6l-1 5 3 3H7l3-3z"/><path d="M12 12.5v7"/></svg>Pin it</i></div></div>
