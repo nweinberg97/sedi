@@ -88,4 +88,10 @@
     btn.textContent = label; btn.disabled = false;
   });
   sync();
+
+  // Animated scenes only play while they are on screen, so the page stays smooth.
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '120px 0px' });
+    document.querySelectorAll('.fx').forEach(fx => { fx.classList.add('off'); io.observe(fx); });
+  }
 })();
