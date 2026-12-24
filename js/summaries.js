@@ -36,18 +36,18 @@ const wordCount = s => (s.match(/\S+/g) || []).length;
 // ---------- The digest: made on this device, no AI ----------
 const STOP = new Set('the a an and or but if then of to in on for with at by from is are was were be been am i me my you your it its this that these those as so do does did not no can will just about into over than too very what how why when who which there their they we our us he she his her them also more most some any all each'.split(' '));
 const FILLER = /^(so|and|but|also|basically|honestly|actually|anyway|well|ok|okay|i think|i guess|i feel like|just|like)[,\s]+/i;
-/** Cut a sentence down to its main clause, at most `max` words. */
+/** Tidy a sentence and, if it runs long, keep its main clause. Always whole words and whole clauses: it never
+ *  cuts off mid-sentence with "…". */
 function compress(s, max = 14) {
   let t = s.replace(/\s+/g, ' ').trim();
   for (let i = 0; i < 3; i++) t = t.replace(FILLER, '');
   t = t.replace(/^[-*•\d.)\s]+/, '').replace(/\s*\([^)]*\)/g, '');
   if (wordCount(t) > max) {
-    const cut = t.search(/;|\s[–—-]\s|,\s(which|because|so that|and then|but)\s|\s(because|so that|which means)\s/i);
-    if (cut > 12) t = t.slice(0, cut);
+    // Drop a trailing explanation ("…, because …", "…, which …") only when what's left still says the point.
+    const cut = t.search(/;|\s[–—]\s|,\s(which|because|so that|and then|but)\s|\s(because|so that|which means)\s/i);
+    if (cut > 0 && wordCount(t.slice(0, cut)) >= 5) t = t.slice(0, cut);
   }
-  const w = t.split(' ');
-  if (w.length > max) t = `${w.slice(0, max).join(' ').replace(/[,;:]$/, '')}…`;
-  t = t.replace(/[.,;:]$/, '');
+  t = t.replace(/[,;:]$/, '').replace(/\.$/, '');
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 /** A list item's head: what comes before its colon or dash, a few words. */
@@ -93,7 +93,7 @@ export function digest(c) {
     const items = lines.filter(l => !/:$/.test(l));
     const intro = lines.find(l => /:$/.test(l));
     const done = lines.filter(l => /^\[x\]/i.test(l)).length, boxes = lines.filter(l => /^\[[ x]\]/i.test(l)).length;
-    const heads = items.slice(0, 4).map(head);
+    const heads = items.slice(0, 10).map(head);
     const more = items.length - heads.length;
     return {
       headline: `${intro ? `${compress(intro.replace(/:$/, ''), 8)}: ` : ''}${items.length} items${boxes ? `, ${done} of ${boxes} done` : ''}.`,
@@ -112,7 +112,8 @@ export function digest(c) {
   const titleWords = new Set(words(c.title));
   const scored = sentences.map((s, i) => {
     const ws = words(s);
-    return { s, i, score: ws.reduce((a, w) => a + (freq[w] > 1 ? freq[w] : 0) + (titleWords.has(w) ? 2 : 0), 0) / Math.sqrt(ws.length || 1) + (i === 0 ? 1 : 0) };
+    const len = wordCount(s);
+    return { s, i, score: ws.reduce((a, w) => a + (freq[w] > 1 ? freq[w] : 0) + (titleWords.has(w) ? 2 : 0), 0) / Math.sqrt(ws.length || 1) + (i === 0 ? 1 : 0) - (len > 30 ? 1.5 : 0) };
   });
   const best = scored.slice().sort((a, b) => b.score - a.score);
   const keep = best.slice(0, total > 120 ? 4 : total > 60 ? 3 : 2).sort((a, b) => a.i - b.i);
