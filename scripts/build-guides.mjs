@@ -68,8 +68,9 @@ main{max-width:840px;margin:0 auto;padding:0 16px 56px;display:grid;gap:18px}
 h1{font-weight:700;font-size:60px;line-height:1;letter-spacing:-.02em;margin:4px 0 12px}
 h2{font-weight:700;font-size:44px;line-height:1.06;letter-spacing:-.015em;margin:0 0 14px}
 h3{font-weight:700;font-size:19px;line-height:1.25;margin:0 0 6px}
-.subtitle{font-style:italic;font-weight:300;font-size:24px;line-height:1.3;margin:0 0 14px;color:var(--ink-2)}
-.byline{font-weight:500;font-size:15px;letter-spacing:.01em;margin:0;color:var(--ink-3)}
+.subtitle{font-style:italic;font-weight:400;font-size:28px;line-height:1.25;letter-spacing:-.01em;margin:2px 0 18px;color:var(--ink)}
+.byline{font-weight:500;font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin:0;color:var(--ink-3)}
+.cover-lead{max-width:600px}
 .sp.lg{height:40px}
 .lead{font-weight:300;font-size:18px;line-height:1.6;margin:0;color:var(--ink-2)}
 .formula{font-weight:700;font-size:48px;line-height:1;margin:0 0 12px}
@@ -108,7 +109,7 @@ sup.fn a{text-decoration:none;opacity:.85}
   .page{padding:22px 20px 16px;border-radius:18px;min-height:0}
   .ph span:first-child{display:none}
   h1{font-size:40px} h2{font-size:32px} .formula{font-size:36px}
-  .subtitle{font-size:19px} .byline{font-size:14px} .lead{font-size:16.5px} .reflect p{font-size:19px}
+  .subtitle{font-size:21px} .byline{font-size:11px} .lead{font-size:16.5px} .reflect p{font-size:19px}
   .sources ol{columns:1}
 }
 @media print{
@@ -141,7 +142,7 @@ function guide(b) {
      ${b.subtitle ? `<p class="subtitle">${esc(b.subtitle)}</p>` : ''}
      <p class="byline">${esc(b.author)} · ${b.year}</p>
      <div class="sp lg"></div>
-     <p class="lead">${md(b.pitch)}</p>
+     <p class="lead cover-lead">${md(b.pitch)}</p>
      <div class="sp"></div>
      <p class="kick">Why read it</p>
      <ul class="checks">${b.whyRead.map(x => `<li><span>${md(x)}</span></li>`).join('')}</ul>
