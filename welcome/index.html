@@ -81,11 +81,11 @@ p { margin: 0; text-wrap: pretty; }
 .hero { position: relative; margin-top: -68px; padding-top: 68px; background: linear-gradient(to bottom, var(--sky-1) 0%, var(--sky-2) 48%, var(--sky-3) 80%, var(--paper) 100%); overflow: hidden; isolation: isolate; }
 .hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 4%; width: min(1100px, 140vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .18) 38%, rgba(255, 255, 255, 0) 64%); animation: breathe 9s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
-.hero-copy { display: grid; justify-items: center; text-align: center; padding-block: clamp(70px, 11vw, 140px) 56px; }
-.hero h1 { max-width: 13em; }
+.hero-copy { display: grid; justify-items: center; text-align: center; padding-block: clamp(44px, 6vw, 84px) 40px; }
+.hero h1 { max-width: 13em; font-size: clamp(44px, 6vw, 82px); }
 .hero h1 em { font-style: normal; font-weight: 400; }
-.hero .lede { margin-top: 26px; color: #2b3542; max-width: 30em; }
-.cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
+.hero .lede { margin-top: 20px; color: #2b3542; max-width: 30em; }
+.cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
 .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin-top: 28px; font-size: 14px; color: #3c4855; }
 .facts span { display: inline-flex; align-items: center; gap: 8px; }
 .facts svg { width: 15px; height: 15px; color: #1f6fae; }
