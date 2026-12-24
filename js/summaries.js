@@ -149,27 +149,49 @@ async function browserSummarize(text, context, { length = 'short', onProgress } 
 }
 
 /** The AI summary of one card, made only because you asked for it. Resolves to summaryFor(), or null if no AI ran. */
-async function aiSummary(c, who, onProgress) {
+async function aiSummary(c, who, { onProgress, onToken } = {}) {
   const sig = signature(c);
   if (c.meta?.summaryOf === sig && c.meta?.summary) return summaryFor(c);
-  const text = noteText(c);
-  if (wordCount(text) <= 25 || inflight.has(c.id)) return null; // short cards are their own summary: the digest says so
+  const text = noteText(c) || flatSmart(c);
+  if (wordCount(text) < 12 || inflight.has(c.id)) return null; // a line or two is its own summary
   inflight.add(c.id);
   try {
     let summary = '', by = who.label;
+    const prompt = `Title: ${c.title}\n\n${text.slice(0, 4000)}`;
     if (who.kind === 'browser') summary = await browserSummarize(`${c.title}\n\n${text.slice(0, 6000)}`, `A ${c.type} titled "${c.title}".`, { onProgress });
-    else {
-      const r = await chat({
-        system: 'You summarize the user\'s own note. Reply with a one-line gist, then up to three short key points starting with "• ". Plain text, no preamble, no quotes. Never repeat the note word for word.',
-        messages: [{ role: 'user', content: `Title: ${c.title}\n\n${text.slice(0, 4000)}` }], maxTokens: 160,
-      });
-      summary = r.text.replace(/^["“]|["”]$/g, '').trim(); by = r.engine || by;
+    else if (who.kind === 'brain') {
+      if (who.setup) await startBrain(onProgress);
+      // Small models follow an example far better than instructions alone: show one note and the summary we want.
+      const msgs = [{ role: 'system', content: SUMMARY_SYSTEM }, ...EXAMPLE, { role: 'user', content: `Title: ${c.title}\n\n${text.slice(0, 2500)}` }];
+      summary = await brain.complete(msgs, { maxTokens: 120, onToken });
+      // If it mostly handed the note back, ask once more for its own words.
+      if (copied(summary, text)) summary = await brain.complete([...msgs, { role: 'assistant', content: summary }, { role: 'user', content: 'That copies the note. Say it much shorter, in your own words, in the same format.' }], { maxTokens: 120, onToken });
+    } else {
+      const r = await chat({ system: SUMMARY_SYSTEM, messages: [{ role: 'user', content: prompt }], maxTokens: 160 });
+      summary = r.text; by = r.engine || by;
     }
+    summary = cleanAi(summary);
     if (!summary) return null;
     store.updateCard(c.id, { meta: { summary, summaryOf: sig, summaryBy: by } }, { silent: true, touch: false });
     return summaryFor(store.getCard(c.id) || c);
-  } catch { return null; } finally { inflight.delete(c.id); }
+  } finally { inflight.delete(c.id); }
 }
+const EXAMPLE = [
+  { role: 'user', content: 'Title: Kitchen reno\n\nGot three quotes back. Dave\'s is the cheapest at $14,200 but he can\'t start until March. Bright Build is $16,800 and could start in two weeks, and they did my neighbour\'s place which looked great. Still need to pick tiles before anyone starts. Sarah thinks we should wait for Dave to save money, I\'m leaning towards Bright Build because I want it done before the baby comes in May.' },
+  { role: 'assistant', content: 'Choosing between two kitchen contractors: cheaper and later, or pricier and sooner.\n• Dave: $14,200, starts March\n• Bright Build: $16,800, starts in two weeks\n• Tiles must be picked first; aim to finish before May' },
+];
+/** True when most of what came back is the note's own sentences. */
+function copied(summary, source) {
+  const norm = x => x.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const src = norm(source), lines = String(summary).split('\n').map(norm).filter(l => l.split(' ').length >= 8);
+  if (!lines.length) return false;
+  return lines.filter(l => src.includes(l)).length / lines.length > 0.5;
+}
+const SUMMARY_SYSTEM = 'You summarize the user\'s own note so they can grasp it in five seconds. Write one short sentence (under 20 words) with the gist, in your own words. Then, only if there are important details, up to three bullet points starting with "• ", each under 12 words: decisions, next steps, dates, numbers. Never copy whole sentences from the note. No title, no preamble, no quotes.';
+/** Tidy what a model wrote: no quotes, no "Summary:" label, bullets made uniform. */
+const cleanAi = t => String(t || '').trim().replace(/^["“]|["”]$/g, '').replace(/^(summary|gist|tl;?dr)\s*:\s*/i, '')
+  .split('\n').map(l => l.trim().replace(/^[-*]\s+/, '• ')).filter(Boolean).join('\n');
+const flatSmart = c => { const s = c.meta?.smart || {}; return [s.specific, s.measurable && `Measured by ${s.measurable}`, s.achievable, s.relevant && `Why: ${s.relevant}`, s.timebound && `By ${s.timebound}`].filter(Boolean).join('. '); };
 
 // ---------- Summarize, on request ----------
 /** Who would do the summarizing right now. { kind: 'engine'|'browser'|'brain'|'device', ai, local, label, loading } */
@@ -177,12 +199,19 @@ export async function whoSummarizes() {
   const cfg = engineConfig();
   if (cfg.active !== 'local' && available()) return { kind: 'engine', ai: true, local: false, label: engineLabel() };
   const b = await browserSummarizerState();
-  if (b) return { kind: 'browser', ai: true, local: true, label: 'your browser’s on-device AI', downloading: b !== 'available' };
-  if (brain.isEnabled()) {
-    const ready = brain.brainState().status === 'ready';
-    return ready ? { kind: 'brain', ai: true, local: true, label: 'the on-device AI' } : { kind: 'device', ai: false, local: true, loading: true, label: 'this device' };
-  }
-  return { kind: 'device', ai: false, local: true, label: 'this device' };
+  if (b === 'available') return { kind: 'browser', ai: true, local: true, label: 'your browser’s on-device AI' };
+  // Sedi's own on-device AI. Pressing Summarize is the ask: if it isn't on yet, it's switched on and loaded now.
+  const ready = brain.isEnabled() && brain.brainState().status === 'ready';
+  return { kind: 'brain', ai: true, local: true, label: 'Sedi’s on-device AI', setup: !ready };
+}
+/** Turn on and load Sedi's on-device AI (one-time download), reporting progress 0–1. */
+async function startBrain(onProgress) {
+  const off = brain.onBrainChange(st => { if (st.status === 'loading') onProgress?.(st.progress || 0); });
+  try {
+    if (!brain.isEnabled()) await brain.enable(store.pref('brain')?.model || (brain.hasWebGPU() ? 'smart' : 'light'));
+    else await brain.ensureLoaded();
+    if (brain.brainState().status !== 'ready') throw new Error(brain.brainState().error || 'The on-device AI didn’t start.');
+  } finally { off(); }
 }
 /** Kept for callers that only need a quick, synchronous guess (no browser check). */
 export function summarizer() {
@@ -198,32 +227,38 @@ export function summarizer() {
  * an AI is ready, one short overview of what matters and any dates. Locked cards are skipped.
  * Resolves to { items: [{ c, text, ai, digest? }], overview, by, skipped }.
  */
-export async function summarizeCards(cards, { onProgress } = {}) {
+export async function summarizeCards(cards, { onProgress, onToken, onWho } = {}) {
   const skipped = cards.filter(isPrivate).length;
   const list = cards.filter(c => c && !isPrivate(c)).slice(0, 25);
   const who = await whoSummarizes();
-  if (who.loading) brain.warmUp();
+  onWho?.(who);
+  let failed = null;
   if (list.length === 1) {
-    const s = who.ai ? await aiSummary(list[0], who, onProgress) : null;
-    if (s) return { items: [{ c: list[0], ...s }], overview: null, by: s.engine || who.label, skipped, who };
-    return { items: [{ c: list[0], ...summaryFor(list[0]), ai: false }], overview: null, by: 'this device', skipped, who };
+    try {
+      const s = await aiSummary(list[0], who, { onProgress, onToken });
+      if (s) return { items: [{ c: list[0], ...s }], overview: null, by: s.engine || who.label, skipped, who };
+    } catch (err) { failed = err?.message || String(err); }
+    return { items: [{ c: list[0], ...summaryFor(list[0]), ai: false }], overview: null, by: 'this device', skipped, who, failed };
   }
   const items = list.map(c => ({ c, ...summaryFor(c) }));
   let overview = null, by = 'this device';
-  if (who.ai && list.length) {
-    const body = list.map(c => `## ${c.title}\n${noteText(c).slice(0, 1200)}`).join('\n\n').slice(0, 9000);
-    try {
-      if (who.kind === 'browser') { overview = await browserSummarize(body, `${list.length} of the user's cards.`, { length: 'medium', onProgress }); by = who.label; }
-      else {
-        const r = await chat({
-          system: 'You summarize a few of the user\'s own notes and tasks. In under 80 words: what matters most, then any dates or deadlines. Plain sentences, no preamble.',
-          messages: [{ role: 'user', content: body }], maxTokens: 220,
-        });
-        overview = r.text.trim(); by = r.engine || who.label;
-      }
-    } catch { /* the digests still stand */ }
-  }
-  return { items, overview, by, skipped, who };
+  const body = list.map(c => `## ${c.title}\n${(noteText(c) || flatSmart(c)).slice(0, 1200)}`).join('\n\n').slice(0, 9000);
+  const sys = 'You summarize a few of the user\'s own notes and tasks. In under 80 words: what matters most, then any dates or deadlines. Plain sentences, no preamble.';
+  try {
+    if (who.kind === 'browser') { overview = await browserSummarize(body, `${list.length} of the user's cards.`, { length: 'medium', onProgress }); by = who.label; }
+    else if (who.kind === 'brain') {
+      if (who.setup) await startBrain(onProgress);
+      overview = cleanAi(await brain.complete([{ role: 'system', content: sys }, { role: 'user', content: body.slice(0, 5000) }], { maxTokens: 200, onToken })); by = who.label;
+    } else { const r = await chat({ system: sys, messages: [{ role: 'user', content: body }], maxTokens: 220 }); overview = r.text.trim(); by = r.engine || who.label; }
+  } catch (err) { failed = err?.message || String(err); }
+  return { items, overview, by, skipped, who, failed };
+}
+
+/** A failure in plain words. */
+function whyFailed(msg = '') {
+  if (/fetch|network|load failed|dynamically imported|connect|offline/i.test(msg)) return navigator.onLine ? 'Sedi’s on-device AI couldn’t download here (its download site isn’t reachable from this page).' : 'Sedi’s on-device AI needs a connection once, to download.';
+  if (/webgpu|memory|out of memory|allocation/i.test(msg)) return 'This computer didn’t have enough free memory to run the on-device AI just now.';
+  return `The on-device AI didn’t start (${msg.replace(/\.$/, '')}).`;
 }
 
 /** Lines that start with a bullet become a list; the rest stay as paragraphs. */
@@ -253,34 +288,39 @@ export function openSummary(cards, { title } = {}) {
   const list = cards.filter(Boolean);
   if (!list.length) return;
   if (list.every(isPrivate)) { toast('That’s in a locked section, so it can’t be summarized.'); return; }
-  const status = h('p', { class: 'sum-who' }, icon('lock'), 'Summarizing on this device…');
-  const body = h('div', { class: 'sum-body' }, status, h('div', { class: 'sum-out' }, h('span', { class: 'dots-wait' }, '…')));
+  const status = h('p', { class: 'sum-who' }, icon('lock'), 'Reading only what you picked…');
+  const bar = h('div', { class: 'sum-progress', hidden: true }, h('span'));
+  const out = h('div', { class: 'sum-out' }, h('span', { class: 'dots-wait' }, '…'));
+  const body = h('div', { class: 'sum-body' }, status, bar, out);
   let plain = '';
-  modal({ title: title || (list.length === 1 ? `Summary: ${list[0].title}` : `Summary of ${list.length} cards`), body, className: 'sum-modal',
+  const one = list.length === 1;
+  modal({ title: title || (one ? `Summary: ${list[0].title}` : `Summary of ${list.length} cards`), body, className: 'sum-modal',
     actions: [{ label: 'Copy', kind: 'ghost', onClick: () => { navigator.clipboard?.writeText(plain).then(() => toast('Copied')); return true; } }, { label: 'Done', kind: 'primary' }] });
-  whoSummarizes().then(who => {
-    if (who.kind === 'engine') status.replaceChildren(icon('sparkle'), `Sending only ${list.length === 1 ? 'this card' : `these ${list.length} cards`} to ${who.label}…`);
-    else if (who.kind === 'browser' && who.downloading) status.replaceChildren(icon('lock'), 'Getting your browser’s on-device summarizer ready (only the first time)…');
-    else if (who.ai) status.replaceChildren(icon('lock'), 'Summarizing on this device…');
-  });
-  const onProgress = p => status.replaceChildren(icon('lock'), `Getting your browser’s on-device summarizer ready… ${Math.round((p || 0) * 100)}%`);
-  summarizeCards(list, { onProgress }).then(r => {
-    const out = body.querySelector('.sum-out');
+  const onWho = who => {
+    if (who.kind === 'engine') status.replaceChildren(icon('sparkle'), `Sending only ${one ? 'this card' : `these ${list.length} cards`} to ${who.label}…`);
+    else if (who.setup) status.replaceChildren(icon('lock'), 'Starting Sedi’s private on-device AI. The first time it downloads once (about 1 GB), then it works offline and nothing ever leaves this device.');
+    else status.replaceChildren(icon('lock'), 'Summarizing on this device…');
+  };
+  const onProgress = p => { bar.hidden = false; bar.firstChild.style.width = `${Math.round((p || 0) * 100)}%`; bar.title = `${Math.round((p || 0) * 100)}%`; };
+  const onToken = t => { bar.hidden = true; status.replaceChildren(icon('lock'), 'Summarizing on this device…'); out.replaceChildren(...renderText(cleanAi(t))); };
+  summarizeCards(list, { onProgress, onToken, onWho }).then(r => {
+    bar.hidden = true;
     const parts = [];
     if (r.overview) parts.push(h('div', { class: 'sum-overview' }, ...renderText(r.overview)));
     if (r.items.length === 1) { const x = r.items[0]; parts.push(...(x.ai ? renderText(x.text) : renderDigest(x.digest || digest(x.c)))); }
-    else parts.push(h('ul', { class: 'sum-list' }, r.items.map(x => h('li', {}, h('b', {}, x.c.title), h('span', {}, (x.digest || digest(x.c)).headline)))));
+    else parts.push(h('ul', { class: 'sum-list' }, r.items.map(x => h('li', {}, h('b', {}, x.c.title), h('span', {}, x.ai ? x.text.split('\n')[0] : (x.digest || digest(x.c)).headline)))));
     out.replaceChildren(...parts);
-    plain = [r.overview, ...r.items.map(x => (r.items.length === 1 ? x.text : `${x.c.title}: ${(x.digest || digest(x.c)).headline}`))].filter(Boolean).join('\n');
-    const local = r.by === 'this device';
+    plain = [r.overview, ...r.items.map(x => (one ? x.text : `${x.c.title}: ${x.ai ? x.text.split('\n')[0] : (x.digest || digest(x.c)).headline}`))].filter(Boolean).join('\n');
     const who = r.who || {};
-    status.replaceChildren(icon(local || who.kind !== 'engine' ? 'lock' : 'sparkle'),
-      local ? `Condensed on this device, without AI.${who.loading ? ' The on-device AI is still loading; try again in a moment for a fuller summary.' : ''}`
-        : who.kind === 'engine' ? `Summarized by ${r.by}. Only ${r.items.length === 1 ? 'this card was' : 'these cards were'} read.`
-          : `Summarized by ${r.by}. Nothing left this device.`);
+    const aiDone = one ? r.items[0].ai : !!r.overview;
+    status.replaceChildren(icon(who.kind === 'engine' && aiDone ? 'sparkle' : 'lock'),
+      aiDone ? (who.kind === 'engine' ? `Summarized by ${r.by}. Only ${one ? 'this card was' : 'these cards were'} read.` : `Summarized by ${r.by}. Nothing left this device.`)
+        : r.failed ? `${whyFailed(r.failed)} So this is a quick version made without AI. Press Summarize again to retry.`
+          : one ? 'This card is short enough that it’s already its own summary.' : 'Each card in a line.');
     if (r.skipped) out.append(h('p', { class: 'sum-skip' }, `${r.skipped} locked card${r.skipped === 1 ? ' was' : 's were'} left out.`));
-  }).catch(() => {
-    body.querySelector('.sum-out').replaceChildren(...renderDigest(digest(list[0])));
-    status.replaceChildren(icon('lock'), 'Condensed on this device, without AI.');
+  }).catch(err => {
+    bar.hidden = true;
+    out.replaceChildren(...renderDigest(digest(list[0])));
+    status.replaceChildren(icon('lock'), `${whyFailed(err?.message || String(err))} So this is a quick version made without AI. Press Summarize again to retry.`);
   });
 }
