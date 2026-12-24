@@ -498,6 +498,85 @@ p { margin: 0; text-wrap: pretty; }
 .trf .i { width: .95em; height: .95em; }
 @keyframes sendP { 0%, 16%, 21%, 100% { transform: none; } 18% { transform: scale(.85); } }
 
+/* Unload your head */
+.sc-unload { background: linear-gradient(#9a8fd6, #cfc7f0 60%, #f1eefb); }
+.ul-said { display: flex; align-items: center; gap: .55em; margin: .3em .9em .7em; padding: .65em .8em; border-radius: .8em; background: #f5f3fc; font-size: .84em; min-height: 3.6em; }
+.ul-mic { flex: none; width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; animation: ulMic var(--T) infinite; } .ul-mic .i { width: 1em; height: 1em; }
+@keyframes ulMic { 0%, 30% { box-shadow: 0 0 0 0 rgba(120, 104, 214, .45); } 10%, 22% { box-shadow: 0 0 0 .45em rgba(120, 104, 214, .18); } 31%, 100% { box-shadow: none; } }
+.ul-wave { display: flex; align-items: center; gap: .14em; height: 1.4em; flex: none; animation: ulWave var(--T) infinite; } .ul-wave b { width: .18em; border-radius: .1em; background: #7868d6; height: 40%; animation: ulBar .9s ease-in-out infinite alternate; }
+.ul-wave b:nth-child(2) { animation-delay: -.3s; } .ul-wave b:nth-child(3) { animation-delay: -.6s; } .ul-wave b:nth-child(4) { animation-delay: -.15s; } .ul-wave b:nth-child(5) { animation-delay: -.45s; } .ul-wave b:nth-child(6) { animation-delay: -.75s; } .ul-wave b:nth-child(7) { animation-delay: -.2s; }
+@keyframes ulBar { from { height: 25%; } to { height: 100%; } }
+@keyframes ulWave { 0%, 28% { opacity: 1; width: 1.7em; } 31%, 100% { opacity: 0; width: 0; } }
+.ul-line { color: var(--ink-2); line-height: 1.35; animation: ulLine var(--T) steps(40) infinite; overflow: hidden; }
+@keyframes ulLine { 0%, 3% { clip-path: inset(0 100% 0 0); } 28%, 96% { clip-path: inset(0 0 0 0); } 99%, 100% { clip-path: inset(0 100% 0 0); } }
+.ul-cards { display: flex; flex-direction: column; gap: .55em; padding: .2em .9em 0; }
+.ul-card { display: flex; align-items: center; gap: .7em; padding: .7em .8em; border: 1px solid var(--line); border-radius: .7em; background: #fff; font-size: .9em; box-shadow: 0 .25em .6em -.45em rgba(22, 66, 110, .35); }
+.ul-card span { display: grid; min-width: 0; } .ul-card b { font-weight: 500; } .ul-card em { font-style: normal; font-size: .82em; color: var(--muted); }
+.ul-card.c1 { animation: ulC1 var(--T) var(--ease) infinite; } .ul-card.c2 { animation: ulC2 var(--T) var(--ease) infinite; } .ul-card.c3 { animation: ulC3 var(--T) var(--ease) infinite; }
+@keyframes ulC1 { 0%, 31% { opacity: 0; transform: translateY(.6em); } 35%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+@keyframes ulC2 { 0%, 35% { opacity: 0; transform: translateY(.6em); } 39%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+@keyframes ulC3 { 0%, 39% { opacity: 0; transform: translateY(.6em); } 43%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+.ul-tick { flex: none; width: 1.35em; height: 1.35em; border-radius: .35em; display: grid; place-items: center; background: var(--ink); color: #fff; border: 1.5px solid var(--ink); }
+.ul-tick .i { width: .85em; height: .85em; }
+.c1 .ul-tick { animation: ulT1 var(--T) infinite; } .c2 .ul-tick { animation: ulT2 var(--T) infinite; } .c3 .ul-tick { animation: ulT3 var(--T) infinite; }
+@keyframes ulT1 { 0%, 50% { background: #fff; color: transparent; border-color: #c9ced6; } 52%, 100% { background: var(--ink); color: #fff; border-color: var(--ink); } }
+@keyframes ulT2 { 0%, 57% { background: #fff; color: transparent; border-color: #c9ced6; } 59%, 100% { background: var(--ink); color: #fff; border-color: var(--ink); } }
+@keyframes ulT3 { 0%, 64% { background: #fff; color: transparent; border-color: #c9ced6; } 66%, 100% { background: var(--ink); color: #fff; border-color: var(--ink); } }
+.ul-foot { margin-top: auto; display: flex; justify-content: flex-end; padding: .6em .9em .75em; }
+.ul-add { padding: .45em 1em; border-radius: .6em; background: var(--ink); color: #fff; font-size: .78em; animation: ulAdd var(--T) infinite; }
+@keyframes ulAdd { 0%, 66% { opacity: .35; transform: none; } 68%, 72% { opacity: 1; transform: none; } 74% { opacity: 1; transform: scale(.92); } 77%, 100% { opacity: 1; transform: none; } }
+
+/* Summarize what you pick */
+.sc-sum { background: linear-gradient(#e8b36a, #f5d9a8 60%, #fcf3e4); }
+.sm-note { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; background: #fff; border-radius: 1.1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(110, 66, 22, .45); padding: .8em .95em; }
+.sm-h { display: flex; align-items: center; gap: .5em; } .sm-h b { font-size: .92em; font-weight: 600; }
+.sm-btn { margin-left: auto; display: inline-flex; align-items: center; gap: .35em; padding: .3em .7em; border-radius: 1em; border: 1px solid var(--line); font-size: .72em; color: var(--ink-2); animation: smBtn var(--T) infinite; } .sm-btn .i { width: .95em; height: .95em; }
+@keyframes smBtn { 0%, 14% { background: #fff; transform: none; } 16% { background: #f1f4f7; transform: scale(.92); } 18%, 100% { background: #fff; transform: none; } }
+.sm-body { display: flex; flex-direction: column; gap: .55em; margin-top: 1em; }
+.sm-body i { display: block; height: .5em; width: var(--w); border-radius: .3em; background: #eceef2; }
+.sm-card { position: absolute; left: 9%; right: 9%; bottom: 10%; background: #fff; border: 1px solid var(--line); border-radius: .9em; box-shadow: 0 1em 2.2em -1em rgba(110, 66, 22, .5); padding: .7em .85em .75em; animation: smCard var(--T) var(--ease) infinite; }
+@keyframes smCard { 0%, 18% { opacity: 0; transform: translateY(1.2em); } 24%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+.sm-who { display: flex; align-items: center; gap: .35em; font-size: .62em; font-weight: 600; color: #2f7a4f; } .sm-who .i { width: .95em; height: .95em; }
+.sm-gist { margin: .35em 0 .3em; font-size: .8em; line-height: 1.35; font-weight: 500; animation: smG var(--T) infinite; }
+@keyframes smG { 0%, 26% { opacity: 0; } 30%, 100% { opacity: 1; } }
+.sm-pts { margin: 0; padding-left: 1.1em; font-size: .72em; line-height: 1.45; color: var(--ink-2); }
+.sm-pts .p1 { animation: smP1 var(--T) infinite; } .sm-pts .p2 { animation: smP2 var(--T) infinite; } .sm-pts .p3 { animation: smP3 var(--T) infinite; }
+@keyframes smP1 { 0%, 33% { opacity: 0; } 36%, 100% { opacity: 1; } }
+@keyframes smP2 { 0%, 38% { opacity: 0; } 41%, 100% { opacity: 1; } }
+@keyframes smP3 { 0%, 43% { opacity: 0; } 46%, 100% { opacity: 1; } }
+
+/* Help that shows you */
+.sc-help { background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); }
+.hp-app { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; background: #fff; border-radius: 1.1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(22, 90, 60, .45); padding: .75em .9em; display: flex; flex-direction: column; gap: .6em; }
+.hp-top { display: flex; align-items: center; gap: .7em; } .hp-top b { font-size: .92em; font-weight: 600; }
+.hp-tabs { display: flex; gap: .2em; font-size: .7em; color: var(--muted); } .hp-tabs span { padding: .25em .6em; border-radius: .45em; }
+.hp-wk { animation: hpWk var(--T) infinite; }
+@keyframes hpWk { 0%, 40% { background: transparent; color: var(--muted); } 42%, 100% { background: var(--ink); color: #fff; } }
+.hp-row { display: flex; gap: .4em; font-size: .7em; }
+.hp-add, .hp-chip { display: inline-flex; align-items: center; gap: .3em; padding: .35em .7em; border-radius: .5em; border: 1px solid var(--line); } .hp-add { background: var(--ink); color: #fff; border-color: var(--ink); }
+.hp-add .i, .hp-chip .i { width: .95em; height: .95em; }
+.hp-chip { animation: hpChip var(--T) infinite; }
+@keyframes hpChip { 0%, 72% { opacity: 0; } 75%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+.hp-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .3em; } .hp-grid i { border-radius: .35em; background: #f3f5f7; }
+.hp-ask { position: absolute; right: 8%; top: 32%; max-width: 52%; padding: .5em .75em; border-radius: 1em 1em .3em 1em; background: var(--ink); color: #fff; font-size: .74em; box-shadow: 0 .8em 1.6em -.8em rgba(0, 0, 0, .5); animation: hpAsk var(--T) var(--ease) infinite; }
+@keyframes hpAsk { 0%, 3% { opacity: 0; transform: translateY(.6em); } 7%, 22% { opacity: 1; transform: none; } 26%, 100% { opacity: 0; transform: none; } }
+.hp-ring { position: absolute; z-index: 2; border: .18em solid #1f9d66; border-radius: .6em; box-shadow: 0 0 0 .35em rgba(31, 157, 102, .18); pointer-events: none; animation: hpRing var(--T) var(--ease) infinite; }
+@keyframes hpRing {
+  0%, 24% { opacity: 0; left: 22.3%; top: 7.2%; width: 10.7%; height: 7.2%; }
+  28%, 42% { opacity: 1; left: 22.3%; top: 7.2%; width: 10.7%; height: 7.2%; }
+  50%, 92% { opacity: 1; left: 6.1%; top: 13.6%; width: 11.1%; height: 8.5%; }
+  96%, 100% { opacity: 0; left: 6.1%; top: 13.6%; width: 11.1%; height: 8.5%; }
+}
+.hp-card { position: absolute; z-index: 3; left: 9%; right: 30%; bottom: 10%; background: #fffdf8; border: 1px solid var(--line); border-radius: .8em; box-shadow: 0 1em 2em -1em rgba(22, 90, 60, .5); padding: .55em .75em .6em; font-size: .74em; animation: hpCard var(--T) var(--ease) infinite; }
+@keyframes hpCard { 0%, 26% { opacity: 0; transform: translateY(.8em); } 30%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+.hp-ct { display: flex; align-items: center; gap: .5em; font-size: .85em; color: var(--muted); } .hp-ct small { display: none; } .hp-back { margin-left: auto; }
+.hp-card b { display: none; margin: .25em 0 .45em; font-weight: 600; }
+.hp-card .s1 { animation: hpS1 var(--T) infinite; } .hp-card .s2 { display: block; animation: hpS2 var(--T) infinite; }
+.hp-ct .s2 { display: inline; }
+@keyframes hpS1 { 0%, 45% { display: inline; } 46%, 100% { display: none; } }
+@keyframes hpS2 { 0%, 45% { display: none; } 46%, 100% { display: block; } }
+.hp-next { display: inline-block; padding: .25em .8em; border-radius: .5em; background: var(--ink); color: #fff; font-size: .9em; }
+
 /* Capture now, sort later */
 .sc-uni .ucol { --c: #6e7fc4; position: absolute; left: 4%; width: 44%; top: 6%; bottom: 6%; }
 .sc-uni .v1 { animation: vA var(--T) infinite; } .sc-uni .v2 { opacity: 0; animation: vB var(--T) infinite; }
@@ -907,18 +986,18 @@ footer .end { margin-left: auto; }
     <div class="wrap">
       <div class="head"><span class="label">What you can do</span><h2 id="feat-title">Small tools that do one thing well.</h2>
         <p class="lede">A closer look at the details that make Sedi feel calm to use every day.</p></div>
-      <div class="bento"><figure class="tile"><div class="stage" data-k="talk" role="img" aria-label="Asked “When is my dentist appointment?”, the assistant answers “Today at 11am, at Granville Dental,” citing the Timely event."><div class="fx sc-talk">
+      <div class="bento"><figure class="tile"><div class="stage" data-k="talk" role="img" aria-label="Asked “What did I want to change after Sunday’s reflection?”, the assistant answers “Fewer meetings before noon, and your phone off after 9pm,” citing the Brainly note “Sunday reflection.”"><div class="fx sc-talk">
   <div class="tray">
     <div class="trh"><span class="trs">On-device AI</span><span class="ears"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Private</span><span class="tmore"><b></b><b></b><b></b></span><i><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></i></div>
     <div class="tro">
-      <div class="me">When is my dentist appointment?</div>
+      <div class="me">What did I want to change after Sunday’s reflection?</div>
       <div class="think">Thinking…</div>
-      <div class="ans"><p><span class="w1">Today at 11am, at Granville Dental.</span> <span class="w2">Bring your insurance card and the referral letter.</span></p>
-        <div class="src"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><b>Dentist at Granville Dental</b><small>Timely</small></div><i class="eng">On-device model</i></div>
+      <div class="ans"><p><span class="w1">Fewer meetings before noon, and your phone off after 9pm.</span> <span class="w2">You also wanted to call your sister more often.</span></p>
+        <div class="src"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/></svg><b>Sunday reflection</b><small>Brainly</small></div><i class="eng">On-device model</i></div>
     </div>
-    <div class="trf"><span class="inp"><span class="typed">When is my dentist appointment?</span><span class="ph">Ask, or tell Sedi what to change</span></span><i class="mic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><i class="send"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg></i></div>
+    <div class="trf"><span class="inp"><span class="typed">What did I want to change after Sunday’s reflection?</span><span class="ph">Ask, or tell Sedi what to change</span></span><i class="mic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><i class="send"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg></i></div>
   </div>
-</div></div><figcaption><b>Talk to your notes.</b> Ask a real question, like when your dentist appointment is. Sedi reads your own cards and answers, with a link to where it found it.</figcaption></figure><figure class="tile"><div class="stage" data-k="uni" role="img" aria-label="A note typed into the Universal Board is dragged into Taskly’s To do column and becomes a task."><div class="fx sc-uni">
+</div></div><figcaption><b>Talk to your notes.</b> Ask a real question, like what you wrote in Sunday’s reflection. Sedi reads your own notes and answers, with a link to the note.</figcaption></figure><figure class="tile"><div class="stage" data-k="uni" role="img" aria-label="A note typed into the Universal Board is dragged into Taskly’s To do column and becomes a task."><div class="fx sc-uni">
   <div class="ucol"><div class="th" style="--c:#6e7fc4"><i class="tic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8.5 5"/><path d="M4 13.5l1.5 1.5 3-3"/><path d="M11.5 7h8.5M11.5 14h8.5M11.5 19.5h6"/></svg></i><b>To do</b><span class="n"><span class="k v1">2/9</span><span class="k v2">3/9</span></span></div>
     <div class="tb"><div class="add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add task</div><div class="tc"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Renew passport</b></span></div><div class="tc"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Draft the Q4 budget</b></span></div></div></div>
   <div class="upanel"><div class="uph"><b>Universal Board</b><small><span class="k u1">1/7</span><span class="k u2">2/7</span></small></div>
@@ -961,9 +1040,39 @@ footer .end { margin-left: auto; }
     <div class="pcol"><div class="pch"><b>Wrapping up</b><i class="cnt">1</i></div><div class="tb"><div class="add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add task</div><div class="tc"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17" r=".9" fill="currentColor"/></svg><span><b>Tax paperwork</b></span></div></div></div>
     <div class="tc pmove"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17" r=".9" fill="currentColor"/></svg><span><b>Sketch the first milestone</b></span><i class="cur"></i></div>
   </div>
-</div></div><figcaption><b>Plan projects step by step.</b> Break a project into stages and move each step along as the work happens.</figcaption></figure></div>
+</div></div><figcaption><b>Plan projects step by step.</b> Break a project into stages and move each step along as the work happens.</figcaption></figure><figure class="tile"><div class="stage" data-k="unload" role="img" aria-label="Unload: a spoken ramble, “Call the dentist, buy oat milk, and the pitch deck is due Friday,” becomes three cards, each ticked to keep, then added."><div class="fx sc-unload">
+  <div class="tray">
+    <div class="trh"><span class="seg3"><span>Ask</span><span class="on">Unload</span></span><span class="ears"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Private</span></div>
+    <div class="ul-said"><i class="ul-mic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><span class="ul-wave"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span><span class="ul-line">“Call the dentist, buy oat milk, and the pitch deck is due Friday.”</span></div>
+    <div class="ul-cards">
+      <div class="ul-card c1"><i class="ul-tick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Call the dentist</b><em>Task · Taskly</em></span></div>
+      <div class="ul-card c2"><i class="ul-tick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Buy oat milk</b><em>Task · Taskly</em></span></div>
+      <div class="ul-card c3"><i class="ul-tick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Pitch deck due</b><em>Friday · Timely</em></span></div>
+    </div>
+    <div class="ul-foot"><span class="ul-add">Add 3</span></div>
+  </div>
+</div></div><figcaption><b>Unload your head.</b> Say everything on your mind in one go. Sedi sorts it into tasks, notes and events, and you tick what to keep.</figcaption></figure><figure class="tile"><div class="stage" data-k="sum" role="img" aria-label="Summarize: a long note about a kitchen renovation is folded into a one-line gist and three key points, made on this device."><div class="fx sc-sum">
+  <div class="sm-note">
+    <div class="sm-h"><b>🔨 Kitchen reno</b><span class="sm-btn"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.7 5.1 5.3 1.7-5.3 1.7L12 17.1l-1.7-5.1L5 10.3l5.3-1.7Z"/></svg>Summarize</span></div>
+    <div class="sm-body"><i style="--w:96%"></i><i style="--w:88%"></i><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:94%"></i><i style="--w:84%"></i><i style="--w:60%"></i></div>
+  </div>
+  <div class="sm-card">
+    <div class="sm-who"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Summarized on this device</div>
+    <p class="sm-gist">Choosing between two contractors: cheaper and later, or pricier and sooner.</p>
+    <ul class="sm-pts"><li class="p1">Dave: $14,200, starts March</li><li class="p2">Bright Build: $16,800, starts in two weeks</li><li class="p3">Pick tiles first; finish before May</li></ul>
+  </div>
+</div></div><figcaption><b>Summarize what you pick.</b> Press Summarize on a note, or choose a few cards. Only those are read, on your own computer. Locked sections never are.</figcaption></figure><figure class="tile"><div class="stage" data-k="help" role="img" aria-label="Help that shows you: asked “How do I add a routine?”, Sedi highlights Weekly, then Add, with a step card that says Step 2 of 3."><div class="fx sc-help">
+  <div class="hp-app">
+    <div class="hp-top"><b>Timely</b><span class="hp-tabs"><span>Daily</span><span class="hp-wk">Weekly</span><span>Monthly</span></span></div>
+    <div class="hp-row"><span class="hp-add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</span><span class="hp-chip"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Event</span><span class="hp-chip"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.5" cy="7" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17" r="1"/></svg>Task</span></div>
+    <div class="hp-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="hp-ask"><span class="hp-q">How do I add a routine?</span></div>
+  <i class="hp-ring"></i>
+  <div class="hp-card"><div class="hp-ct"><small class="s1">Step 1 of 3</small><small class="s2">Step 2 of 3</small><span class="hp-back">‹ Back to Timely</span></div><b class="s1">Click Weekly</b><b class="s2">Click Add, then Routine</b><span class="hp-next">Next</span></div>
+</div></div><figcaption><b>Help that shows you.</b> Ask how to do something, or browse every question by tool. Sedi walks you through it, pointing at each button as you go.</figcaption></figure></div>
       <ul class="more" aria-label="More things Sedi does">
-        <li>Day, week and month views</li><li>Routines and repeating events</li><li>Trips and conferences across days</li><li>Send events to your calendar</li><li>Send tasks to Apple Reminders</li><li>SMART goal templates</li><li>Drag to delete, with Undo</li><li>Search across everything</li><li>Works offline</li><li>Download all your data</li>
+        <li>Day, week and month views</li><li>Routines and repeating events</li><li>Trips and conferences across days</li><li>Send events to your calendar</li><li>Send tasks to Apple Reminders</li><li>SMART goal templates</li><li>Drag to delete, with Undo</li><li>Search across everything</li><li>Works offline</li><li>Download all your data</li><li>Move any card to any tool</li><li>Turn a note into a task</li><li>Focus mode for busy days</li>
       </ul>
     </div>
   </section>
