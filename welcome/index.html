@@ -231,8 +231,6 @@ p { margin: 0; text-wrap: pretty; }
 .tile img { width: 100%; height: 320px; padding: 18px; object-fit: contain; background: linear-gradient(180deg, #eef6fc, #f7fafc); border-bottom: 1px solid var(--line); }
 .tile figcaption { flex: 1 0 auto; align-self: stretch; text-align: left; text-wrap: pretty; padding: 20px 22px 22px; font-size: 14.5px; line-height: 1.6; color: #5f6976; }
 .tile figcaption b { display: block; margin-bottom: 6px; font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
-.more { list-style: none; margin: 34px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.more li { padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
 @media (max-width: 980px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .bento { grid-template-columns: minmax(0, 1fr); } .tile.wide { grid-column: auto; } .tile img { height: 240px; } }
 
@@ -499,84 +497,134 @@ p { margin: 0; text-wrap: pretty; }
 .trf .i { width: .95em; height: .95em; }
 @keyframes sendP { 0%, 16%, 21%, 100% { transform: none; } 18% { transform: scale(.85); } }
 
-/* Unload your head */
-.sc-unload { background: linear-gradient(#9a8fd6, #cfc7f0 60%, #f1eefb); }
-.ul-said { display: flex; align-items: center; gap: .55em; margin: .3em .9em .7em; padding: .65em .8em; border-radius: .8em; background: #f5f3fc; font-size: .84em; min-height: 3.6em; }
-.ul-mic { flex: none; width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; animation: ulMic var(--T) infinite; } .ul-mic .i { width: 1em; height: 1em; }
-@keyframes ulMic { 0%, 30% { box-shadow: 0 0 0 0 rgba(120, 104, 214, .45); } 10%, 22% { box-shadow: 0 0 0 .45em rgba(120, 104, 214, .18); } 31%, 100% { box-shadow: none; } }
-.ul-wave { display: flex; align-items: center; gap: .14em; height: 1.4em; flex: none; animation: ulWave var(--T) infinite; } .ul-wave b { width: .18em; border-radius: .1em; background: #7868d6; height: 40%; animation: ulBar .9s ease-in-out infinite alternate; }
+/* Unload your head: a ramble, chunk by chunk. Newest on top, as in the app. Chunks with something to file
+   become cards (ticked, with a suggested home); small talk fades to one quiet line. Then "Add 4 ticked". */
+.sc-unload { --T: 12s; background: linear-gradient(#9a8fd6, #cfc7f0 60%, #f1eefb); }
+.u-live { display: flex; align-items: center; gap: .5em; margin: .2em .8em .3em; padding: .4em .6em; border-radius: .7em; background: #f5f3fc; font-size: .72em; color: var(--muted); }
+.u-live .ul-mic { width: 1.9em; height: 1.9em; animation: uMic var(--T) infinite; } .u-live .ul-mic .i { width: 1em; height: 1em; }
+.ul-mic { flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; }
+.ul-wave { display: flex; align-items: center; gap: .14em; height: 1.3em; width: 1.7em; flex: none; overflow: hidden; animation: uWave var(--T) infinite; } .ul-wave b { flex: none; width: .18em; border-radius: .1em; background: #7868d6; height: 40%; animation: ulBar .9s ease-in-out infinite alternate; }
 .ul-wave b:nth-child(2) { animation-delay: -.3s; } .ul-wave b:nth-child(3) { animation-delay: -.6s; } .ul-wave b:nth-child(4) { animation-delay: -.15s; } .ul-wave b:nth-child(5) { animation-delay: -.45s; } .ul-wave b:nth-child(6) { animation-delay: -.75s; } .ul-wave b:nth-child(7) { animation-delay: -.2s; }
 @keyframes ulBar { from { height: 25%; } to { height: 100%; } }
-@keyframes ulWave { 0%, 28% { opacity: 1; width: 1.7em; } 31%, 100% { opacity: 0; width: 0; } }
-.ul-line { color: var(--ink-2); line-height: 1.35; animation: ulLine var(--T) steps(40) infinite; overflow: hidden; }
-@keyframes ulLine { 0%, 3% { clip-path: inset(0 100% 0 0); } 28%, 96% { clip-path: inset(0 0 0 0); } 99%, 100% { clip-path: inset(0 100% 0 0); } }
-.ul-cards { display: flex; flex-direction: column; gap: .55em; padding: .2em .9em 0; }
-.ul-card { display: flex; align-items: center; gap: .7em; padding: .7em .8em; border: 1px solid var(--line); border-radius: .7em; background: #fff; font-size: .9em; box-shadow: 0 .25em .6em -.45em rgba(22, 66, 110, .35); }
-.ul-card span { display: grid; min-width: 0; } .ul-card b { font-weight: 500; } .ul-card em { font-style: normal; font-size: .82em; color: var(--muted); }
-.ul-card.c1 { animation: ulC1 var(--T) var(--ease) infinite; } .ul-card.c2 { animation: ulC2 var(--T) var(--ease) infinite; } .ul-card.c3 { animation: ulC3 var(--T) var(--ease) infinite; }
-@keyframes ulC1 { 0%, 31% { opacity: 0; transform: translateY(.6em); } 35%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
-@keyframes ulC2 { 0%, 35% { opacity: 0; transform: translateY(.6em); } 39%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
-@keyframes ulC3 { 0%, 39% { opacity: 0; transform: translateY(.6em); } 43%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
-.ul-tick { flex: none; width: 1.35em; height: 1.35em; border-radius: .35em; display: grid; place-items: center; background: var(--ink); color: #fff; border: 1.5px solid var(--ink); }
-.ul-tick .i { width: .85em; height: .85em; }
-.c1 .ul-tick { animation: ulT1 var(--T) infinite; } .c2 .ul-tick { animation: ulT2 var(--T) infinite; } .c3 .ul-tick { animation: ulT3 var(--T) infinite; }
-@keyframes ulT1 { 0%, 50% { background: #fff; color: transparent; border-color: #c9ced6; } 52%, 100% { background: var(--ink); color: #fff; border-color: var(--ink); } }
-@keyframes ulT2 { 0%, 57% { background: #fff; color: transparent; border-color: #c9ced6; } 59%, 100% { background: var(--ink); color: #fff; border-color: var(--ink); } }
-@keyframes ulT3 { 0%, 64% { background: #fff; color: transparent; border-color: #c9ced6; } 66%, 100% { background: var(--ink); color: #fff; border-color: var(--ink); } }
-.ul-foot { margin-top: auto; display: flex; justify-content: flex-end; padding: .6em .9em .75em; }
-.ul-add { padding: .45em 1em; border-radius: .6em; background: var(--ink); color: #fff; font-size: .78em; animation: ulAdd var(--T) infinite; }
-@keyframes ulAdd { 0%, 66% { opacity: .35; transform: none; } 68%, 72% { opacity: 1; transform: none; } 74% { opacity: 1; transform: scale(.92); } 77%, 100% { opacity: 1; transform: none; } }
+@keyframes uMic { 0%, 60% { box-shadow: 0 0 0 .4em rgba(120, 104, 214, .16); } 62%, 100% { box-shadow: none; } }
+@keyframes uWave { 0%, 60% { opacity: 1; width: 1.7em; } 62%, 100% { opacity: 0; width: 0; } }
+.u-st { display: grid; } .u-st span { grid-area: 1 / 1; } .u-st .b { opacity: 0; animation: uStB var(--T) infinite; } .u-st .a { animation: uStA var(--T) infinite; }
+@keyframes uStA { 0%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } } @keyframes uStB { 0%, 60% { opacity: 0; } 62%, 100% { opacity: 1; } }
+.u-feed { display: flex; flex-direction: column; padding: 0 .8em; font-size: .74em; overflow: hidden; }
+.u-feed > div { margin-top: .4em; overflow: hidden; }
+.u-c { border: 1px solid var(--line); border-radius: .75em; background: #fff; padding: .5em .65em .45em; display: grid; gap: .3em; }
+.u-m { display: flex; align-items: center; gap: .45em; min-width: 0; }
+.u-ok { flex: none; width: 1.25em; height: 1.25em; border-radius: .3em; background: var(--ink); color: #fff; display: grid; place-items: center; } .u-ok .i { width: .8em; height: .8em; }
+.u-ty { flex: none; font-size: .84em; padding: .15em .45em; border: 1px solid var(--line); border-radius: .45em; background: #f6f7f9; }
+.u-m b { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-wh { flex: none; font-size: .8em; color: var(--ink-2); background: #f1f2f5; border-radius: 1em; padding: .15em .6em; }
+.u-c p, .u-q p { margin: 0; font-size: .84em; line-height: 1.45; color: var(--muted); border-left: 2px solid var(--line); padding-left: .6em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-q p { border-left-style: dashed; opacity: .5; }
+.sc-unload .ul-foot { margin-top: auto; display: flex; justify-content: flex-end; padding: .5em .8em .7em; }
+.sc-unload .ul-add { padding: .45em 1em; border-radius: .6em; background: var(--ink); color: #fff; font-size: .72em; animation: uAdd var(--T) infinite; }
+@keyframes uAdd { 0%, 62% { opacity: .3; transform: none; } 65%, 72% { opacity: 1; transform: none; } 74% { opacity: 1; transform: scale(.92); } 77%, 100% { opacity: 1; transform: none; } }
+@keyframes uAdded { 0%, 75% { background: #fff; border-color: var(--line); } 78%, 100% { background: #eef7f1; border-color: #cfe6d8; } }
+.u-feed .r0 { animation: uIn0 var(--T) var(--ease) infinite; }
+@keyframes uIn0 { 0%, 6% { max-height: 0; margin-top: 0; opacity: 0; } 9%, 94% { max-height: 5em; margin-top: .4em; opacity: 1; } 98%, 100% { max-height: 5em; margin-top: .4em; opacity: 0; } }
+.u-feed .r0 p { animation: uQ0 var(--T) infinite; } @keyframes uQ0 { 0%, 9% { opacity: 1; color: var(--ink-2); } 12%, 100% { opacity: .5; color: var(--muted); } }
+.u-feed .r1 { animation: uIn1 var(--T) var(--ease) infinite; } .u-feed .r1 .u-c { animation: uAdded var(--T) infinite; }
+@keyframes uIn1 { 0%, 14% { max-height: 0; margin-top: 0; opacity: 0; } 17%, 94% { max-height: 5em; margin-top: .4em; opacity: 1; } 98%, 100% { max-height: 5em; margin-top: .4em; opacity: 0; } }
+.u-feed .r2 { animation: uIn2 var(--T) var(--ease) infinite; } .u-feed .r2 .u-c { animation: uAdded var(--T) infinite; }
+@keyframes uIn2 { 0%, 22% { max-height: 0; margin-top: 0; opacity: 0; } 25%, 94% { max-height: 5em; margin-top: .4em; opacity: 1; } 98%, 100% { max-height: 5em; margin-top: .4em; opacity: 0; } }
+.u-feed .r3 { animation: uIn3 var(--T) var(--ease) infinite; } .u-feed .r3 .u-c { animation: uAdded var(--T) infinite; }
+@keyframes uIn3 { 0%, 30% { max-height: 0; margin-top: 0; opacity: 0; } 33%, 94% { max-height: 5em; margin-top: .4em; opacity: 1; } 98%, 100% { max-height: 5em; margin-top: .4em; opacity: 0; } }
+.u-feed .r4 { animation: uIn4 var(--T) var(--ease) infinite; }
+@keyframes uIn4 { 0%, 38% { max-height: 0; margin-top: 0; opacity: 0; } 41%, 94% { max-height: 5em; margin-top: .4em; opacity: 1; } 98%, 100% { max-height: 5em; margin-top: .4em; opacity: 0; } }
+.u-feed .r4 p { animation: uQ4 var(--T) infinite; } @keyframes uQ4 { 0%, 41% { opacity: 1; color: var(--ink-2); } 44%, 100% { opacity: .5; color: var(--muted); } }
+.u-feed .r5 { animation: uIn5 var(--T) var(--ease) infinite; } .u-feed .r5 .u-c { animation: uAdded var(--T) infinite; }
+@keyframes uIn5 { 0%, 46% { max-height: 0; margin-top: 0; opacity: 0; } 49%, 94% { max-height: 5em; margin-top: .4em; opacity: 1; } 98%, 100% { max-height: 5em; margin-top: .4em; opacity: 0; } }
+.u-feed .r6 { animation: uIn6 var(--T) var(--ease) infinite; }
+@keyframes uIn6 { 0%, 54% { max-height: 0; margin-top: 0; opacity: 0; } 57%, 94% { max-height: 5em; margin-top: .4em; opacity: 1; } 98%, 100% { max-height: 5em; margin-top: .4em; opacity: 0; } }
+.u-feed .r6 p { animation: uQ6 var(--T) infinite; } @keyframes uQ6 { 0%, 57% { opacity: 1; color: var(--ink-2); } 60%, 100% { opacity: .5; color: var(--muted); } }
 
-/* Summarize what you pick */
-.sc-sum { background: linear-gradient(#e8b36a, #f5d9a8 60%, #fcf3e4); }
-.sm-note { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; background: #fff; border-radius: 1.1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(110, 66, 22, .45); padding: .8em .95em; }
+/* Summarize what you pick: a real note, a click on Summarize, the note is read on this device, the summary appears. */
+.sc-sum { --T: 12s; background: linear-gradient(#e8b36a, #f5d9a8 60%, #fcf3e4); }
+.sm-note { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; background: #fff; border-radius: 1.1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(110, 66, 22, .45); padding: .85em 1em; }
 .sm-h { display: flex; align-items: center; gap: .5em; } .sm-h b { font-size: .92em; font-weight: 600; }
-.sm-btn { margin-left: auto; display: inline-flex; align-items: center; gap: .35em; padding: .3em .7em; border-radius: 1em; border: 1px solid var(--line); font-size: .72em; color: var(--ink-2); animation: smBtn var(--T) infinite; } .sm-btn .i { width: .95em; height: .95em; }
-@keyframes smBtn { 0%, 14% { background: #fff; transform: none; } 16% { background: #f1f4f7; transform: scale(.92); } 18%, 100% { background: #fff; transform: none; } }
-.sm-body { display: flex; flex-direction: column; gap: .55em; margin-top: 1em; }
-.sm-body i { display: block; height: .5em; width: var(--w); border-radius: .3em; background: #eceef2; }
-.sm-card { position: absolute; left: 9%; right: 9%; bottom: 10%; background: #fff; border: 1px solid var(--line); border-radius: .9em; box-shadow: 0 1em 2.2em -1em rgba(110, 66, 22, .5); padding: .7em .85em .75em; animation: smCard var(--T) var(--ease) infinite; }
-@keyframes smCard { 0%, 18% { opacity: 0; transform: translateY(1.2em); } 24%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
-.sm-who { display: flex; align-items: center; gap: .35em; font-size: .62em; font-weight: 600; color: #2f7a4f; } .sm-who .i { width: .95em; height: .95em; }
-.sm-gist { margin: .35em 0 .3em; font-size: .8em; line-height: 1.35; font-weight: 500; animation: smG var(--T) infinite; }
-@keyframes smG { 0%, 26% { opacity: 0; } 30%, 100% { opacity: 1; } }
-.sm-pts { margin: 0; padding-left: 1.1em; font-size: .72em; line-height: 1.45; color: var(--ink-2); }
+.sm-btn { margin-left: auto; display: inline-flex; align-items: center; gap: .35em; padding: .3em .7em; border-radius: 1em; border: 1px solid var(--line); font-size: .72em; color: var(--ink-2); background: #fff; animation: smBtn var(--T) infinite; } .sm-btn .i { width: .95em; height: .95em; }
+@keyframes smBtn { 0%, 13% { background: #fff; transform: none; } 15% { background: #f1f4f7; transform: scale(.92); } 17%, 100% { background: #fff; transform: none; } }
+.sm-text { margin: .7em 0 0; font-size: .8em; line-height: 1.55; color: var(--ink-2); background: linear-gradient(90deg, transparent, rgba(232, 179, 106, .28), transparent) -100% 0 / 50% 100% no-repeat; animation: smRead var(--T) infinite; }
+@keyframes smRead { 0%, 16% { background-position: -100% 0; } 26% { background-position: 200% 0; } 27%, 100% { background-position: 300% 0; } }
+.sm-cur { position: absolute; z-index: 3; width: 1.4em; height: 1.4em; filter: drop-shadow(0 .15em .3em rgba(0, 0, 0, .3)); animation: smCur var(--T) var(--ease) infinite; } .sm-cur svg { width: 100%; height: 100%; }
+@keyframes smCur { 0%, 4% { opacity: 0; left: 62%; top: 62%; transform: none; } 7% { opacity: 1; left: 62%; top: 62%; } 13% { opacity: 1; left: 86.5%; top: 10.5%; transform: none; } 15% { transform: scale(.85); } 17% { opacity: 1; transform: none; left: 86.5%; top: 10.5%; } 21%, 100% { opacity: 0; left: 86.5%; top: 10.5%; } }
+.sm-card { position: absolute; left: 8%; right: 8%; bottom: 9%; background: #fff; border: 1px solid var(--line); border-radius: .9em; box-shadow: 0 1em 2.2em -1em rgba(110, 66, 22, .5); padding: .7em .9em .75em; animation: smCard var(--T) var(--ease) infinite; }
+@keyframes smCard { 0%, 16% { opacity: 0; transform: translateY(1.2em); } 20%, 93% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
+.sm-who { display: grid; font-size: .6em; font-weight: 600; color: #2f7a4f; } .sm-who > span { grid-area: 1 / 1; display: flex; align-items: center; gap: .35em; } .sm-who .i { width: 1em; height: 1em; flex: none; }
+.sm-who .w1 { animation: smW1 var(--T) infinite; } .sm-who .w2 { opacity: 0; animation: smW2 var(--T) infinite; }
+@keyframes smW1 { 0%, 27% { opacity: 1; } 28%, 100% { opacity: 0; } } @keyframes smW2 { 0%, 27% { opacity: 0; } 28%, 100% { opacity: 1; } }
+.sm-prog { height: .25em; margin-top: .45em; border-radius: 1em; background: #f1ede5; overflow: hidden; animation: smProg var(--T) infinite; } .sm-prog i { display: block; height: 100%; width: 100%; background: #e2a957; transform-origin: left; animation: smBar var(--T) linear infinite; }
+@keyframes smProg { 0%, 27% { opacity: 1; height: .25em; margin-top: .45em; } 28%, 100% { opacity: 0; height: 0; margin-top: 0; } }
+@keyframes smBar { 0%, 18% { transform: scaleX(0); } 27%, 100% { transform: scaleX(1); } }
+.sm-gist { margin: .4em 0 .3em; font-size: .8em; line-height: 1.35; font-weight: 500; animation: smG var(--T) infinite; }
+@keyframes smG { 0%, 28% { opacity: 0; } 31%, 100% { opacity: 1; } }
+.sm-pts { margin: 0; padding-left: 1.1em; font-size: .7em; line-height: 1.5; color: var(--ink-2); }
 .sm-pts .p1 { animation: smP1 var(--T) infinite; } .sm-pts .p2 { animation: smP2 var(--T) infinite; } .sm-pts .p3 { animation: smP3 var(--T) infinite; }
-@keyframes smP1 { 0%, 33% { opacity: 0; } 36%, 100% { opacity: 1; } }
-@keyframes smP2 { 0%, 38% { opacity: 0; } 41%, 100% { opacity: 1; } }
-@keyframes smP3 { 0%, 43% { opacity: 0; } 46%, 100% { opacity: 1; } }
+@keyframes smP1 { 0%, 33% { opacity: 0; } 36%, 100% { opacity: 1; } } @keyframes smP2 { 0%, 37% { opacity: 0; } 40%, 100% { opacity: 1; } } @keyframes smP3 { 0%, 41% { opacity: 0; } 44%, 100% { opacity: 1; } }
 
-/* Help that shows you */
-.sc-help { background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); }
-.hp-app { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; background: #fff; border-radius: 1.1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(22, 90, 60, .45); padding: .75em .9em; display: flex; flex-direction: column; gap: .6em; }
-.hp-top { display: flex; align-items: center; gap: .7em; } .hp-top b { font-size: .92em; font-weight: 600; }
-.hp-tabs { display: flex; gap: .2em; font-size: .7em; color: var(--muted); } .hp-tabs span { padding: .25em .6em; border-radius: .45em; }
-.hp-wk { animation: hpWk var(--T) infinite; }
-@keyframes hpWk { 0%, 40% { background: transparent; color: var(--muted); } 42%, 100% { background: var(--ink); color: #fff; } }
-.hp-row { display: flex; gap: .4em; font-size: .7em; }
-.hp-add, .hp-chip { display: inline-flex; align-items: center; gap: .3em; padding: .35em .7em; border-radius: .5em; border: 1px solid var(--line); } .hp-add { background: var(--ink); color: #fff; border-color: var(--ink); }
-.hp-add .i, .hp-chip .i { width: .95em; height: .95em; }
-.hp-chip { animation: hpChip var(--T) infinite; }
-@keyframes hpChip { 0%, 72% { opacity: 0; } 75%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
-.hp-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .3em; } .hp-grid i { border-radius: .35em; background: #f3f5f7; }
-.hp-ask { position: absolute; right: 8%; top: 32%; max-width: 52%; padding: .5em .75em; border-radius: 1em 1em .3em 1em; background: var(--ink); color: #fff; font-size: .74em; box-shadow: 0 .8em 1.6em -.8em rgba(0, 0, 0, .5); animation: hpAsk var(--T) var(--ease) infinite; }
-@keyframes hpAsk { 0%, 3% { opacity: 0; transform: translateY(.6em); } 7%, 22% { opacity: 1; transform: none; } 26%, 100% { opacity: 0; transform: none; } }
-.hp-ring { position: absolute; z-index: 2; border: .18em solid #1f9d66; border-radius: .6em; box-shadow: 0 0 0 .35em rgba(31, 157, 102, .18); pointer-events: none; animation: hpRing var(--T) var(--ease) infinite; }
-@keyframes hpRing {
-  0%, 24% { opacity: 0; left: 22.3%; top: 7.2%; width: 10.7%; height: 7.2%; }
-  28%, 42% { opacity: 1; left: 22.3%; top: 7.2%; width: 10.7%; height: 7.2%; }
-  50%, 92% { opacity: 1; left: 6.1%; top: 13.6%; width: 11.1%; height: 8.5%; }
-  96%, 100% { opacity: 0; left: 6.1%; top: 13.6%; width: 11.1%; height: 8.5%; }
-}
-.hp-card { position: absolute; z-index: 3; left: 9%; right: 30%; bottom: 10%; background: #fffdf8; border: 1px solid var(--line); border-radius: .8em; box-shadow: 0 1em 2em -1em rgba(22, 90, 60, .5); padding: .55em .75em .6em; font-size: .74em; animation: hpCard var(--T) var(--ease) infinite; }
-@keyframes hpCard { 0%, 26% { opacity: 0; transform: translateY(.8em); } 30%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
-.hp-ct { display: flex; align-items: center; gap: .5em; font-size: .85em; color: var(--muted); } .hp-ct small { display: none; } .hp-back { margin-left: auto; }
-.hp-card b { display: none; margin: .25em 0 .45em; font-weight: 600; }
-.hp-card .s1 { animation: hpS1 var(--T) infinite; } .hp-card .s2 { display: block; animation: hpS2 var(--T) infinite; }
-.hp-ct .s2 { display: inline; }
-@keyframes hpS1 { 0%, 45% { display: inline; } 46%, 100% { display: none; } }
-@keyframes hpS2 { 0%, 45% { display: none; } 46%, 100% { display: block; } }
-.hp-next { display: inline-block; padding: .25em .8em; border-radius: .5em; background: var(--ink); color: #fff; font-size: .9em; }
+/* Help that shows you: Navoro, drawn with its own styles. Ask a question; it rings the button to press and explains it.
+   Here: "How do I hide what can wait?" → Choose Timely → Click Focus, and the day thins out to what matters. */
+.sc-help { --T: 14s; background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); --np: #FAF8F3; --nl: #E3E2DB; --nl2: #C7C8C1; --nk: #111210; --nk2: #2b2c28; --ns: #6F716A; }
+.hx-app { position: absolute; left: 1.4em; top: 1.3em; width: 36.4em; height: 26.8em; background: #fff; border-radius: 1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(22, 90, 60, .45); overflow: hidden; }
+.hx-app > * { position: absolute; }
+.hx-t { left: 1.2em; top: .95em; display: flex; align-items: center; gap: .4em; font-weight: 600; } .hx-t i { width: .4em; height: .4em; border-radius: 50%; background: #c29a5b; }
+.hx-seg { left: 6.2em; top: .95em; display: flex; padding: .15em; border-radius: .55em; background: #f1f2f4; } .hx-seg span { font-size: .52em; padding: .35em .85em; border-radius: .5em; color: var(--muted); } .hx-seg span:first-child { background: var(--ink); color: #fff; }
+.hx-tabs { left: 1.2em; top: 3.3em; display: flex; gap: 1.4em; } .hx-tabs span { font-size: .58em; color: var(--muted); padding-bottom: .4em; } .hx-tabs span:first-child { color: var(--ink); font-weight: 600; box-shadow: inset 0 -.18em 0 var(--ink); }
+.hx-focus { left: 22.2em; top: 2.7em; width: 10.4em; height: 2.4em; display: flex; align-items: center; gap: .55em; padding: 0 .6em; border-radius: .55em; }
+.hx-sw { flex: none; position: relative; width: 1.7em; height: 1em; border-radius: 1em; background: #d9dadf; animation: hxSw var(--T) infinite; } .hx-sw::after { content: ""; position: absolute; left: .12em; top: .12em; width: .76em; height: .76em; border-radius: 50%; background: #fff; box-shadow: 0 .05em .15em rgba(0,0,0,.25); animation: hxKnob var(--T) var(--ease) infinite; }
+@keyframes hxSw { 0%, 59% { background: #d9dadf; } 60%, 95% { background: var(--ink); } 97%, 100% { background: #d9dadf; } }
+@keyframes hxKnob { 0%, 59% { transform: none; } 61%, 95% { transform: translateX(.7em); } 97%, 100% { transform: none; } }
+.hx-fl { display: grid; line-height: 1.25; } .hx-fl b { font-size: .6em; font-weight: 600; } .hx-fl small { grid-area: 2 / 1; font-size: .46em; color: var(--muted); white-space: nowrap; }
+.hx-fl .a { animation: hxA var(--T) infinite; } .hx-fl .b { opacity: 0; animation: hxB var(--T) infinite; }
+@keyframes hxA { 0%, 60% { opacity: 1; } 61%, 95% { opacity: 0; } 97%, 100% { opacity: 1; } } @keyframes hxB { 0%, 60% { opacity: 0; } 61%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.hx-rail { left: 33.7em; top: 6.2em; display: grid; gap: .45em; } .hx-rail i { width: 2.2em; height: 2.2em; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-2); background: #fff; } .hx-rail i .i { width: .95em; height: .95em; } .hx-rail .on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.hx-day { left: 1.2em; top: 5.9em; width: 31.4em; display: flex; flex-direction: column; }
+.hx-r { display: flex; align-items: center; gap: .5em; height: 2.35em; margin-bottom: .4em; overflow: hidden; } .hx-r > span { flex: none; width: 5.6em; font-size: .52em; color: var(--muted); text-align: right; }
+.hx-b { flex: 1; align-self: stretch; display: flex; align-items: center; gap: .6em; padding: 0 .75em; border-radius: .5em; background: var(--bg); border-left: .22em solid var(--bd); } .hx-b b { font-size: .62em; font-weight: 500; } .hx-b small { margin-left: auto; font-size: .5em; color: var(--muted); }
+.hx-r.h { animation: hxHide var(--T) var(--ease) infinite; }
+@keyframes hxHide { 0%, 61% { height: 2.35em; margin-bottom: .4em; opacity: 1; } 66%, 95% { height: 0; margin-bottom: 0; opacity: 0; } 99%, 100% { height: 2.35em; margin-bottom: .4em; opacity: 1; } }
+.hx-nv { position: absolute; z-index: 4; left: 16.6em; top: 1.9em; width: 20.6em; height: 25.6em; display: flex; flex-direction: column; background: var(--np); border: 1px solid var(--nl); border-radius: .8em; box-shadow: 0 .05em .1em rgba(17,18,16,.08), 0 .8em 2em rgba(17,18,16,.18); overflow: hidden; color: var(--nk); animation: hxNv var(--T) var(--ease) infinite; }
+@keyframes hxNv { 0% { opacity: 0; transform: translateY(.5em); } 3%, 21% { opacity: 1; transform: none; } 24%, 100% { opacity: 0; transform: translateY(.3em); } }
+.nv-h { display: flex; align-items: center; gap: .55em; padding: .6em .75em; border-bottom: 1px solid var(--nl); }
+.nv-logo { flex: none; position: relative; width: 1.65em; height: 1.65em; border-radius: .35em; background: var(--nk); color: #fff; display: grid; place-items: center; font-weight: 800; } .nv-logo::after, .nv-av::after { content: ""; position: absolute; top: .22em; right: .26em; width: .3em; height: .3em; border-radius: 50%; background: #D2F53C; }
+.nv-n { display: grid; line-height: 1.3; } .nv-n b { font-size: .64em; font-weight: 600; } .nv-n small { font-size: .52em; color: var(--ns); }
+.nv-x { margin-left: auto; font-size: .8em; color: var(--ns); }
+.nv-b { flex: 1; padding: .75em; display: flex; flex-direction: column; gap: .55em; }
+.nv-b p { margin: 0; font-size: .62em; line-height: 1.45; color: var(--nk2); }
+.nv-chips { display: flex; flex-direction: column; align-items: flex-start; gap: .3em; } .nv-chips span { font-size: .54em; padding: .35em .75em; border-radius: 1em; border: 1px solid var(--nl2); background: #fff; }
+.nv-lbl { border-top: 1px solid var(--nl); padding-top: .55em; font-size: .52em; font-weight: 600; color: var(--ns); }
+.nv-g { display: grid; grid-template-columns: 1fr 1fr; gap: .3em; } .nv-g span { display: flex; align-items: center; font-size: .54em; padding: .5em .65em; border-radius: .55em; border: 1px solid var(--nl); background: #fff; } .nv-g i { margin-left: auto; font-style: normal; font-size: .85em; color: var(--ns); background: var(--np); border-radius: 1em; padding: 0 .45em; }
+.nv-f { display: flex; gap: .4em; padding: .5em; border-top: 1px solid var(--nl); background: #fff; }
+.nv-in { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; height: 2.3em; padding: 0 .75em; border: 1.5px solid var(--nk); border-radius: .6em; font-size: .58em; white-space: nowrap; overflow: hidden; }
+.nv-in .ph { position: absolute; left: .75em; color: var(--ns); animation: nvPh var(--T) infinite; } .nv-in .ty { display: inline-block; overflow: hidden; vertical-align: bottom; animation: nvTy var(--T) steps(28) infinite; }
+@keyframes nvPh { 0%, 5% { opacity: 1; } 6%, 100% { opacity: 0; } } @keyframes nvTy { 0%, 6% { max-width: 0; } 17%, 100% { max-width: 16em; } }
+.nv-ask { flex: none; display: grid; place-items: center; padding: 0 1em; border-radius: .6em; background: var(--nk); color: #fff; font-size: .58em; font-weight: 600; animation: nvAsk var(--T) infinite; }
+@keyframes nvAsk { 0%, 18%, 21%, 100% { transform: none; } 19.5% { transform: scale(.88); } }
+.hx-ring { position: absolute; z-index: 5; border-radius: 1.3em; box-shadow: 0 0 0 .1em #fff, 0 0 0 .3em var(--nk), 0 0 0 60em rgba(22, 27, 54, .16); animation: hxRing var(--T) cubic-bezier(.3, 1.2, .5, 1) infinite; }
+@keyframes hxRing {
+  0%, 24% { opacity: 0; left: 35em; top: 15.35em; width: 2.4em; height: 2.4em; border-radius: 1.2em; }
+  27%, 44% { opacity: 1; left: 35em; top: 15.35em; width: 2.4em; height: 2.4em; border-radius: 1.2em; }
+  48%, 93% { opacity: 1; left: 23.55em; top: 3.95em; width: 10.5em; height: 2.5em; border-radius: .6em; }
+  97%, 100% { opacity: 0; left: 23.55em; top: 3.95em; width: 10.5em; height: 2.5em; border-radius: .6em; } }
+.nv-av { position: absolute; right: -.75em; bottom: -.75em; width: 1.55em; height: 1.55em; border-radius: 50%; background: var(--nk); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .9em; box-shadow: 0 0 0 .12em #fff; animation: nvAv var(--T) infinite; }
+@keyframes nvAv { 0%, 59% { transform: none; } 60% { transform: scale(.85); } 62%, 100% { transform: none; } }
+.hx-card { position: absolute; z-index: 6; width: 15.6em; display: grid; padding: .6em .75em .65em; background: var(--np); border: 1px solid var(--nl); border-radius: .65em; box-shadow: 0 .05em .1em rgba(17,18,16,.08), 0 .8em 2em rgba(17,18,16,.2); color: var(--nk); animation: hxCard var(--T) cubic-bezier(.3, 1.2, .5, 1) infinite; }
+@keyframes hxCard {
+  0%, 25% { opacity: 0; left: 18.4em; top: 12.2em; transform: translateY(.4em); }
+  28%, 44% { opacity: 1; left: 18.4em; top: 12.2em; transform: none; }
+  48%, 93% { opacity: 1; left: 18.8em; top: 7.5em; transform: none; }
+  97%, 100% { opacity: 0; left: 18.8em; top: 7.5em; transform: none; } }
+.hx-card > div { grid-area: 1 / 1; display: grid; gap: .4em; } .hx-card .c1 { animation: hxC1 var(--T) infinite; } .hx-card .c2 { opacity: 0; animation: hxC2 var(--T) infinite; }
+@keyframes hxC1 { 0%, 45% { opacity: 1; } 46%, 100% { opacity: 0; } } @keyframes hxC2 { 0%, 45% { opacity: 0; } 46%, 100% { opacity: 1; } }
+.nc-top { display: flex; align-items: center; gap: .5em; font-size: .52em; } .nc-top b { font-weight: 600; color: #55574F; } .nc-top span { margin-left: auto; color: var(--nk2); } .nc-top em { font-style: normal; margin-left: .6em; }
+.nc-bar { height: .18em; border-radius: 1em; background: var(--nl); overflow: hidden; } .nc-bar i { display: block; height: 100%; background: #59b2ec; }
+.nc-t { font-size: .68em; font-weight: 600; } .hx-card p { margin: 0; font-size: .58em; line-height: 1.45; color: var(--nk2); }
+.nc-f { display: flex; align-items: center; justify-content: space-between; font-size: .56em; } .nc-f span { color: var(--ns); padding: .3em .2em; } .nc-f b { font-weight: 600; background: var(--nk); color: #fff; border-radius: .6em; padding: .4em 1em; }
+.hx-card .c1 .nc-f b { animation: ncNext var(--T) infinite; } @keyframes ncNext { 0%, 42%, 45%, 100% { transform: none; } 43.5% { transform: scale(.88); } }
 
 /* Capture now, sort later: the Universal Board, drawn with the app's own styles, feeding each tool in turn.
    One 16s loop, four 4s scenes. Each scene: lift a card, carry it over, drop it, and it becomes that tool's card. */
@@ -1091,40 +1139,50 @@ footer .end { margin-left: auto; }
     <div class="pcol"><div class="pch"><b>Wrapping up</b><i class="cnt">1</i></div><div class="tb"><div class="add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add task</div><div class="tc"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17" r=".9" fill="currentColor"/></svg><span><b>Tax paperwork</b></span></div></div></div>
     <div class="tc pmove"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17" r=".9" fill="currentColor"/></svg><span><b>Sketch the first milestone</b></span><i class="cur"></i></div>
   </div>
-</div></div><figcaption><b>Plan projects step by step.</b> Break a project into stages and move each step along as the work happens.</figcaption></figure><figure class="tile"><div class="stage" data-k="unload" role="img" aria-label="Unload: a spoken ramble, “Call the dentist, buy oat milk, and the pitch deck is due Friday,” becomes three cards, each ticked to keep, then added."><div class="fx sc-unload">
+</div></div><figcaption><b>Plan projects step by step.</b> Break a project into stages and move each step along as the work happens.</figcaption></figure><figure class="tile"><div class="stage" data-k="unload" role="img" aria-label="Unload: a rambling voice note becomes four ticked cards (call the dentist, buy oat milk, finish the pitch deck by Friday, send Maya the photos) while the small talk about the weather, a coffee place and a barking dog fades out."><div class="fx sc-unload">
   <div class="tray">
-    <div class="trh"><span class="seg3"><span>Ask</span><span class="on">Unload</span></span><span class="ears"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Private</span></div>
-    <div class="ul-said"><i class="ul-mic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><span class="ul-wave"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span><span class="ul-line">“Call the dentist, buy oat milk, and the pitch deck is due Friday.”</span></div>
-    <div class="ul-cards">
-      <div class="ul-card c1"><i class="ul-tick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Call the dentist</b><em>Task · Taskly</em></span></div>
-      <div class="ul-card c2"><i class="ul-tick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Buy oat milk</b><em>Task · Taskly</em></span></div>
-      <div class="ul-card c3"><i class="ul-tick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Pitch deck due</b><em>Friday · Timely</em></span></div>
-    </div>
-    <div class="ul-foot"><span class="ul-add">Add 3</span></div>
+    <div class="trh"><span class="seg3"><span>Ask</span><span class="on">Unload</span></span><span class="ears"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Private</span></div>
+    <div class="u-live"><i class="ul-mic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><span class="ul-wave"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span><span>Listening…</span></div>
+    <div class="u-feed"><div class="r6 u-q"><p>“Ugh, my neighbour’s dog was barking all night.”</p></div><div class="r5"><div class="u-c"><div class="u-m"><i class="u-ok"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="u-ty">Task</span><b>Send Maya the beach photos</b><span class="u-wh">→ Taskly</span></div><p>“Oh, and don’t forget to send Maya the beach photos.”</p></div></div><div class="r4 u-q"><p>“Anyway, the new coffee place downtown is kind of overrated.”</p></div><div class="r3"><div class="u-c"><div class="u-m"><i class="u-ok"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="u-ty">Reminder</span><b>Finish the pitch deck</b><span class="u-wh">→ Timely · Friday</span></div><p>“I have to finish the pitch deck by Friday.”</p></div></div><div class="r2"><div class="u-c"><div class="u-m"><i class="u-ok"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="u-ty">Task</span><b>Buy oat milk</b><span class="u-wh">→ Taskly</span></div><p>“We’re out of oat milk.”</p></div></div><div class="r1"><div class="u-c"><div class="u-m"><i class="u-ok"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="u-ty">Task</span><b>Call the dentist about my filling</b><span class="u-wh">→ Taskly</span></div><p>“I need to call the dentist about my filling.”</p></div></div><div class="r0 u-q"><p>“Okay so it’s freezing today, and honestly I barely slept.”</p></div></div>
+    <div class="ul-foot"><span class="ul-add">Add 4 ticked</span></div>
   </div>
-</div></div><figcaption><b>Unload your head.</b> Say everything on your mind at once. Sedi sorts it into tasks, notes and events.</figcaption></figure><figure class="tile"><div class="stage" data-k="sum" role="img" aria-label="Summarize: a long note about a kitchen renovation is folded into a one-line gist and three key points, made on this device."><div class="fx sc-sum">
+</div></div><figcaption><b>Unload your head.</b> Ramble about your day. Sedi pulls out the tasks and leaves out the small talk.</figcaption></figure><figure class="tile"><div class="stage" data-k="sum" role="img" aria-label="Summarize: a note comparing two kitchen contractors is read on this device and turned into one line and three key points."><div class="fx sc-sum">
   <div class="sm-note">
-    <div class="sm-h"><b>🔨 Kitchen reno</b><span class="sm-btn"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.7 5.1 5.3 1.7-5.3 1.7L12 17.1l-1.7-5.1L5 10.3l5.3-1.7Z"/></svg>Summarize</span></div>
-    <div class="sm-body"><i style="--w:96%"></i><i style="--w:88%"></i><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:94%"></i><i style="--w:84%"></i><i style="--w:60%"></i></div>
+    <div class="sm-h"><b>🔨 Kitchen reno</b><span class="sm-btn"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.7 5.1 5.3 1.7-5.3 1.7L12 17.1l-1.7-5.1L5 10.3l5.3-1.7Z"/></svg>Summarize</span></div>
+    <p class="sm-text">Got three quotes back. Dave’s is the cheapest at $14,200 but he can’t start until March. Bright Build is $16,800 and could start in two weeks, and they did my neighbour’s place which looked great. Still need to pick tiles before anyone starts. Sarah thinks we should wait for Dave to save money, I’m leaning towards Bright Build because I want it done before the baby comes in May.</p>
   </div>
+  <i class="sm-cur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5l13 7.2-5.6 1.4-2.6 5.4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></i>
   <div class="sm-card">
-    <div class="sm-who"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Summarized on this device</div>
-    <p class="sm-gist">Choosing between two contractors: cheaper and later, or pricier and sooner.</p>
-    <ul class="sm-pts"><li class="p1">Dave: $14,200, starts March</li><li class="p2">Bright Build: $16,800, starts in two weeks</li><li class="p3">Pick tiles first; finish before May</li></ul>
+    <div class="sm-who"><span class="w1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Summarizing on this device…</span><span class="w2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Summarized by Sedi’s on-device AI. Nothing left this device.</span></div>
+    <div class="sm-prog"><i></i></div>
+    <p class="sm-gist">Choosing between two kitchen contractors: cheaper and later, or pricier and sooner.</p>
+    <ul class="sm-pts"><li class="p1">Dave: $14,200, starts March</li><li class="p2">Bright Build: $16,800, starts in two weeks</li><li class="p3">Tiles must be picked first; aim to finish before May</li></ul>
   </div>
-</div></div><figcaption><b>Summarize what you pick.</b> Summarize a note or a few cards, privately, on your own computer.</figcaption></figure><figure class="tile"><div class="stage" data-k="help" role="img" aria-label="Help that shows you: asked “How do I add a routine?”, Sedi highlights Weekly, then Add, with a step card that says Step 2 of 3."><div class="fx sc-help">
-  <div class="hp-app">
-    <div class="hp-top"><b>Timely</b><span class="hp-tabs"><span>Daily</span><span class="hp-wk">Weekly</span><span>Monthly</span></span></div>
-    <div class="hp-row"><span class="hp-add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</span><span class="hp-chip"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Event</span><span class="hp-chip"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.5" cy="7" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17" r="1"/></svg>Task</span></div>
-    <div class="hp-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div><figcaption><b>Summarize what you pick.</b> Turn a long note into one line and its key points, privately, on your computer.</figcaption></figure><figure class="tile"><div class="stage" data-k="help" role="img" aria-label="Navoro, Sedi's built-in help: asked “How do I hide what can wait?”, it rings the Timely button, then the Focus switch, and explains each step. Focus turns on and three tasks that can wait are tucked away."><div class="fx sc-help">
+  <div class="hx-app">
+    <div class="hx-t"><i></i>Timely</div>
+    <div class="hx-seg"><span>Scheduling</span><span>Planning</span></div>
+    <div class="hx-tabs"><span>Daily</span><span>Weekly</span><span>Monthly</span><span>Reminders</span></div>
+    <div class="hx-focus"><i class="hx-sw"></i><span class="hx-fl"><b>Focus</b><small class="a">show only what matters</small><small class="b">on · 3 hidden</small></span></div>
+    <div class="hx-rail"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><path d="M3.5 7l1.2 1.2L6.5 6M3.5 12l1.2 1.2L6.5 11"/></svg></i><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M8 9h3v3H8zM13 9h3M13 12h3M8 15.5h8"/></svg></i><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11L12 4.5l7.5 6.5V19a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M10 20v-5h4v5"/></svg></i><i class="on"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></i><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M12 5.5a4 4 0 0 0-6.5 3 3.5 3.5 0 0 0 0 6.5 4 4 0 0 0 6.5 3M12 5.5a4 4 0 0 1 6.5 3 3.5 3.5 0 0 1 0 6.5 4 4 0 0 1-6.5 3"/></svg></i></div>
+    <div class="hx-day"><div class="hx-r"><span>9:00am</span><div class="hx-b" style="--bg:#eef1fb;--bd:#7d8fd6"><b>Team standup</b><small>Meeting</small></div></div><div class="hx-r"><span>10:00am</span><div class="hx-b" style="--bg:#f1ecfb;--bd:#9a7fd6"><b>Pitch deck</b><small>Deep work</small></div></div><div class="hx-r h"><span>11:30am</span><div class="hx-b" style="--bg:#f4f5f7;--bd:#c4c8cf"><b>Reply to newsletters</b><small>Task</small></div></div><div class="hx-r"><span>1:00pm</span><div class="hx-b" style="--bg:#eef1fb;--bd:#7d8fd6"><b>Sync with Sam</b><small>Meeting</small></div></div><div class="hx-r h"><span>2:30pm</span><div class="hx-b" style="--bg:#f4f5f7;--bd:#c4c8cf"><b>Browse sofa ideas</b><small>Task</small></div></div><div class="hx-r"><span>3:00pm</span><div class="hx-b" style="--bg:#f8f1e6;--bd:#c29a5b"><b>Dentist</b><small>Appointment</small></div></div><div class="hx-r h"><span>4:30pm</span><div class="hx-b" style="--bg:#f4f5f7;--bd:#c4c8cf"><b>Clean out downloads</b><small>Task</small></div></div></div>
   </div>
-  <div class="hp-ask"><span class="hp-q">How do I add a routine?</span></div>
-  <i class="hp-ring"></i>
-  <div class="hp-card"><div class="hp-ct"><small class="s1">Step 1 of 3</small><small class="s2">Step 2 of 3</small><span class="hp-back">‹ Back to Timely</span></div><b class="s1">Click Weekly</b><b class="s2">Click Add, then Routine</b><span class="hp-next">Next</span></div>
-</div></div><figcaption><b>Help that shows you.</b> Ask how to do something, and Sedi points to each button as you go.</figcaption></figure></div>
-      <ul class="more" aria-label="More things Sedi does">
-        <li>Day, week and month views</li><li>Routines and repeating events</li><li>Trips and conferences across days</li><li>Send events to your calendar</li><li>Send tasks to Apple Reminders</li><li>SMART goal templates</li><li>Drag to delete, with Undo</li><li>Search across everything</li><li>Works offline</li><li>Download all your data</li><li>Move any card to any tool</li><li>Turn a note into a task</li><li>Focus mode for busy days</li>
-      </ul>
+  <div class="hx-nv">
+    <div class="nv-h"><span class="nv-logo">N</span><span class="nv-n"><b>Sedi</b><small>Guided by Navoro</small></span><span class="nv-x">✕</span></div>
+    <div class="nv-b">
+      <p>Stuck on something in Sedi? Ask, and I’ll point to it.</p>
+      <div class="nv-chips"><span>How do I add a reminder?</span><span>How do I move a card to another tool?</span><span>How do I download my data?</span></div>
+      <div class="nv-lbl">Or browse by tool</div>
+      <div class="nv-g"><span>Taskly<i>5</i></span><span>Boardly<i>9</i></span><span>Timely<i>25</i></span><span>Brainly<i>10</i></span><span>Atom<i>15</i></span><span>Getting around<i>8</i></span></div>
+    </div>
+    <div class="nv-f"><span class="nv-in"><span class="ph">Ask how to do something…</span><span class="ty">How do I hide what can wait?</span></span><span class="nv-ask">Ask</span></div>
+  </div>
+  <i class="hx-ring"><span class="nv-av">N</span></i>
+  <div class="hx-card">
+    <div class="c1"><div class="nc-top"><b>Step 1 of 4</b><span>‹ All topics</span><em>✕</em></div><div class="nc-bar"><i style="width:25%"></i></div><div class="nc-t">Choose Timely</div><p>Choose Timely in the tool buttons (right edge, or the bottom bar on phones).</p><div class="nc-f"><span>Back</span><b>Next</b></div></div>
+    <div class="c2"><div class="nc-top"><b>Step 2 of 4</b><span>‹ All topics</span><em>✕</em></div><div class="nc-bar"><i style="width:50%"></i></div><div class="nc-t">Click Focus</div><p>Click Focus (or press F). It hides what can wait and keeps meetings, deep work, reminders and priorities.</p><div class="nc-f"><span>Back</span><b>Next</b></div></div>
+  </div>
+</div></div><figcaption><b>Help that shows you.</b> Ask Navoro how to do something, and it points to each button as you go.</figcaption></figure></div>
     </div>
   </section>
 
