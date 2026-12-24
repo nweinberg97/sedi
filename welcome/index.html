@@ -577,37 +577,17 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes hpS2 { 0%, 45% { display: none; } 46%, 100% { display: block; } }
 .hp-next { display: inline-block; padding: .25em .8em; border-radius: .5em; background: var(--ink); color: #fff; font-size: .9em; }
 
-/* Capture now, sort later */
-.sc-uni .ucol { --c: #6e7fc4; position: absolute; left: 4%; width: 44%; top: 6%; bottom: 6%; }
-.sc-uni .v1 { animation: vA var(--T) infinite; } .sc-uni .v2 { opacity: 0; animation: vB var(--T) infinite; }
-@keyframes vA { 0%, 59% { opacity: 1; } 60%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
-@keyframes vB { 0%, 59% { opacity: 0; } 60%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
-.upanel { position: absolute; right: 4%; width: 44%; top: 6%; bottom: 6%; background: #fff; border: 1px solid var(--line); border-radius: .9em; box-shadow: 0 1em 2em -1.2em rgba(22, 66, 110, .45); padding: .8em; display: flex; flex-direction: column; gap: .55em; }
-.uph { display: flex; align-items: center; height: 1.3em; } .uph b { font-size: .92em; font-weight: 600; } .uph small { margin-left: auto; display: inline-grid; font-size: .72em; }
-.uph .u1 { animation: uA var(--T) infinite; } .uph .u2 { opacity: 0; animation: uB var(--T) infinite; }
-@keyframes uA { 0%, 19% { opacity: 1; } 20%, 59% { opacity: 0; } 60%, 100% { opacity: 1; } }
-@keyframes uB { 0%, 19% { opacity: 0; } 20%, 59% { opacity: 1; } 60%, 100% { opacity: 0; } }
-.ucap { position: relative; border: 1px solid var(--line); border-radius: .5em; padding: .5em .6em; font-size: .78em; height: 2.15em; white-space: nowrap; overflow: hidden; }
-.ucap .ph { left: .6em; top: .5em; animation: phU var(--T) infinite; } .ucap .typed { animation: typeU var(--T) steps(30) infinite; }
-@keyframes typeU { 0%, 3% { max-width: 0; opacity: 1; } 17%, 19% { max-width: 22em; opacity: 1; } 20%, 100% { opacity: 0; } }
-@keyframes phU { 0%, 2% { opacity: 1; } 3%, 19% { opacity: 0; } 20%, 100% { opacity: 1; } }
-.uitem { display: flex; align-items: center; gap: .5em; height: 2.1em; padding: 0 .55em; border: 1px solid var(--line); border-radius: .55em; font-size: .78em; flex: none; }
-.uitem .i { color: var(--muted); width: .95em; height: .95em; } .uitem b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.uhint { margin-top: auto; font-size: .62em; }
-.umove { position: absolute; z-index: 3; left: calc(52% + .8em + 1px); top: calc(6% + 7.4em); width: calc(44% - 1.6em - 2px); height: 2.6em; animation: uMove var(--T) var(--ease) infinite; }
-.umove .uic { display: grid; flex: none; } .umove .uic.pen { color: var(--muted); animation: icP var(--T) infinite; } .umove .uic.box { width: 0; overflow: hidden; animation: icX var(--T) infinite; }
-.umove .uic .i { width: .95em; height: .95em; }
-.umove .cur { right: 20%; bottom: -.8em; animation: curU var(--T) infinite; }
-@keyframes uMove {
-  0%, 19% { left: calc(52% + .8em + 1px); top: calc(6% + 7.4em); width: calc(44% - 1.6em - 2px); opacity: 0; transform: none; }
-  22%, 30% { left: calc(52% + .8em + 1px); top: calc(6% + 7.4em); width: calc(44% - 1.6em - 2px); opacity: 1; transform: none; }
-  34% { transform: scale(1.05) rotate(-1.5deg); box-shadow: 0 1.2em 2em -1em rgba(22, 66, 110, .5); }
-  56% { left: calc(4% + .55em + 1px); top: calc(6% + 13.1em + 1px); width: calc(44% - 1.1em - 2px); transform: scale(1.05) rotate(-1.5deg); box-shadow: 0 1.2em 2em -1em rgba(22, 66, 110, .5); }
-  60%, 91% { left: calc(4% + .55em + 1px); top: calc(6% + 13.1em + 1px); width: calc(44% - 1.1em - 2px); opacity: 1; transform: none; box-shadow: 0 .25em .6em -.45em rgba(22, 66, 110, .35); }
-  95%, 100% { left: calc(4% + .55em + 1px); top: calc(6% + 13.1em + 1px); width: calc(44% - 1.1em - 2px); opacity: 0; } }
-@keyframes icP { 0%, 58% { width: .95em; opacity: 1; } 60%, 100% { width: 0; opacity: 0; } }
-@keyframes icX { 0%, 58% { width: 0; opacity: 0; } 60%, 100% { width: 1.2em; opacity: 1; } }
-@keyframes curU { 0%, 27% { opacity: 0; } 30%, 58% { opacity: 1; } 62%, 100% { opacity: 0; } }
+/* Capture now, sort later: real screenshots of the app, one tool after another (before, then after). */
+.sc-uni { --T: 16s; background: #fff; }
+.sc-uni .ub { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.sc-uni .ub0.a { opacity: 1; } /* with motion off, the Taskly result shows */
+.sc-uni .ub.b { animation: ubB var(--T) linear infinite; } .sc-uni .ub.a { animation: ubA var(--T) linear infinite; }
+.sc-uni .ub1 { animation-delay: -12s !important; } .sc-uni .ub2 { animation-delay: -8s !important; } .sc-uni .ub3 { animation-delay: -4s !important; }
+@keyframes ubB { 0% { opacity: 0; } 2.5%, 10% { opacity: 1; } 12.5%, 100% { opacity: 0; } }
+@keyframes ubA { 0%, 10% { opacity: 0; } 12.5%, 22.5% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.sc-uni .ubl { position: absolute; z-index: 2; left: 50%; bottom: 5%; translate: -50% 0; padding: .45em .9em; border-radius: 1em; background: var(--ink); color: #fff; font-size: .8em; white-space: nowrap; box-shadow: 0 .6em 1.4em -.6em rgba(0, 0, 0, .45); opacity: 0; animation: ubL var(--T) linear infinite; }
+.sc-uni .ubl.ub0 { opacity: 1; }
+@keyframes ubL { 0% { opacity: 0; } 2.5%, 22.5% { opacity: 1; } 25%, 100% { opacity: 0; } }
 
 /* Pin a reminder */
 .cork { position: absolute; inset: 4%; border-radius: .8em; border: .3em solid #111; box-shadow: inset 0 0 0 .22em #fff; background: radial-gradient(rgba(0, 0, 0, .08) 1px, transparent 1.5px) 0 0 / .55em .55em, radial-gradient(rgba(255, 255, 255, .13) 1px, transparent 1.5px) .27em .27em / .55em .55em, #c9a571; }
@@ -997,15 +977,7 @@ footer .end { margin-left: auto; }
     </div>
     <div class="trf"><span class="inp"><span class="typed">What did I want to change after Sunday’s reflection?</span><span class="ph">Ask, or tell Sedi what to change</span></span><i class="mic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><i class="send"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg></i></div>
   </div>
-</div></div><figcaption><b>Talk to your notes.</b> Ask a real question, like what you wrote in Sunday’s reflection. Sedi reads your own notes and answers, with a link to the note.</figcaption></figure><figure class="tile"><div class="stage" data-k="uni" role="img" aria-label="A note typed into the Universal Board is dragged into Taskly’s To do column and becomes a task."><div class="fx sc-uni">
-  <div class="ucol"><div class="th" style="--c:#6e7fc4"><i class="tic"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8.5 5"/><path d="M4 13.5l1.5 1.5 3-3"/><path d="M11.5 7h8.5M11.5 14h8.5M11.5 19.5h6"/></svg></i><b>To do</b><span class="n"><span class="k v1">2/9</span><span class="k v2">3/9</span></span></div>
-    <div class="tb"><div class="add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add task</div><div class="tc"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Renew passport</b></span></div><div class="tc"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><b>Draft the Q4 budget</b></span></div></div></div>
-  <div class="upanel"><div class="uph"><b>Universal Board</b><small><span class="k u1">1/7</span><span class="k u2">2/7</span></small></div>
-    <div class="ucap"><span class="typed">Call the landlord about the lease</span><span class="ph">Capture something…</span></div>
-    <div class="uitem"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><b>Gift idea for Alex: pottery class</b></div>
-    <small class="uhint">Drop cards here, switch tools, then drag them out.</small></div>
-  <div class="tc umove"><i class="uic pen"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg></i><i class="uic box"><i class="ck"><svg class="i ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></i><span><b>Call the landlord about the lease</b></span><i class="cur"></i></div>
-</div></div><figcaption><b>Capture now, sort later.</b> Jot anything on the Universal Board in the corner. When you drag it into a tool, it becomes that tool’s kind of card.</figcaption></figure><figure class="tile"><div class="stage" data-k="rem" role="img" aria-label="A reminder is written, set for tonight and pinned to the Today lane of the cork board."><div class="fx sc-rem"><div class="cork">
+</div></div><figcaption><b>Talk to your notes.</b> Ask a real question, like what you wrote in Sunday’s reflection. Sedi reads your own notes and answers, with a link to the note.</figcaption></figure><figure class="tile"><div class="stage" data-k="uni" role="img" aria-label="The Universal Board in the real app, feeding each tool: a note “Call the landlord” dragged from the Universal Board into To do becomes a task; “Gift: pottery class” dropped on the Relationships board becomes a note; “Dentist” dropped on 3pm in Timely becomes an event from 3pm to 4pm; “Podcast idea” dropped in Brainly becomes a note."><div class="fx sc-uni"><img class="ub ub0 b" src="img/uni/taskly-1.webp" alt="" loading="lazy" decoding="async"><img class="ub ub0 a" src="img/uni/taskly-2.webp" alt="" loading="lazy" decoding="async"><span class="ubl ub0">Into Taskly: a task</span><img class="ub ub1 b" src="img/uni/boardly-1.webp" alt="" loading="lazy" decoding="async"><img class="ub ub1 a" src="img/uni/boardly-2.webp" alt="" loading="lazy" decoding="async"><span class="ubl ub1">Into Boardly: a note on the board</span><img class="ub ub2 b" src="img/uni/timely-1.webp" alt="" loading="lazy" decoding="async"><img class="ub ub2 a" src="img/uni/timely-2.webp" alt="" loading="lazy" decoding="async"><span class="ubl ub2">Into Timely: an event at 3pm</span><img class="ub ub3 b" src="img/uni/brainly-1.webp" alt="" loading="lazy" decoding="async"><img class="ub ub3 a" src="img/uni/brainly-2.webp" alt="" loading="lazy" decoding="async"><span class="ubl ub3">Into Brainly: a note</span></div></div><figcaption><b>Capture now, sort later.</b> Jot anything on the Universal Board. Drag it into any tool and it becomes that tool’s kind of card: a task, a note on a board, an event at a time.</figcaption></figure><figure class="tile"><div class="stage" data-k="rem" role="img" aria-label="A reminder is written, set for tonight and pinned to the Today lane of the cork board."><div class="fx sc-rem"><div class="cork">
   <div class="comp"><i class="bpin"></i><small>NEW REMINDER</small><div class="rin"><span class="typed">Take out the recycling</span><span class="ph">Remind me to…</span></div>
     <small>WHEN?</small><div class="chips"><span>In 1 hour</span><span class="tn">Tonight</span><span>Tomorrow 9am</span><span>Saturday</span></div>
     <div class="cf"><span><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="t0">No time</span><span class="t1">Today · 8pm</span></span><i class="pinit"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5h6l-1 5 3 3H7l3-3z"/><path d="M12 12.5v7"/></svg>Pin it</i></div></div>
