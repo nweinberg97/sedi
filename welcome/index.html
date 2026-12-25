@@ -91,6 +91,19 @@ p { margin: 0; text-wrap: pretty; }
 .facts svg { width: 15px; height: 15px; color: #1f6fae; }
 .phone-note { display: none; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 14.5px; line-height: 1.45; color: var(--ink-2); gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
 @media (hover: none) and (max-width: 760px) { .phone-note { display: flex; } }
+/* Calm motion in the hero: the words settle in one after another, and soft light drifts across the sky */
+.hero-copy > * { animation: settle 1.3s var(--ease) both; }
+.hero-copy > :nth-child(1) { animation-delay: .1s; } .hero-copy > :nth-child(2) { animation-delay: .25s; animation-name: settleSoft; animation-duration: 1.6s; }
+.hero-copy > :nth-child(3) { animation-delay: .5s; } .hero-copy > :nth-child(4) { animation-delay: .7s; } .hero-copy > :nth-child(5) { animation-delay: .9s; } .hero-copy > :nth-child(6) { animation-delay: 1s; }
+@keyframes settle { from { opacity: 0; transform: translateY(14px); } }
+@keyframes settleSoft { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { filter: blur(0); } }
+.sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sky i { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); will-change: transform; }
+.sky i:nth-child(1) { width: 46vw; height: 18vw; left: -10vw; top: 14%; animation: drift 56s ease-in-out infinite alternate; }
+.sky i:nth-child(2) { width: 38vw; height: 14vw; right: -8vw; top: 34%; opacity: .8; animation: drift 70s ease-in-out -20s infinite alternate-reverse; }
+.sky i:nth-child(3) { width: 30vw; height: 12vw; left: 30%; top: 62%; opacity: .6; animation: drift 44s ease-in-out -9s infinite alternate; }
+@keyframes drift { from { transform: translateX(-6vw); } to { transform: translateX(10vw); } }
+@media (prefers-reduced-motion: reduce) { .hero-copy > *, .sky i { animation: none !important; } }
 /* Scroll cue: a small mouse with a dot rolling down, so people know there's more below */
 .scroll-cue { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; display: grid; justify-items: center; gap: 10px; color: #2b4a66; font-size: 13px; letter-spacing: .02em; text-decoration: none; opacity: 0; animation: cueIn .8s 1.2s var(--ease) forwards; }
 .scroll-cue i { position: relative; width: 22px; height: 34px; border: 1.5px solid currentColor; border-radius: 12px; opacity: .8; }
@@ -920,6 +933,7 @@ footer .end { margin-left: auto; }
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
+    <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap hero-copy">
       <span class="label" style="color:#1d5f93">Your personal operating system</span>
       <h1 id="hero-title" style="margin-top:22px">Everything in its place.</h1>
