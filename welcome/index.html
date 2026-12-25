@@ -108,14 +108,18 @@ p { margin: 0; text-wrap: pretty; }
 .sky i:nth-child(4) { top: 71%; width: 26vw; opacity: .4; animation-duration: 105s; animation-delay: -60s; }
 @keyframes breeze { 0% { transform: translate(-60vw, 0); } 50% { transform: translate(25vw, -6px); } 100% { transform: translate(110vw, 0); } }
 @media (prefers-reduced-motion: reduce) { .hero-copy > *, .sky::before, .sky i { animation: none !important; } }
-/* Scroll cue: a hairline with a soft glint that glides slowly down it */
-.scroll-cue { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; display: grid; justify-items: center; gap: 12px; color: #2f4f6c; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; opacity: 0; animation: cueIn 1.6s 1.6s ease forwards; }
-.scroll-cue i { position: relative; width: 1px; height: 48px; overflow: hidden; background: rgba(47, 79, 108, .18); }
-.scroll-cue b { position: absolute; left: 0; top: 0; width: 1px; height: 18px; background: linear-gradient(to bottom, rgba(47, 79, 108, 0), rgba(47, 79, 108, .85)); animation: glide 3.6s cubic-bezier(.45, 0, .25, 1) infinite; }
-.scroll-cue:hover { color: var(--ink); }
-@keyframes cueIn { to { opacity: .85; } }
-@keyframes glide { 0% { transform: translateY(-18px); opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(48px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .scroll-cue { opacity: .85; animation: none; } .scroll-cue b { animation: none; transform: translateY(15px); } }
+/* Scroll cue: a frosted bubble pops up, bobs, and two little arrows tumble down inside it */
+.scroll-cue { position: absolute; left: 50%; bottom: 30px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; color: #1f5f93;
+  background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .7) inset, 0 10px 24px -12px rgba(22, 82, 140, .45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transform: scale(0); animation: cuePop .9s 1.7s cubic-bezier(.34, 1.7, .5, 1) forwards, cueBob 3.2s 2.6s ease-in-out infinite; }
+.scroll-cue:hover { background: rgba(255, 255, 255, .8); }
+.scroll-cue i { position: relative; width: 16px; height: 22px; }
+.scroll-cue b { position: absolute; left: 1px; width: 14px; height: 14px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; border-radius: 0 0 3px 0; rotate: 45deg; opacity: 0; animation: tumble 2.2s 2.4s cubic-bezier(.5, 0, .3, 1.4) infinite; }
+.scroll-cue b + b { animation-delay: 2.6s; }
+@keyframes cuePop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes cueBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes tumble { 0% { top: -6px; opacity: 0; } 30% { opacity: 1; } 60% { top: 8px; opacity: 1; } 100% { top: 12px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue { transform: none; animation: none; } .scroll-cue b { animation: none; opacity: 1; top: 0; } .scroll-cue b + b { top: 7px; opacity: .5; } }
 @media (max-height: 620px) { .scroll-cue { display: none; } }
 
 /* The product window */
@@ -954,7 +958,7 @@ footer .end { margin-left: auto; }
         <button class="toggle" type="button" id="copy-link" data-url="https://nweinberg97.github.io/sedi/">Copy link</button>
       </div>
     </div>
-    <a class="scroll-cue" href="#problem"><span>Scroll</span><i aria-hidden="true"><b></b></i></a>
+    <a class="scroll-cue" href="#problem" aria-label="Scroll down to see Sedi"><i aria-hidden="true"><b></b><b></b></i></a>
   </section>
 
   <section class="band" id="problem" aria-labelledby="problem-title">
