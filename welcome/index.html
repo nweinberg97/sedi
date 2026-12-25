@@ -91,30 +91,31 @@ p { margin: 0; text-wrap: pretty; }
 .facts svg { width: 15px; height: 15px; color: #1f6fae; }
 .phone-note { display: none; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 14.5px; line-height: 1.45; color: var(--ink-2); gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
 @media (hover: none) and (max-width: 760px) { .phone-note { display: flex; } }
-/* Calm motion in the hero: the words settle in one after another, and the sky sways slowly */
+/* Calm motion in the hero: the words settle in one after another */
 .hero-copy > * { animation: settle 1.3s var(--ease) both; }
 .hero-copy > :nth-child(1) { animation-delay: .1s; } .hero-copy > :nth-child(2) { animation-delay: .25s; animation-name: settleSoft; animation-duration: 1.6s; }
 .hero-copy > :nth-child(3) { animation-delay: .5s; } .hero-copy > :nth-child(4) { animation-delay: .7s; } .hero-copy > :nth-child(5) { animation-delay: .9s; } .hero-copy > :nth-child(6) { animation-delay: 1s; }
 @keyframes settle { from { opacity: 0; transform: translateY(14px); } }
 @keyframes settleSoft { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { filter: blur(0); } }
-/* The sky sways: two soft washes of blue and white light move slowly against each other */
-.sky { position: absolute; inset: -25% -15%; z-index: -1; pointer-events: none; will-change: transform;
-  background: radial-gradient(55% 45% at 28% 22%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 70%), radial-gradient(50% 40% at 78% 30%, rgba(118, 178, 236, .42), rgba(118, 178, 236, 0) 72%);
-  animation: sway 30s ease-in-out infinite alternate; }
-.sky::after { content: ""; position: absolute; inset: 0; will-change: transform;
-  background: radial-gradient(45% 35% at 62% 58%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 70%), radial-gradient(40% 35% at 18% 55%, rgba(98, 160, 226, .28), rgba(98, 160, 226, 0) 72%);
-  animation: sway2 38s ease-in-out -12s infinite alternate; }
-@keyframes sway { from { transform: translate(-3%, -1%) rotate(-1.5deg); } to { transform: translate(3%, 1.5%) rotate(1.5deg); } }
-@keyframes sway2 { from { transform: translate(2.5%, 1%) rotate(1deg); } to { transform: translate(-2.5%, -1.5%) rotate(-1deg); } }
-@media (prefers-reduced-motion: reduce) { .hero-copy > *, .sky, .sky::after { animation: none !important; } }
-/* Scroll cue: a small mouse with a dot rolling down, so people know there's more below */
-.scroll-cue { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; display: grid; justify-items: center; gap: 10px; color: #2b4a66; font-size: 13px; letter-spacing: .02em; text-decoration: none; opacity: 0; animation: cueIn .8s 1.2s var(--ease) forwards; }
-.scroll-cue i { position: relative; width: 22px; height: 34px; border: 1.5px solid currentColor; border-radius: 12px; opacity: .8; }
-.scroll-cue b { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: currentColor; animation: cueDot 1.8s var(--ease) infinite; }
+/* A calm sky: a soft band of light near the horizon breathes slowly, and a few faint wisps drift by on a breeze */
+.sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.sky::before { content: ""; position: absolute; left: -10%; right: -10%; top: 38%; height: 46%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .32) 55%, rgba(255, 255, 255, 0)); will-change: transform, opacity; animation: horizon 22s ease-in-out infinite alternate; }
+@keyframes horizon { from { transform: translateY(2%); opacity: .7; } to { transform: translateY(-3%); opacity: 1; } }
+.sky i { position: absolute; left: 0; height: 4vw; min-height: 24px; background: radial-gradient(closest-side, rgba(255, 255, 255, .38), rgba(255, 255, 255, .12) 60%, rgba(255, 255, 255, 0)); will-change: transform; animation: breeze linear infinite; }
+.sky i:nth-child(1) { top: 16%; width: 44vw; opacity: .7; animation-duration: 95s; animation-delay: -30s; }
+.sky i:nth-child(2) { top: 27%; width: 30vw; opacity: .5; animation-duration: 120s; animation-delay: -85s; }
+.sky i:nth-child(3) { top: 58%; width: 52vw; opacity: .45; animation-duration: 140s; animation-delay: -10s; }
+.sky i:nth-child(4) { top: 71%; width: 26vw; opacity: .4; animation-duration: 105s; animation-delay: -60s; }
+@keyframes breeze { 0% { transform: translate(-60vw, 0); } 50% { transform: translate(25vw, -6px); } 100% { transform: translate(110vw, 0); } }
+@media (prefers-reduced-motion: reduce) { .hero-copy > *, .sky::before, .sky i { animation: none !important; } }
+/* Scroll cue: a hairline with a soft glint that glides slowly down it */
+.scroll-cue { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; display: grid; justify-items: center; gap: 12px; color: #2f4f6c; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; opacity: 0; animation: cueIn 1.6s 1.6s ease forwards; }
+.scroll-cue i { position: relative; width: 1px; height: 48px; overflow: hidden; background: rgba(47, 79, 108, .18); }
+.scroll-cue b { position: absolute; left: 0; top: 0; width: 1px; height: 18px; background: linear-gradient(to bottom, rgba(47, 79, 108, 0), rgba(47, 79, 108, .85)); animation: glide 3.6s cubic-bezier(.45, 0, .25, 1) infinite; }
 .scroll-cue:hover { color: var(--ink); }
-@keyframes cueIn { to { opacity: 1; } }
-@keyframes cueDot { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 70% { transform: translateY(11px); opacity: 0; } 100% { transform: translateY(11px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .scroll-cue { opacity: 1; animation: none; } .scroll-cue b { animation: none; } }
+@keyframes cueIn { to { opacity: .85; } }
+@keyframes glide { 0% { transform: translateY(-18px); opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(48px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue { opacity: .85; animation: none; } .scroll-cue b { animation: none; transform: translateY(15px); } }
 @media (max-height: 620px) { .scroll-cue { display: none; } }
 
 /* The product window */
@@ -936,7 +937,7 @@ footer .end { margin-left: auto; }
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="sky" aria-hidden="true"></div>
+    <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="wrap hero-copy">
       <span class="label" style="color:#1d5f93">Your personal operating system</span>
       <h1 id="hero-title" style="margin-top:22px">Everything in its place.</h1>
@@ -953,7 +954,7 @@ footer .end { margin-left: auto; }
         <button class="toggle" type="button" id="copy-link" data-url="https://nweinberg97.github.io/sedi/">Copy link</button>
       </div>
     </div>
-    <a class="scroll-cue" href="#problem"><span>Scroll to see Sedi</span><i aria-hidden="true"><b></b></i></a>
+    <a class="scroll-cue" href="#problem"><span>Scroll</span><i aria-hidden="true"><b></b></i></a>
   </section>
 
   <section class="band" id="problem" aria-labelledby="problem-title">
