@@ -92,6 +92,17 @@ p { margin: 0; text-wrap: pretty; }
 .phone-note { display: none; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 14.5px; line-height: 1.45; color: var(--ink-2); gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
 @media (hover: none) and (max-width: 760px) { .phone-note { display: flex; } }
 .hero-shot { padding-bottom: clamp(56px, 8vw, 110px); }
+/* Wide screens: words on the left, the whole app on the right, so the tool is visible on first load */
+@media (min-width: 1100px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; column-gap: 56px; padding-inline: max(24px, calc((100% - var(--wrap)) / 2 + 24px)); padding-bottom: 80px; }
+  .hero > .wrap { max-width: none; width: auto; margin: 0; padding-inline: 0; }
+  .hero-copy { justify-items: start; text-align: left; padding-block: 56px 0; }
+  .hero h1 { font-size: clamp(48px, 4.6vw, 72px); }
+  .hero .lede { font-size: 18px; }
+  .cta-row, .facts { justify-content: flex-start; }
+  .facts { flex-direction: column; gap: 8px; }
+  .hero-shot { padding: 56px 0 0; }
+}
 
 /* The product window */
 .window { position: relative; border-radius: 18px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1px rgba(17, 17, 17, .06), 0 50px 90px -46px rgba(22, 66, 110, .5), 0 22px 40px -32px rgba(22, 66, 110, .35); }
@@ -932,7 +943,7 @@ footer .end { margin-left: auto; }
     <div class="wrap hero-shot">
       <div class="window">
         <div class="window-bar"><i></i><i></i><i></i><span class="window-url">nweinberg97.github.io/sedi</span></div>
-        <img src="img/home.webp" width="2000" height="1250" alt="Sedi's Home view: a large clock reading 9:41 am, today's date and weather, and a Next up list with three items, on a morning-sky background.">
+        <img src="img/taskly.webp" width="2000" height="1250" alt="Sedi's Taskly view: five columns, To do, In progress, Review, Completed and Backlog, each holding a few task cards, with the tool buttons on the right.">
       </div>
     </div>
   </section>
