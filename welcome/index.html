@@ -91,12 +91,6 @@ p { margin: 0; text-wrap: pretty; }
 .facts svg { width: 15px; height: 15px; color: #1f6fae; }
 .phone-note { display: none; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 14.5px; line-height: 1.45; color: var(--ink-2); gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
 @media (hover: none) and (max-width: 760px) { .phone-note { display: flex; } }
-/* Calm motion in the hero: the words settle in one after another */
-.hero-copy > * { animation: settle 1.3s var(--ease) both; }
-.hero-copy > :nth-child(1) { animation-delay: .1s; } .hero-copy > :nth-child(2) { animation-delay: .25s; animation-name: settleSoft; animation-duration: 1.6s; }
-.hero-copy > :nth-child(3) { animation-delay: .5s; } .hero-copy > :nth-child(4) { animation-delay: .7s; } .hero-copy > :nth-child(5) { animation-delay: .9s; } .hero-copy > :nth-child(6) { animation-delay: 1s; }
-@keyframes settle { from { opacity: 0; transform: translateY(14px); } }
-@keyframes settleSoft { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { filter: blur(0); } }
 /* A calm sky: a soft band of light near the horizon breathes slowly, and a few faint wisps drift by on a breeze */
 .sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .sky::before { content: ""; position: absolute; left: -10%; right: -10%; top: 38%; height: 46%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .22) 55%, rgba(255, 255, 255, 0)); will-change: transform, opacity; animation: horizon 22s ease-in-out infinite alternate; }
@@ -107,19 +101,16 @@ p { margin: 0; text-wrap: pretty; }
 .sky i:nth-child(3) { top: 58%; width: 52vw; opacity: .45; animation-duration: 140s; animation-delay: -10s; }
 .sky i:nth-child(4) { top: 71%; width: 26vw; opacity: .4; animation-duration: 105s; animation-delay: -60s; }
 @keyframes breeze { 0% { transform: translate(-60vw, 0); } 50% { transform: translate(25vw, -6px); } 100% { transform: translate(110vw, 0); } }
-@media (prefers-reduced-motion: reduce) { .hero-copy > *, .sky::before, .sky i { animation: none !important; } }
-/* Scroll cue: a frosted bubble pops up, bobs, and two little arrows tumble down inside it */
+@media (prefers-reduced-motion: reduce) { .sky::before, .sky i { animation: none !important; } }
+/* Scroll cue: a frosted bubble with one arrow pops up, then bobs gently */
 .scroll-cue { position: absolute; left: 50%; bottom: 30px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; color: #1f5f93;
   background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .7) inset, 0 10px 24px -12px rgba(22, 82, 140, .45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  transform: scale(0); animation: cuePop .9s 1.7s cubic-bezier(.34, 1.7, .5, 1) forwards, cueBob 3.2s 2.6s ease-in-out infinite; }
+  transform: scale(0); animation: cuePop .9s .6s cubic-bezier(.34, 1.7, .5, 1) forwards, cueBob 3.2s 1.5s ease-in-out infinite; }
 .scroll-cue:hover { background: rgba(255, 255, 255, .8); }
-.scroll-cue i { position: relative; width: 16px; height: 22px; }
-.scroll-cue b { position: absolute; left: 1px; width: 14px; height: 14px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; border-radius: 0 0 3px 0; rotate: 45deg; opacity: 0; animation: tumble 2.2s 2.4s cubic-bezier(.5, 0, .3, 1.4) infinite; }
-.scroll-cue b + b { animation-delay: 2.6s; }
+.scroll-cue i { width: 12px; height: 12px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; border-radius: 0 0 3px 0; rotate: 45deg; }
 @keyframes cuePop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
-@keyframes cueBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
-@keyframes tumble { 0% { top: -6px; opacity: 0; } 30% { opacity: 1; } 60% { top: 8px; opacity: 1; } 100% { top: 12px; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .scroll-cue { transform: none; animation: none; } .scroll-cue b { animation: none; opacity: 1; top: 0; } .scroll-cue b + b { top: 7px; opacity: .5; } }
+@keyframes cueBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue { transform: none; animation: none; } }
 @media (max-height: 620px) { .scroll-cue { display: none; } }
 
 /* The product window */
@@ -958,7 +949,7 @@ footer .end { margin-left: auto; }
         <button class="toggle" type="button" id="copy-link" data-url="https://nweinberg97.github.io/sedi/">Copy link</button>
       </div>
     </div>
-    <a class="scroll-cue" href="#problem" aria-label="Scroll down to see Sedi"><i aria-hidden="true"><b></b><b></b></i></a>
+    <a class="scroll-cue" href="#problem" aria-label="Scroll down to see Sedi"><i aria-hidden="true"></i></a>
   </section>
 
   <section class="band" id="problem" aria-labelledby="problem-title">
