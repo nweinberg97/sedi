@@ -91,7 +91,7 @@
 
   // Animated scenes only play while they are on screen, so the page stays smooth.
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '120px 0px' });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (!e.target.closest('.story-frame')) e.target.classList.toggle('off', !e.isIntersecting); }), { rootMargin: '120px 0px' });
     document.querySelectorAll('.fx').forEach(fx => { fx.classList.add('off'); io.observe(fx); });
   }
 
@@ -104,5 +104,39 @@
     navwrap.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => { set(false); btn.blur(); }));
     document.addEventListener('click', e => { if (!navwrap.contains(e.target)) set(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
+  }
+
+  // Features story (wide screens): the scenes move into one window that stays put; only the step being read plays, from its start
+  const story = document.getElementById('story');
+  if (story && 'IntersectionObserver' in window) {
+    const frame = story.querySelector('.story-frame');
+    const steps = [...story.querySelectorAll('.step')];
+    const wide = matchMedia('(min-width: 980px)');
+    let watch = null;
+    const play = step => {
+      steps.forEach(s => s.classList.toggle('on', s === step));
+      frame.querySelectorAll('.stage').forEach(st => {
+        const on = st.dataset.k === step.dataset.k, fx = st.querySelector('.fx');
+        st.classList.toggle('on', on);
+        if (!fx) return;
+        if (on && fx.classList.contains('off')) [fx, ...fx.querySelectorAll('*')].forEach(n => n.getAnimations().forEach(a => { a.currentTime = 0; }));
+        fx.classList.toggle('off', !on);
+      });
+    };
+    const layout = () => {
+      if (watch) { watch.disconnect(); watch = null; }
+      if (wide.matches) {
+        story.classList.add('js-story');
+        steps.forEach(s => { const st = s.querySelector('.step-stage .stage'); if (st) frame.appendChild(st); });
+        watch = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) play(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
+        steps.forEach(s => watch.observe(s));
+        play(steps[0]);
+      } else {
+        story.classList.remove('js-story');
+        frame.querySelectorAll('.stage').forEach(st => { const s = steps.find(x => x.dataset.k === st.dataset.k); s?.querySelector('.step-stage')?.appendChild(st); st.classList.remove('on'); st.querySelector('.fx')?.classList.remove('off'); });
+      }
+    };
+    layout();
+    wide.addEventListener('change', layout);
   }
 })();
