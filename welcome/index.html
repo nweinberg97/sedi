@@ -68,14 +68,34 @@ p { margin: 0; text-wrap: pretty; }
 .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; transition: background .3s, box-shadow .3s; }
 .top.scrolled { background: rgba(255, 255, 255, .8); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); box-shadow: 0 1px 0 var(--line); }
 .top .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
+/* A quiet top bar: the section links stay tucked away until you hover or tap the menu button */
+.navwrap { position: relative; margin-left: auto; display: flex; align-items: center; }
+.top nav { position: absolute; right: 100%; top: 50%; translate: 0 -50%; display: flex; gap: 26px; padding-right: 22px; white-space: nowrap; pointer-events: none; }
+.top nav a { text-decoration: none; font-size: 15px; color: var(--ink-2); opacity: 0; transform: translateX(14px); transition: opacity .35s ease, transform .5s var(--ease), color .2s; }
+.top nav a:hover { color: var(--ink); }
+.navwrap.open nav, .navwrap:has(:focus-visible) nav { pointer-events: auto; }
+.navwrap.open nav a, .navwrap:has(:focus-visible) nav a { opacity: 1; transform: none; }
+.top nav a:nth-last-child(1) { transition-delay: 0s; } .top nav a:nth-last-child(2) { transition-delay: .03s; } .top nav a:nth-last-child(3) { transition-delay: .06s; } .top nav a:nth-last-child(4) { transition-delay: .09s; } .top nav a:nth-last-child(5) { transition-delay: .12s; } .top nav a:nth-last-child(6) { transition-delay: .15s; } .top nav a:nth-last-child(7) { transition-delay: .18s; }
+.menu-btn { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: rgba(255, 255, 255, .45); box-shadow: 0 0 0 1px rgba(255, 255, 255, .6) inset; transition: background .2s; }
+.top.scrolled .menu-btn { background: #f1f4f7; box-shadow: none; }
+.menu-btn:hover { background: rgba(255, 255, 255, .75); }
+.menu-btn i { position: absolute; left: 13px; width: 14px; height: 1.6px; border-radius: 1px; background: var(--ink); transition: transform .35s var(--ease), top .35s var(--ease); }
+.menu-btn i:first-child { top: 16px; } .menu-btn i:last-child { top: 22.4px; }
+.navwrap.open .menu-btn i:first-child { top: 19.2px; transform: rotate(45deg); } .navwrap.open .menu-btn i:last-child { top: 19.2px; transform: rotate(-45deg); }
+.top .btn { margin-left: 14px; }
+@media (hover: hover) and (pointer: fine) and (min-width: 821px) { .navwrap:hover nav { pointer-events: auto; } .navwrap:hover nav a { opacity: 1; transform: none; } .navwrap:hover .menu-btn i:first-child { top: 19.2px; transform: rotate(45deg); } .navwrap:hover .menu-btn i:last-child { top: 19.2px; transform: rotate(-45deg); } }
+/* phones and small tablets: the menu opens as a small card under the bar */
+@media (max-width: 820px) {
+  .top nav { right: 0; left: auto; top: calc(100% + 10px); translate: none; flex-direction: column; gap: 2px; padding: 8px; min-width: 210px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 18px 40px -18px rgba(20, 40, 70, .35); opacity: 0; transform: translateY(-6px); transition: opacity .25s ease, transform .35s var(--ease); }
+  .top nav a { opacity: 1; transform: none; padding: 11px 12px; border-radius: 10px; font-size: 16px; }
+  .top nav a:hover { background: #f3f6f9; }
+  .navwrap.open nav, .navwrap:has(nav :focus-visible) nav { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .top nav, .top nav a, .menu-btn i { transition: none; } }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 600 19px/1 var(--f-sans); letter-spacing: -0.01em; }
 .brand svg { width: 26px; height: 26px; flex: none; }
 .brand:hover svg { animation: turn 1.2s var(--ease); }
 @keyframes turn { to { transform: rotate(360deg); } }
-.top nav { display: flex; gap: 28px; margin-left: auto; }
-.top nav a { text-decoration: none; font-size: 15px; color: var(--ink-2); }
-.top nav a:hover { color: var(--ink); }
-@media (max-width: 820px) { .top nav { display: none; } .top .btn { margin-left: auto; } }
 
 /* Hero: the morning sky from Sedi's Home, breathing slowly */
 .hero { position: relative; margin-top: -68px; padding-top: 68px; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(to bottom, #4ba7e9 0%, #6dbbf0 36%, #9fd3f6 66%, #cde9fa 88%, var(--paper) 100%); overflow: hidden; isolation: isolate; }
@@ -925,15 +945,18 @@ footer .end { margin-left: auto; }
 <header class="top" id="top">
   <div class="wrap">
     <a class="brand" href="#main" aria-label="Sedi, back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="atom-mark"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg>Sedi</a>
-    <nav aria-label="Sections">
-      <a href="#idea">The idea</a>
-      <a href="#tour">Inside Sedi</a>
-      <a href="#features">Features</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#guides">Free guides</a>
-      <a href="#questions">Questions</a>
-      <a href="help.html">Help</a>
-    </nav>
+    <div class="navwrap" id="navwrap">
+      <nav aria-label="Sections" id="sections">
+        <a href="#idea">The idea</a>
+        <a href="#tour">Inside Sedi</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#guides">Free guides</a>
+        <a href="#questions">Questions</a>
+        <a href="help.html">Help</a>
+      </nav>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sections" aria-label="Menu"><i></i><i></i></button>
+    </div>
     <a class="btn btn-primary btn-sm" href="../">Open Sedi</a>
   </div>
 </header>

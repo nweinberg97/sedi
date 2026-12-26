@@ -94,4 +94,15 @@
     const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '120px 0px' });
     document.querySelectorAll('.fx').forEach(fx => { fx.classList.add('off'); io.observe(fx); });
   }
+
+  // Quiet top bar: the menu button tucks the section links away until it's hovered or tapped
+  const navwrap = document.getElementById('navwrap');
+  if (navwrap) {
+    const btn = navwrap.querySelector('.menu-btn');
+    const set = open => { navwrap.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu'); };
+    btn.addEventListener('click', e => { e.stopPropagation(); set(!navwrap.classList.contains('open')); });
+    navwrap.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => { set(false); btn.blur(); }));
+    document.addEventListener('click', e => { if (!navwrap.contains(e.target)) set(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
+  }
 })();
