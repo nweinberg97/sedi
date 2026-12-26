@@ -91,17 +91,25 @@ p { margin: 0; text-wrap: pretty; }
 .facts svg { width: 15px; height: 15px; color: #1f6fae; }
 .phone-note { display: none; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 14.5px; line-height: 1.45; color: var(--ink-2); gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
 @media (hover: none) and (max-width: 760px) { .phone-note { display: flex; } }
-/* A calm sky: a soft band of light near the horizon breathes slowly, and a few faint wisps drift by on a breeze */
+/* Hero intro: the product's name and what it is, as a small frosted lockup above the promise */
+.intro { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; padding: 8px 18px 8px 12px; border-radius: 999px; font: 500 17px/1 var(--f-sans); letter-spacing: -0.005em; color: var(--ink);
+  background: rgba(255, 255, 255, .42); box-shadow: 0 0 0 1px rgba(255, 255, 255, .65) inset, 0 8px 24px -16px rgba(22, 82, 140, .5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.intro svg { width: 22px; height: 22px; flex: none; } .intro b { font-weight: 600; } .intro i { width: 1px; height: 16px; background: rgba(17, 17, 17, .18); }
+.intro span { color: #22384d; }
+@media (max-width: 520px) { .intro { font-size: 15px; gap: 8px; padding: 7px 14px 7px 10px; } .intro svg { width: 19px; height: 19px; } }
+/* A calm sky you can feel: a soft sunlit sheen sways side to side, the horizon glow breathes, and haze drifts by on a breeze */
 .sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.sky::before { content: ""; position: absolute; left: -10%; right: -10%; top: 38%; height: 46%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .22) 55%, rgba(255, 255, 255, 0)); will-change: transform, opacity; animation: horizon 22s ease-in-out infinite alternate; }
-@keyframes horizon { from { transform: translateY(2%); opacity: .7; } to { transform: translateY(-3%); opacity: 1; } }
-.sky i { position: absolute; left: 0; height: 4vw; min-height: 24px; background: radial-gradient(closest-side, rgba(255, 255, 255, .38), rgba(255, 255, 255, .12) 60%, rgba(255, 255, 255, 0)); will-change: transform; animation: breeze linear infinite; }
-.sky i:nth-child(1) { top: 16%; width: 44vw; opacity: .7; animation-duration: 95s; animation-delay: -30s; }
-.sky i:nth-child(2) { top: 27%; width: 30vw; opacity: .5; animation-duration: 120s; animation-delay: -85s; }
-.sky i:nth-child(3) { top: 58%; width: 52vw; opacity: .45; animation-duration: 140s; animation-delay: -10s; }
-.sky i:nth-child(4) { top: 71%; width: 26vw; opacity: .4; animation-duration: 105s; animation-delay: -60s; }
-@keyframes breeze { 0% { transform: translate(-60vw, 0); } 50% { transform: translate(25vw, -6px); } 100% { transform: translate(110vw, 0); } }
-@media (prefers-reduced-motion: reduce) { .sky::before, .sky i { animation: none !important; } }
+.sky::before { content: ""; position: absolute; left: -10%; right: -10%; top: 34%; height: 52%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .3) 55%, rgba(255, 255, 255, 0)); will-change: transform, opacity; animation: horizon 9s ease-in-out infinite alternate; }
+.sky::after { content: ""; position: absolute; left: -20%; top: -30%; width: 80%; height: 110%; background: radial-gradient(closest-side, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0)); will-change: transform; animation: sheen 14s ease-in-out infinite alternate; }
+@keyframes horizon { from { transform: translateY(6%); opacity: .55; } to { transform: translateY(-6%); opacity: 1; } }
+@keyframes sheen { from { transform: translateX(0) rotate(-4deg); } to { transform: translateX(40%) rotate(4deg); } }
+.sky i { position: absolute; left: 0; height: 5vw; min-height: 28px; background: radial-gradient(closest-side, rgba(255, 255, 255, .5), rgba(255, 255, 255, .16) 60%, rgba(255, 255, 255, 0)); will-change: transform; animation: breeze linear infinite; }
+.sky i:nth-child(1) { top: 14%; width: 44vw; opacity: .9; animation-duration: 42s; animation-delay: -14s; }
+.sky i:nth-child(2) { top: 26%; width: 30vw; opacity: .7; animation-duration: 55s; animation-delay: -40s; }
+.sky i:nth-child(3) { top: 60%; width: 52vw; opacity: .6; animation-duration: 64s; animation-delay: -6s; }
+.sky i:nth-child(4) { top: 72%; width: 26vw; opacity: .55; animation-duration: 48s; animation-delay: -30s; }
+@keyframes breeze { 0% { transform: translate(-60vw, 0); } 25% { transform: translate(-17vw, -8px); } 50% { transform: translate(25vw, 4px); } 75% { transform: translate(68vw, -6px); } 100% { transform: translate(110vw, 0); } }
+@media (prefers-reduced-motion: reduce) { .sky::before, .sky::after, .sky i { animation: none !important; } }
 /* Scroll cue: a frosted bubble with one arrow pops up, then bobs gently */
 .scroll-cue { position: absolute; left: 50%; bottom: 30px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; color: #1f5f93;
   background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .7) inset, 0 10px 24px -12px rgba(22, 82, 140, .45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -934,8 +942,8 @@ footer .end { margin-left: auto; }
   <section class="hero" aria-labelledby="hero-title">
     <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="wrap hero-copy">
-      <span class="label" style="color:#1d5f93">Your personal operating system</span>
-      <h1 id="hero-title" style="margin-top:22px">Everything in its place.</h1>
+      <p class="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="atom-mark"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg><b>Sedi</b><i aria-hidden="true"></i><span>Your personal operating system</span></p>
+      <h1 id="hero-title">Everything in its place.</h1>
       <p class="lede">Sedi is a calm, focused place to think. Your tasks, goals, calendar and notes live together in one workspace.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="../">Open Sedi <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
