@@ -279,6 +279,27 @@ p { margin: 0; text-wrap: pretty; }
 .root p { color: var(--ink-2); }
 .name-close { margin-top: 30px; font-size: clamp(20px, 1.9vw, 24px); line-height: 1.5; font-weight: 300; letter-spacing: -0.015em; color: var(--ink); }
 
+/* How it works: one device holding everything; three small things outside that only hand something over */
+.how-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 56px; align-items: center; margin-top: 44px; }
+.how-pic { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 22px; align-items: center; }
+.hp-device { position: relative; display: grid; gap: 10px; padding: 40px 16px 16px; border-radius: 24px; background: linear-gradient(180deg, #eef6fd, #f7fbfe); border: 1px solid #d9e8f5; }
+.hp-cap { position: absolute; left: 18px; top: 14px; font: 600 12px/1 var(--f-sans); letter-spacing: .06em; text-transform: uppercase; color: #1f6fae; }
+.hp-row { display: grid; gap: 3px; padding: 13px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.hp-row b { font-weight: 550; font-size: 15px; } .hp-row small { font-size: 13px; color: var(--muted); }
+.hp-row.main { border-color: #b9d6ee; box-shadow: 0 10px 24px -18px rgba(20, 70, 130, .5); }
+.hp-out { display: grid; gap: 14px; }
+.hp-ext { position: relative; display: grid; gap: 2px; padding: 11px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.hp-ext b { font-weight: 550; font-size: 14px; } .hp-ext small { font-size: 12.5px; color: var(--muted); }
+.hp-ext i { position: absolute; right: calc(100% + 1px); top: 50%; width: 21px; height: 1.5px; background: #9cc3e4; }
+.hp-ext i::after { content: ""; position: absolute; top: -3.5px; border: 4px solid transparent; }
+.hp-ext i.in::after { left: -6px; border-right: 6px solid #9cc3e4; }
+.hp-ext i.out::after { right: -6px; border-left: 6px solid #9cc3e4; }
+.how-points { margin: 0; padding: 0; list-style: none; counter-reset: hw; display: grid; gap: 22px; }
+.how-points li { counter-increment: hw; position: relative; padding-left: 44px; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.how-points li::before { content: counter(hw); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--f-sans); color: #1f6fae; background: #eaf3fb; }
+.how-points b { display: block; font-weight: 550; color: var(--ink); }
+@media (max-width: 980px) { .how-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+@media (max-width: 560px) { .how-pic { grid-template-columns: minmax(0, 1fr); } .hp-ext i { display: none; } }
 /* The name, felt: a table. Seder is an ordered meal: every place is set, one after another, each in its turn.
    Sedēre is to sit: you take your seat, everything settles, and the light comes up. Plays once when you reach it. */
 .table-scene { margin: 0 0 30px; border-radius: 24px; overflow: hidden; border: 1px solid #e3edf7; background: linear-gradient(180deg, #f4f9fe, #fbfdff); }
@@ -1071,6 +1092,7 @@ footer .end { margin-left: auto; }
         <a href="#idea">The idea</a>
         <a href="#tour">Inside Sedi</a>
         <a href="#features">Features</a>
+        <a href="#how">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="#guides">Free guides</a>
         <a href="#questions">Questions</a>
@@ -1428,6 +1450,34 @@ footer .end { margin-left: auto; }
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Optional on-device AI, so your words never leave your computer</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>A built-in library on habits, focus and communication to learn from</li>
         </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="wrap how">
+      <div class="head"><span class="label">How it works</span><h2 id="how-title">Everything lives on your device.</h2>
+        <p class="lede">Sedi is a website that behaves like an app. It arrives once, then runs on your own computer or phone. Nothing about your life is stored anywhere else.</p></div>
+      <div class="how-grid">
+        <div class="how-pic" aria-hidden="true">
+          <div class="hp-device"><span class="hp-cap">Your device</span>
+            <div class="hp-row main"><b>Sedi</b><small>Taskly, Boardly, Timely, Brainly and Atom</small></div>
+            <div class="hp-row"><b>Your cards</b><small>Saved in your browser, only here</small></div>
+            <div class="hp-row"><b>Offline copy</b><small>Opens with no internet</small></div>
+            <div class="hp-row"><b>Private AI</b><small>Optional, and it runs right here</small></div>
+          </div>
+          <div class="hp-out">
+            <div class="hp-ext"><i class="in"></i><b>The app</b><small>arrives once</small></div>
+            <div class="hp-ext"><i class="out"></i><b>Your calendar</b><small>only when you press Send</small></div>
+            <div class="hp-ext"><i class="in"></i><b>The AI model</b><small>once, if you turn it on</small></div>
+          </div>
+        </div>
+        <ol class="how-points">
+          <li><b>No account, no server.</b> There’s nothing to sign in to and no database holding your notes.</li>
+          <li><b>Works offline.</b> After your first visit, Sedi opens instantly, even with no connection.</li>
+          <li><b>AI that comes to you.</b> Turn it on and a small model downloads once, then thinks on your device. Your words don’t travel.</li>
+          <li><b>Updates never touch your data.</b> New versions replace the app, not what you’ve written. Download a backup any time.</li>
+        </ol>
       </div>
     </div>
   </section>
