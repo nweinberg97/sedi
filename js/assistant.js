@@ -104,13 +104,13 @@ export function buildAssistant() {
 }
 
 // ---------- Summarize: you pick exactly what Atom may read ----------
-function openPicker(start = '', preset = [], label = '') {
+function openPicker(start = '', preset = [], label = '', heading = '') {
   if (output.querySelector('.as-hint')) output.replaceChildren();
   output.querySelector('.sum-pick')?.closest('.as-msg')?.remove();
   const chosen = new Map(preset.map(c => [c.id, c]));
   const find = h('input', { class: 'field-input sm', placeholder: 'Find a note, task, goal…', 'aria-label': 'Find cards to summarize', autocomplete: 'off' });
   const list = h('div', { class: 'sum-pick-list' });
-  const go = h('button', { class: 'btn primary sm', type: 'button', disabled: true, onclick: () => { openSummary([...chosen.values()]); } }, 'Summarize');
+  const go = h('button', { class: 'btn primary sm', type: 'button', disabled: true, onclick: () => { openSummary([...chosen.values()], { heading }); } }, 'Summarize');
   const paint = () => {
     const q = find.value.trim();
     const found = q ? searchCards(q, { limit: 8 }).map(r => r.c) : [];
@@ -743,7 +743,7 @@ async function answer(q) {
   const group = sm && groupFor(sm[1]);
   if (group) {
     if (!group.cards.length) { text = `There’s nothing in ${group.name} to summarize yet.`; say(h('p', {}, text)); return text; }
-    openPicker('', group.cards.slice(0, 20), `Summarize ${group.name}?`);
+    openPicker('', group.cards.slice(0, 20), `Summarize ${group.name}?`, group.name);
     return `I ticked ${Math.min(group.cards.length, 20)} from ${group.name}. Untick anything you want left out, then press Summarize.`;
   }
   if (sm) {
@@ -915,6 +915,24 @@ function where(c) {
   if (c.tool === 'timely') return `Timely${c.when ? ` ${whenLabel(c.when)}` : c.reminder ? ' reminders' : ''}${c.dur ? `, ${c.dur >= 60 ? `${+(c.dur / 60).toFixed(1)} hr` : `${c.dur} min`}` : ''}`;
   return TOOL_NAMES[c.tool] || c.tool;
 }
+/** For What's new: open Atom and show a feature working. ask: a question to send. unload: words to put through Unload. close: shut Atom. */
+export function atomDemo({ ask = '', unload = '', close = false } = {}) {
+  if (close) { if (!tray.hidden) toggle(false); return; }
+  if (unload) {
+    startUnload();
+    setTimeout(() => {
+      const box = tray.querySelector('.ul-type-in');
+      if (!box) return;
+      box.value = unload;
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }, 300);
+    return;
+  }
+  if (tray.hidden) toggle(true, { view: 'type', listen: false });
+  else setMode('ask');
+  if (ask) setTimeout(() => submit(ask), 120);
+}
+
 export function describe(c) {
   switch (c.kind) {
     case 'open': return `Open ${c.route[0].toUpperCase() + c.route.slice(1)}`;

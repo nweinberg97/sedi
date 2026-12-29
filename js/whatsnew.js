@@ -11,6 +11,43 @@ const GAP_MS = 3 * 60e3;      // at least this long between two of them
 const SETTLE_MS = 1400;       // you've been still on the page this long
 
 // Newest last. `where` is a route ('*' = anywhere); `target` is what gets the spotlight.
+// Tour steps (the sandbox's "what's new" walk-through) also carry `go` (take you there) and `show` (do it for you).
+const atom = () => import('./assistant.js');
+const view = (route, prefs = {}) => async () => {
+  if (location.hash !== `#/${route}`) { location.hash = `#/${route}`; await new Promise(r => setTimeout(r, 350)); } // a tool sets itself up when it opens
+  Object.entries(prefs).forEach(([k, v]) => store.setPref(k, typeof v === 'function' ? v() : v));
+  store.notify();
+};
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const DEC29 = [
+  { id: '2026-12-29-ask-notes', where: '*', target: '.assistant-token', go: view('home'), title: 'Ask about your notes',
+    body: 'Ask Atom a question, like “when does my car insurance renew?” It answers with the line from your note, and a link to it. Locked notes are never read.',
+    show: async () => (await atom()).atomDemo({ ask: 'when does my car insurance renew?' }) },
+  { id: '2026-12-29-sum-groups', where: '*', target: '.assistant-token', go: view('home'), title: 'Summarize a whole group',
+    body: 'Say “summarize my goals”, “my tasks”, “this week”, or a board or folder name. Atom ticks those cards for you, and you press Summarize.',
+    show: async () => (await atom()).atomDemo({ ask: 'summarize my goals' }) },
+  { id: '2026-12-29-sum-look', where: '*', target: '.assistant-token', go: view('home'), title: 'A new summary',
+    body: 'Summaries now read like a briefing: the gist first, then key points, then dates and details. For a group: counts, what’s coming up, and a line per card.',
+    show: async () => { const c = store.allCards().find(x => x.title === 'Call with Priya'); if (c) (await import('./summaries.js')).openSummary([c]); } },
+  { id: '2026-12-29-unload', where: '*', target: '.assistant-token', go: view('home'), title: 'Unload understands rambling',
+    body: 'Talk the way you think. “Um”, “uh” and “you know” never show. “The sink is leaking” becomes “Fix the sink”. “Clear small talk” removes the chit-chat in one tap, and you can switch to typing any time.',
+    show: async () => (await atom()).atomDemo({ unload: 'um okay so testing testing. I need to call the dentist on Friday, and uh the kitchen sink is leaking, and we’re out of oat milk. that’s about it' }) },
+  { id: '2026-12-29-routine-day', where: 'timely', target: '.event-block.is-routine', go: view('timely', { timelyMode: 'schedule', timelyView: 'day', timelyAnchor: tomorrow }), title: 'Change a routine for one day',
+    body: 'Open one day of a routine and choose “Just this day” or “Every day it repeats”. Dragging or stretching one day now moves only that day.',
+    show: () => document.querySelector('.event-block.is-routine')?.click() },
+  { id: '2026-12-29-plan-scroll', where: 'timely', target: '.plan-weekplan', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Long plans scroll',
+    body: 'The Weekly and Monthly plans used to cut off after about ten items, along with the box to add more. Now the list scrolls and the box stays put.',
+    show: () => { const l = document.querySelector('.plan-weekplan .day-plan-list'); l?.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); } },
+  { id: '2026-12-29-more', where: 'timely', target: '.wk-more', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Nothing hides in a full slot',
+    body: 'When a part of the day is full, “+N more” always shows. Before, it could be cut off at the bottom of the cell.',
+    show: () => document.querySelector('.wk-more')?.click() },
+  { id: '2026-12-29-plan-arrows', where: 'timely', target: '.plan-viewport', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects' }), title: 'Arrows for your projects',
+    body: 'Hover over the board and arrows appear at its edges, so every project is one click away, even without a trackpad.',
+    show: () => document.querySelector('.plan-edge-r:not([hidden])')?.click() },
+  { id: '2026-12-29-board-drop', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Cards never hide each other',
+    body: 'Drop a card right on top of another and it slides to the nearest open spot. A small overlap is fine, if you like tucking cards together.' },
+];
+
 const FEATURES = [
   { id: '2026-12-browse-help', where: '*', target: '.help-btn', title: 'Browse help by tool', body: 'Open Help to see every question, grouped by tool. Tap one and it shows you how.' },
   { id: '2026-12-restart-tour', where: '*', target: '.menu-btn', title: 'Take the tour again', body: 'Restart the tour, in this menu, brings back the numbered starter cards. Your own cards stay put.' },
@@ -20,6 +57,7 @@ const FEATURES = [
   { id: '2026-10-categories', where: 'timely', target: '.event-block', title: 'Color by part of life', body: 'Open any block and pick a category, like Health or Work, to color it.' },
   { id: '2026-10-stretch', where: 'boardly', target: '.board-canvas > .tile:not(.note-card)', title: 'Stretch a card', body: 'Drag a card’s right edge to make it wider, so a long goal reads in full.' },
   { id: '2026-10-send-list', where: 'taskly', target: '.col-head .send-list', title: 'Hand off a list', body: 'Open any column in Claude or ChatGPT with everything typed in, or copy it. You press send there.' },
+  ...DEC29,
 ];
 
 const seen = () => new Set(store.pref('seenFeatures', []));
@@ -31,6 +69,12 @@ export function initWhatsNew({ fresh = false } = {}) {
   if (store.pref('seenFeatures') == null) store.setPref('seenFeatures', fresh && !window.SEDI_SANDBOX ? FEATURES.map(f => f.id) : []);
   addEventListener('hashchange', schedule);
   schedule();
+  // Sandbox only: the Sandbox badge walks through what's new, and it plays by itself the first time.
+  if (window.SEDI_SANDBOX) {
+    const pill = document.querySelector('.sandbox-pill');
+    if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
+    if (!store.pref('tourDec29')) setTimeout(() => { store.setPref('tourDec29', true); playTour(); }, 1600);
+  }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
     if (!(e.shiftKey && e.code === 'KeyN') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
@@ -46,7 +90,7 @@ const busy = () => document.body.classList.contains('is-dragging') || document.q
   || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
 
 function tryShow() {
-  if (showing || Date.now() - lastShown < GAP_MS && lastShown) return;
+  if (tour || showing || Date.now() - lastShown < GAP_MS && lastShown) return;
   if (busy() || document.hidden) return schedule(4000);
   const route = document.body.dataset.route, done = seen();
   for (const f of FEATURES) {
@@ -61,7 +105,7 @@ function visible(el) {
   return r.width > 4 && r.height > 4 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el).visibility !== 'hidden';
 }
 
-function spotlight(f, el) {
+function spotlight(f, el, { inTour = false } = {}) {
   markSeen(f.id);
   lastShown = Date.now();
   const r = el.getBoundingClientRect();
@@ -73,7 +117,9 @@ function spotlight(f, el) {
   const card = h('div', { class: 'wn-card', role: 'status' },
     h('span', { class: 'wn-new' }, 'New'),
     h('strong', {}, f.title), h('p', {}, f.body),
-    h('button', { class: 'wn-ok', type: 'button' }, 'Got it'));
+    h('div', { class: 'wn-actions' },
+      inTour && f.show ? h('button', { class: 'wn-show', type: 'button' }, 'Show me') : null,
+      h('button', { class: 'wn-ok', type: 'button' }, 'Got it')));
   const layer = h('div', { class: 'wn-layer', 'aria-live': 'polite' }, ring, card);
   document.body.append(layer);
   // The card sits beside the ring, on whichever side has room.
@@ -95,6 +141,7 @@ function spotlight(f, el) {
     removeEventListener('pointerdown', close, true); removeEventListener('keydown', onKey, true); removeEventListener('resize', close);
   };
   const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter') close(); };
+  card.querySelector('.wn-show')?.addEventListener('pointerdown', e => { e.stopPropagation(); close(); setTimeout(() => f.show(), 260); }, true);
   setTimeout(() => { addEventListener('pointerdown', close, true); addEventListener('keydown', onKey, true); addEventListener('resize', close); }, 250);
   showing = { close };
 }
@@ -114,4 +161,66 @@ function demoDock(el) {
     document.body.append(click);
     setTimeout(() => click.remove(), 600);
   }).catch(() => {});
+}
+
+// ---------- The sandbox tour: every new thing, one after another, with a bar to step through ----------
+let tour = null;
+async function seedDemo() {
+  if (store.pref('demoDec29')) return;
+  store.setPref('demoDec29', true);
+  const add = (p, o = {}) => store.createCard(p, { silent: true, log: false, ...o });
+  add({ type: 'note', tool: 'brainly', title: 'Car stuff', description: '<p>Insurance renews on March 3. The mechanic said the brakes have about six months left. Oil change every 8,000 km.</p>' });
+  add({ type: 'note', tool: 'brainly', title: 'Call with Priya', description: '<p>Talked about the launch. Priya wants the pricing page done before the Feb 10 demo. She also asked for a one-page summary of onboarding, because the sales team keeps asking the same questions. We agreed the beta list stays small, maybe 40 people. Next check-in is Thursday at 2pm.</p>' });
+  add({ type: 'note', tool: 'brainly', title: 'Gift ideas', description: '<p>Mom: a good olive oil and the Ottolenghi cookbook. Dad: new running socks. Sam likes board games, maybe Wingspan.</p>' });
+  const t = tomorrow();
+  add({ type: 'event', tool: 'timely', title: 'Morning walk', meta: { date: t, start: 7 * 60 + 30, dur: 30, recurrence: 'daily', itemType: 'task' } });
+  ['Reply to Priya', 'Book the movers', 'Pay the phone bill', 'Call the bank', 'Order oat milk', 'Water the plants'].forEach((title, i) => add({ type: 'event', tool: 'timely', title, meta: { date: t, start: 9 * 60 + i * 15, dur: 15, itemType: 'task' } }));
+  ['Finish the pricing page', 'Onboarding one-pager', 'Pick a beta list', 'Clean the inbox', 'Plan the weekend', 'Gym three times', 'Call Mom', 'Fix the bike', 'Read 50 pages', 'Back up the laptop', 'Sort receipts', 'Buy a birthday gift', 'Book a haircut', 'Update the portfolio']
+    .forEach((title, i) => add({ type: 'task', tool: 'timely', title, meta: { board: 'weekplan', planKey: null, order: i, done: false } }));
+  const plan = store.get('planContainers', { projects: [], goals: [] });
+  const more = ['Launch', 'Move apartments', 'Taxes', 'Garden', 'Website', 'Reading list'].map((name, i) => ({ id: `demo-p${i}`, name }));
+  store.set('planContainers', { ...plan, projects: [...(plan.projects || []), ...more.filter(m => !(plan.projects || []).some(p => p.name === m.name))] });
+  store.notify();
+}
+function closeOpenThings() {
+  for (let i = 0; i < 4 && document.querySelector('.modal-backdrop'); i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  document.querySelector('.popover') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  atom().then(m => m.atomDemo({ close: true }));
+  showing?.close();
+}
+export async function playTour() {
+  if (tour) return;
+  await seedDemo();
+  const bar = h('div', { class: 'wn-tour', role: 'region', 'aria-label': 'What’s new' });
+  document.body.append(bar);
+  tour = { i: 0, bar };
+  requestAnimationFrame(() => bar.classList.add('in'));
+  step(0);
+}
+async function step(i) {
+  if (!tour) return;
+  tour.i = i = Math.max(0, Math.min(DEC29.length - 1, i));
+  const f = DEC29[i];
+  closeOpenThings();
+  paintBar();
+  await f.go?.();
+  let el = null;
+  for (let t = 0; t < 25 && !el; t++) { await new Promise(r => setTimeout(r, 120)); const c = document.querySelector(f.target); if (c && visible(c)) el = c; }
+  if (!tour || tour.i !== i) return;
+  if (el) spotlight(f, el, { inTour: true });
+}
+function paintBar() {
+  const { i, bar } = tour, n = DEC29.length;
+  bar.replaceChildren(
+    h('span', { class: 'wn-tour-label' }, h('b', {}, 'What’s new'), ` ${i + 1} of ${n}`),
+    h('span', { class: 'wn-dots' }, DEC29.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'past' : '' }))),
+    h('button', { class: 'wn-tour-btn', type: 'button', disabled: i === 0, onclick: e => { e.stopPropagation(); step(i - 1); } }, 'Back'),
+    h('button', { class: 'wn-tour-btn primary', type: 'button', onclick: e => { e.stopPropagation(); i < n - 1 ? step(i + 1) : endTour(); } }, i < n - 1 ? 'Next' : 'Finish'),
+    h('button', { class: 'wn-tour-x', type: 'button', 'aria-label': 'Close the tour', onclick: e => { e.stopPropagation(); endTour(); } }, '×'));
+}
+function endTour() {
+  if (!tour) return;
+  const { bar } = tour; tour = null;
+  showing?.close(); closeOpenThings();
+  bar.classList.remove('in'); setTimeout(() => bar.remove(), 300);
 }

@@ -25,6 +25,7 @@ const BREAKS = [
 // Spoken filler that hides where one thought ends and the next begins ("and uh we're out of milk").
 export function dropFillers(text) {
   return String(text || '')
+    .replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"') // phones and Macs type curly quotes: “we’re” reads as “we're”
     .replace(/\b(?:u+m+|u+h+m*|e+r+m*|h+m+|m{2,}|a+h+)\b[,.]?\s*/gi, '')
     .replace(/,?\s*\byou know\b,?/gi, ' ')
     .replace(/,?\s*\bi mean\b,?/gi, ' ')
