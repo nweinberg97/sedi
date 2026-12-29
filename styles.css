@@ -116,7 +116,7 @@ body[data-route="home"] .topbar { background: rgba(255, 255, 255, 0.14); border-
 /* ---------- View host ---------- */
 .view-host {
   position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0;
-  padding: 18px 84px 76px 32px;
+  padding: 18px 84px 90px 32px;
 }
 .view-host.enter > * { animation: viewIn 0.28s var(--ease); }
 @keyframes viewIn { from { opacity: 0; transform: translateY(4px); } }
@@ -258,7 +258,7 @@ body.is-dragging .universal.open .universal-panel { pointer-events: auto; }
 
 /* ---------- Assistant ---------- */
 .assistant-token {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 47;
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 47;
   width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; touch-action: none;
   background: rgba(255, 255, 255, 0.92); border: 1px solid var(--line); box-shadow: var(--shadow-2); color: var(--ink);
   cursor: grab; backdrop-filter: blur(10px);
@@ -1372,7 +1372,7 @@ button.bf-emoji:hover { background: rgba(255, 255, 255, 0.55); }
 
 /* ---------- Responsiveness + motion ---------- */
 @media (max-width: 900px) {
-  .view-host { padding: 14px 52px 76px 14px; }
+  .view-host { padding: 14px 52px 90px 14px; }
   .home-cols { grid-template-columns: 1fr; }
   .taskly-board { grid-template-columns: repeat(5, 220px); overflow-x: auto; }
   .brain-body { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; }
