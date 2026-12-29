@@ -106,34 +106,51 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
-  // The sky: sunlight on calm water. A tiny canvas of slowly interfering waves, blurred into soft pools of light.
-  const water = document.querySelector('.sky .water');
-  if (water && water.getContext) {
-    const g = water.getContext('2d'), W = water.width, H = water.height, img = g.createImageData(W, H);
+  // The name, felt: points drift, then find their places in sequence (Seder), then settle and rest (Sedēre).
+  const nb = document.getElementById('name-bg');
+  if (nb && nb.getContext) {
+    const g = nb.getContext('2d'), roots = [...document.querySelectorAll('#name .root')];
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let t = 0, last = 0, on = true;
-    const draw = now => {
-      if (on && now - last > 66) { // ~15 frames a second is plenty for something this slow
-        last = now; t += still ? 0 : 0.012;
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-          const u = x / W, v = y / H;
-          const w = Math.sin(u * 7.1 + t * 1.3 + Math.sin(v * 3.2 + t * .7) * 1.4) + Math.sin(v * 8.3 - t * 1.1 + Math.sin(u * 4.1 - t * .5) * 1.6) + Math.sin((u + v) * 5.2 + t * .8);
-          const a = Math.max(0, w - .9) / 2.1; // only the crests catch the light
-          const k = (y * W + x) * 4;
-          img.data[k] = 255; img.data[k + 1] = 255; img.data[k + 2] = 255; img.data[k + 3] = Math.min(255, a * a * 255 * (0.35 + v * .65));
-        }
-        g.putImageData(img, 0, 0);
-      }
-      if (!still) requestAnimationFrame(draw);
+    let W = 0, H = 0, dots = [], on = false, t0 = performance.now();
+    const CYCLE = 26000; // drift 6s · order 8s · rest 8s · loosen 4s
+    const ease = x => (x < 0 ? 0 : x > 1 ? 1 : x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+    const size = () => {
+      const r = devicePixelRatio || 1, b = nb.getBoundingClientRect();
+      W = b.width; H = b.height; nb.width = W * r; nb.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
+      const gap = 36, cols = Math.floor((W - 40) / gap), rows = Math.floor((H - 40) / gap);
+      const ox = (W - (cols - 1) * gap) / 2, oy = (H - (rows - 1) * gap) / 2;
+      dots = [];
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) dots.push({ gx: ox + x * gap, gy: oy + y * gap, rx: Math.random() * W, ry: Math.random() * H, ph: Math.random() * 6.28, sp: .3 + Math.random() * .5, k: (y * cols + x) });
+      dots.forEach(d => { d.k /= dots.length; });
     };
-    requestAnimationFrame(draw);
-    if ('IntersectionObserver' in window) new IntersectionObserver(es => { on = es[0].isIntersecting; }).observe(water);
-  }
-  // The name: play its little settling animation once, when it comes into view.
-  const na = document.getElementById('name-anim');
-  if (na) {
-    if ('IntersectionObserver' in window) { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { na.classList.add('play'); o.disconnect(); } }, { threshold: .5 }); o.observe(na); }
-    else na.classList.add('play');
+    const lit = name => roots.forEach(r => r.classList.toggle('lit', r.dataset.root === name));
+    let lastLit = '';
+    const frame = now => {
+      if (on) {
+        const t = still ? 15000 : (now - t0) % CYCLE, s = now / 1000;
+        g.clearRect(0, 0, W, H);
+        const phase = t < 6000 ? 'drift' : t < 14000 ? 'seder' : t < 22000 ? 'sedere' : 'loosen';
+        const want = phase === 'seder' ? 'seder' : phase === 'sedere' ? 'sedere' : '';
+        if (want !== lastLit) { lit(want); lastLit = want; }
+        for (const d of dots) {
+          const wx = d.rx + Math.sin(s * d.sp + d.ph) * 14, wy = d.ry + Math.cos(s * d.sp * .8 + d.ph) * 10; // where it wanders
+          let m; // 0 = wandering, 1 = in its place
+          if (phase === 'drift') m = 0;
+          else if (phase === 'seder') m = ease(((t - 6000) / 8000 - d.k * .55) / .45); // one after another, in reading order
+          else if (phase === 'sedere') m = 1;
+          else m = 1 - ease((t - 22000) / 4000);
+          const sink = phase === 'sedere' ? ease((t - 14000) / 3000) * 6 + Math.sin(s * .6) * .6 : phase === 'loosen' ? 6 * (1 - ease((t - 22000) / 2500)) : 0;
+          const x = wx + (d.gx - wx) * m, y = wy + (d.gy - wy) * m + sink * m;
+          const a = .17 + .12 * m + (phase === 'sedere' ? .05 : 0);
+          g.beginPath(); g.arc(x, y, 1.6 + m * .7, 0, 6.2832); g.fillStyle = `rgba(31, 111, 174, ${a})`; g.fill();
+        }
+      }
+      requestAnimationFrame(frame);
+    };
+    size(); addEventListener('resize', size);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { on = es[0].isIntersecting; if (on) t0 = performance.now(); else lit(''); }, { threshold: .2 }).observe(nb);
+    else on = true;
+    requestAnimationFrame(frame);
   }
   // Features story (wide screens): the scenes move into one window that stays put; only the step being read plays, from its start
   const story = document.getElementById('story');
