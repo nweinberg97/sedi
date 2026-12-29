@@ -106,6 +106,29 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
+  // The sky: sunlight on calm water. A tiny canvas of slowly interfering waves, blurred into soft pools of light.
+  const water = document.querySelector('.sky .water');
+  if (water && water.getContext) {
+    const g = water.getContext('2d'), W = water.width, H = water.height, img = g.createImageData(W, H);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let t = 0, last = 0, on = true;
+    const draw = now => {
+      if (on && now - last > 66) { // ~15 frames a second is plenty for something this slow
+        last = now; t += still ? 0 : 0.012;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const u = x / W, v = y / H;
+          const w = Math.sin(u * 7.1 + t * 1.3 + Math.sin(v * 3.2 + t * .7) * 1.4) + Math.sin(v * 8.3 - t * 1.1 + Math.sin(u * 4.1 - t * .5) * 1.6) + Math.sin((u + v) * 5.2 + t * .8);
+          const a = Math.max(0, w - .9) / 2.1; // only the crests catch the light
+          const k = (y * W + x) * 4;
+          img.data[k] = 255; img.data[k + 1] = 255; img.data[k + 2] = 255; img.data[k + 3] = Math.min(255, a * a * 255 * (0.35 + v * .65));
+        }
+        g.putImageData(img, 0, 0);
+      }
+      if (!still) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { on = es[0].isIntersecting; }).observe(water);
+  }
   // The name: play its little settling animation once, when it comes into view.
   const na = document.getElementById('name-anim');
   if (na) {

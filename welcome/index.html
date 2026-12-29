@@ -136,7 +136,7 @@ p { margin: 0; text-wrap: pretty; }
 .story-also { margin: 56px 0 0; font-size: 15px; color: var(--muted); }
 .sc-nvr { background: #fff; }
 .sc-nvr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; will-change: opacity; animation: nvrF var(--T) ease-in-out infinite; }
-.sc-nvr { --T: 14s; } .sc-nvr .f2 { animation-delay: calc(var(--T) * -.75); } .sc-nvr .f3 { animation-delay: calc(var(--T) * -.5); } .sc-nvr .f4 { animation-delay: calc(var(--T) * -.25); }
+.sc-nvr { --T: 24s; } .sc-nvr .f2 { animation-delay: calc(var(--T) * -.75); } .sc-nvr .f3 { animation-delay: calc(var(--T) * -.5); } .sc-nvr .f4 { animation-delay: calc(var(--T) * -.25); }
 @keyframes nvrF { 0% { opacity: 0; } 4% { opacity: 1; } 25% { opacity: 1; } 29% { opacity: 0; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sc-nvr .f3 { opacity: 1; } }
 @media (min-width: 980px) {
@@ -149,20 +149,15 @@ p { margin: 0; text-wrap: pretty; }
   .story-frame .stage { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
   .story-frame .stage.on { opacity: 1; }
 }
-/* A serene sky: open blue, a soft sun that gently bobs, and thin lines of light that sway like calm water */
+/* A serene sky: open blue, a soft sun that gently bobs, and slow pools of light that drift like sunlight on calm water */
 .sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .sky::before { content: ""; position: absolute; left: -10%; right: -10%; top: 40%; height: 46%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .22) 60%, rgba(255, 255, 255, 0)); animation: horizon 12s ease-in-out infinite alternate; }
 .sky .glow { position: absolute; left: 50%; top: 6%; width: min(760px, 110vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .16) 40%, rgba(255, 255, 255, 0) 66%); animation: bob 10s ease-in-out infinite alternate; }
-.sky .ripples { position: absolute; left: 0; right: 0; bottom: 0; height: 44%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 75%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 75%, transparent); }
-.sky .ripples i { position: absolute; left: 50%; top: var(--y); width: var(--w); height: 2px; border-radius: 2px; translate: -50% 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95) 30%, rgba(255, 255, 255, .95) 70%, rgba(255, 255, 255, 0)); filter: blur(1.2px); opacity: var(--o);
-  animation: ripple var(--d) ease-in-out var(--dl) infinite alternate; will-change: transform, opacity; }
-.sky .ripples i::after { content: ""; position: absolute; inset: -6px 10%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0)); }
 @keyframes horizon { from { transform: translateY(-6px); opacity: .7; } to { transform: translateY(8px); opacity: 1; } }
 @keyframes bob { from { transform: translateY(-10px) scale(1); } to { transform: translateY(12px) scale(1.04); } }
-@keyframes ripple { 0% { transform: translateX(-3%) scaleX(.86); opacity: calc(var(--o) * .45); } 50% { opacity: var(--o); } 100% { transform: translateX(3%) scaleX(1.1); opacity: calc(var(--o) * .6); } }
-@media (prefers-reduced-motion: reduce) { .sky::before, .sky .glow, .sky .ripples i { animation: none !important; } }
+.sky .water { position: absolute; inset: -8% -4% 0; width: 108%; height: 108%; filter: blur(26px); opacity: .62; }
+@media (prefers-reduced-motion: reduce) { .sky::before, .sky .glow { animation: none !important; } }
 /* Scroll cue: a frosted bubble with one arrow pops up, then bobs gently */
 .scroll-cue { position: absolute; left: 50%; bottom: 30px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; color: #1f5f93;
   background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .7) inset, 0 10px 24px -12px rgba(22, 82, 140, .45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -190,28 +185,41 @@ p { margin: 0; text-wrap: pretty; }
 /* Problem: scattered, then in order */
 .problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; margin-top: 56px; }
 .scatter { position: relative; border-radius: 28px; background: var(--paper); border: 1px solid var(--line); padding: 28px; box-shadow: 0 30px 60px -50px rgba(22, 66, 110, .45); }
-.scatter ul { list-style: none; margin: 0; padding: 0; position: relative; height: 380px; }
-/* Five apps, each in its own window, drifting a little out of step: nothing lines up */
-.scatter li { position: absolute; left: var(--x); top: var(--y); width: 31%; transform: rotate(var(--r)); display: grid; gap: 8px; transition: left .9s var(--ease), top .9s var(--ease), transform .9s var(--ease), width .9s var(--ease); animation: drift calc(7s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -1.7s) infinite alternate; }
-.win { border-radius: 12px; background: #fff; border: 1px solid var(--line); box-shadow: 0 14px 28px -18px rgba(22, 40, 70, .45); overflow: hidden; }
-.win-bar { display: flex; align-items: center; gap: 4px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: #fafbfc; }
-.win-bar i { width: 6px; height: 6px; border-radius: 50%; background: #dde1e6; }
-.win-bar em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin-left: 6px; font: 600 11px/1 var(--f-sans); font-style: normal; color: var(--muted); }
-.win-body { height: 62px; padding: 10px; display: grid; }
-.m-cal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .m-cal i { border-radius: 3px; background: #f0f1f4; } .m-cal i.on { background: var(--c); opacity: .75; }
-.m-lines, .m-doc { display: grid; align-content: start; gap: 7px; } .m-lines i, .m-doc i { height: 5px; border-radius: 3px; background: #eceef2; } .m-lines i:first-child { background: var(--c); opacity: .6; }
-.m-doc { padding: 4px 6px; border: 1px solid #eceef2; border-radius: 4px; width: 70%; justify-self: center; }
-.m-goal { display: grid; place-items: center; } .m-goal i { width: 40px; height: 40px; border-radius: 50%; border: 5px solid color-mix(in srgb, var(--c) 35%, #fff); box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 11px color-mix(in srgb, var(--c) 70%, #fff); }
-.m-tasks { display: grid; gap: 6px; align-content: start; } .m-tasks i { height: 12px; display: block; position: relative; padding-left: 18px; } .m-tasks i::before { content: ""; position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid color-mix(in srgb, var(--c) 70%, #fff); } .m-tasks i::after { content: ""; position: absolute; left: 18px; right: 10%; top: 4px; height: 4px; border-radius: 2px; background: #eceef2; }
-.cap { font-size: 12.5px; line-height: 1.35; color: var(--muted); padding-left: 2px; transition: opacity .5s; } .cap b { font-weight: 550; color: var(--ink); }
-@keyframes drift { from { translate: -4px -3px; } to { translate: 5px 4px; } }
-/* In order: one row, one frame, nothing floating */
-.scatter.ordered li { left: calc(var(--i) * 20% + 1%); top: 34%; width: 18%; transform: none; animation: none; }
-.scatter.ordered .cap { opacity: 0; }
-.scatter.ordered .win-bar i { display: none; } .scatter.ordered .win-bar em { margin-left: 0; }
-.scatter::before { content: "Sedi"; position: absolute; left: 22px; right: 22px; top: 30%; height: 150px; border-radius: 18px; padding: 10px 14px; font: 600 12px/1 var(--f-sans); letter-spacing: .04em; color: #1f6fae; background: linear-gradient(#f2f8fd, #e8f2fb); border: 1px solid #d7e8f6; opacity: 0; transform: scale(.96); transition: opacity .6s .3s, transform .6s .3s var(--ease); }
-.scatter.ordered::before { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .scatter li { animation: none; } }
+.scatter { overflow: hidden; background: linear-gradient(180deg, #f5f9fd, #fbfcfe); }
+.apps { list-style: none; margin: 0; padding: 0; position: relative; height: 340px; }
+/* Five apps, each pinging for attention, none of them talking to each other */
+.papp { position: absolute; left: var(--x); top: var(--y); display: grid; justify-items: center; gap: 8px; transform: rotate(var(--r));
+  transition: left 1s var(--ease), top 1s var(--ease), transform 1s var(--ease), opacity .6s .35s; animation: float calc(6s + var(--i) * 1.1s) ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+.papp-ic { position: relative; width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 18px 30px -18px rgba(20, 40, 80, .55), 0 0 0 1px rgba(17, 17, 17, .04); }
+.papp-name { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.badge { position: absolute; top: -7px; right: -9px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: grid; place-items: center; font: 600 12.5px/1 var(--f-sans); font-style: normal; color: #fff; background: #ef4a3c; box-shadow: 0 0 0 3px #fbfcfe; animation: ping 5s ease-in-out calc(var(--i) * -1.1s) infinite; transition: transform .4s, opacity .3s; }
+.papp-cal .papp-ic { background: #fff; }
+.ic-cal { display: grid; justify-items: center; line-height: 1; } .ic-cal small { font: 700 11px/1 var(--f-sans); color: #ef4a3c; letter-spacing: .06em; } .ic-cal b { margin-top: 4px; font: 300 38px/1 var(--f-sans); color: #1d1d1f; }
+.papp-notes .papp-ic { background: linear-gradient(180deg, #ffe07a 0 26%, #fffdf4 26%); }
+.ic-lines { display: grid; gap: 7px; width: 52px; margin-top: 18px; } .ic-lines i { height: 3px; border-radius: 2px; background: #d9d3c0; } .ic-lines i:nth-child(2) { width: 80%; } .ic-lines i:nth-child(3) { width: 60%; }
+.papp-tasks .papp-ic { background: linear-gradient(160deg, #5aa4ff, #2f74e8); }
+.ic-checks { display: grid; gap: 8px; } .ic-checks i { display: block; width: 46px; height: 8px; position: relative; } .ic-checks i::before { content: ""; position: absolute; left: 0; top: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .95); } .ic-checks i::after { content: ""; position: absolute; left: 18px; right: 0; top: 3px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .7); }
+.papp-goals .papp-ic { background: linear-gradient(160deg, #5ccf8e, #2a9d63); }
+.ic-target i { display: block; width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .95); box-shadow: inset 0 0 0 7px rgba(255, 255, 255, 0), inset 0 0 0 7px transparent; position: relative; }
+.ic-target i::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .95); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0); }
+.papp-docs .papp-ic { background: linear-gradient(160deg, #e9eef5, #cfd8e4); }
+.ic-doc { width: 40px; height: 50px; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px rgba(20, 40, 80, .15); display: grid; align-content: start; gap: 5px; padding: 9px 7px; } .ic-doc i { height: 3px; border-radius: 2px; background: #c9d2de; } .ic-doc i:nth-child(3) { width: 60%; }
+.sedi-app { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; opacity: 0; transform: scale(.7); transition: opacity .6s .55s, transform .8s .5s var(--ease); pointer-events: none; }
+.sedi-ic { width: 112px; height: 112px; border-radius: 28px; display: grid; place-items: center; color: #10233a; background: linear-gradient(180deg, #4ba7e9, #9fd3f6 70%, #e3f2fc); box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 26px 40px -22px rgba(20, 70, 130, .6); }
+.sedi-ic svg { width: 62px; height: 62px; }
+.sedi-app .papp-name { font-size: 15px; font-weight: 600; color: var(--ink); }
+.sedi-tools { display: flex; gap: 6px; margin-top: 4px; }
+.sedi-tools i { font-style: normal; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .6s var(--ease); }
+.sedi-tools i::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.scatter.ordered .sedi-tools i { opacity: 1; transform: none; } .scatter.ordered .sedi-tools i:nth-child(1) { transition-delay: .9s; } .scatter.ordered .sedi-tools i:nth-child(2) { transition-delay: 1s; } .scatter.ordered .sedi-tools i:nth-child(3) { transition-delay: 1.1s; } .scatter.ordered .sedi-tools i:nth-child(4) { transition-delay: 1.2s; }
+@keyframes float { from { translate: 0 -5px; } to { translate: 0 6px; } }
+@keyframes ping { 0%, 80%, 100% { transform: scale(1); } 86% { transform: scale(1.18); } 92% { transform: scale(.96); } }
+/* In order: everything folds into one place */
+.scatter.ordered .papp { left: 42%; top: 26%; transform: rotate(0) scale(.5); opacity: 0; animation: none; }
+.scatter.ordered .badge { transform: scale(0); opacity: 0; }
+.scatter.ordered .sedi-app { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .papp, .badge { animation: none; } }
+@media (max-width: 640px) { .apps { height: 300px; } .papp-ic { width: 64px; height: 64px; border-radius: 17px; } .ic-cal b { font-size: 28px; } .papp-name { font-size: 12px; } }
 .scatter-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
 .scatter-foot span { font-size: 14px; color: var(--muted); }
 .toggle { font: 500 14px/1 var(--f-sans); height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
@@ -255,25 +263,22 @@ p { margin: 0; text-wrap: pretty; }
 .root p { color: var(--ink-2); }
 .name-close { margin-top: 30px; font-size: clamp(20px, 1.9vw, 24px); line-height: 1.5; font-weight: 300; letter-spacing: -0.015em; color: var(--ink); }
 
-/* The name, shown: SEDER's letters arrive scattered and fall into line (order); SEDĒRE's float, then settle
-   down onto one line (to sit). Their shared SED lights up and comes together as SEDI. Plays once, in view. */
-.name-anim { display: grid; gap: 14px; margin-bottom: 34px; padding: 26px 28px; border-radius: 22px; background: linear-gradient(180deg, #f3f8fd, #fff); border: 1px solid #e3eef8; }
-.na-row { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
-.na-word { display: inline-flex; gap: .06em; font: 300 clamp(30px, 3.4vw, 44px)/1 var(--f-sans); letter-spacing: .04em; color: #9db6cc; }
-.na-word i { font-style: normal; display: inline-block; transition: transform 1.1s var(--ease), color .6s, opacity .8s; transition-delay: calc(var(--n) * 90ms); }
-.na-gloss { font-size: 13px; color: var(--muted); white-space: nowrap; } .na-gloss b { font-weight: 400; margin-left: 4px; }
-.name-anim:not(.play) .o { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: .5; }
-.name-anim:not(.play) .s { transform: translateY(-22px); opacity: .4; }
-.name-anim.play .s { animation: settle 1.4s var(--ease) both; animation-delay: calc(.5s + var(--n) * 110ms); }
-.name-anim.play .sed { color: #1f6fae; transition-delay: calc(1.6s + var(--n) * 120ms); }
-.na-sedi { padding-top: 14px; border-top: 1px dashed #d4e3f1; }
-.na-final { color: var(--ink); font-weight: 400; }
-.na-final i { opacity: 0; transform: translateY(10px); transition: opacity .8s, transform .8s var(--ease); transition-delay: calc(2.4s + var(--n, 0) * 100ms); }
-.na-final i:nth-child(2) { --n: 1; } .na-final i:nth-child(3) { --n: 2; } .na-final i:nth-child(4) { --n: 3; }
-.name-anim.play .na-final i { opacity: 1; transform: none; }
-.na-final .na-i { color: #1f6fae; }
-@keyframes settle { 0% { transform: translateY(-22px); opacity: .4; } 70% { transform: translateY(3px); opacity: 1; } 100% { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .name-anim i { transition: none !important; animation: none !important; transform: none !important; opacity: 1 !important; } }
+/* The name, shown as its word origins: two old words, two fine lines that draw down and meet in Sedi. */
+.etym { margin: 0 0 34px; padding: 30px 28px 28px; border-radius: 24px; background: radial-gradient(120% 90% at 50% 110%, #e6f2fc, transparent 60%), #fbfdff; border: 1px solid #e6eff8;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "l r" "lines lines" "to to"; row-gap: 6px; text-align: center; }
+.et-src { display: grid; gap: 6px; opacity: 0; transform: translateY(8px); transition: opacity 1s, transform 1.2s var(--ease); }
+.et-l { grid-area: l; } .et-r { grid-area: r; transition-delay: .25s; }
+.et-src b { font-weight: 300; font-size: clamp(24px, 2.4vw, 30px); letter-spacing: -.015em; color: var(--ink); }
+.et-src b span { font-weight: 300; margin-left: 4px; color: var(--ink-2); }
+.et-src small, .et-to small { font-size: 13px; color: var(--muted); letter-spacing: .01em; }
+.et-lines { grid-area: lines; width: 100%; height: 86px; overflow: visible; }
+.et-lines path { fill: none; stroke: #9cc3e4; stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-dasharray: 200; stroke-dashoffset: 200; transition: stroke-dashoffset 1.8s cubic-bezier(.4, 0, .2, 1) .7s; }
+.et-to { grid-area: to; display: grid; justify-items: center; gap: 6px; opacity: 0; transform: translateY(8px) scale(.98); transition: opacity 1.2s 2.2s, transform 1.4s 2.2s var(--ease); }
+.et-to b { font-weight: 400; font-size: clamp(34px, 3.4vw, 44px); letter-spacing: -.02em; line-height: 1; color: var(--ink); }
+.et-atom { width: 26px; height: 26px; color: #1f6fae; margin-bottom: 2px; }
+.etym.play .et-src, .etym.play .et-to { opacity: 1; transform: none; }
+.etym.play .et-lines path { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .et-src, .et-to { opacity: 1; transform: none; transition: none; } .et-lines path { stroke-dashoffset: 0; transition: none; } }
 
 /* Tour */
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 44px; }
@@ -354,7 +359,7 @@ p { margin: 0; text-wrap: pretty; }
 /* ---------- Animated scenes: Sedi's real interface, redrawn small and sized to the frame ---------- */
 .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #fff; container-type: inline-size; box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 50px 90px -46px rgba(22, 66, 110, .5), 0 22px 40px -32px rgba(22, 66, 110, .35); }
 .stage[hidden] { display: none; }
-.fx { position: absolute; inset: 0; font-size: 1.4cqw; line-height: 1.35; color: var(--ink); --T: 10s; }
+.fx { position: absolute; inset: 0; font-size: 1.4cqw; line-height: 1.35; color: var(--ink); --T: 17s; }
 .fx.off, .fx.off *, .fx.off *::before, .fx.off *::after { animation-play-state: paused !important; }
 .fx * { animation-fill-mode: both; }
 .fx b { font-weight: 500; }
@@ -617,7 +622,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* Unload your head: a ramble, chunk by chunk. Newest on top, as in the app. Chunks with something to file
    become cards (ticked, with a suggested home); small talk fades to one quiet line. Then "Add 4 ticked". */
-.sc-unload { --T: 12s; background: linear-gradient(#9a8fd6, #cfc7f0 60%, #f1eefb); }
+.sc-unload { --T: 20s; background: linear-gradient(#9a8fd6, #cfc7f0 60%, #f1eefb); }
 .u-live { display: flex; align-items: center; gap: .5em; margin: .2em .8em .3em; padding: .4em .6em; border-radius: .7em; background: #f5f3fc; font-size: .72em; color: var(--muted); }
 .u-live .ul-mic { width: 1.9em; height: 1.9em; animation: uMic var(--T) infinite; } .u-live .ul-mic .i { width: 1em; height: 1em; }
 .ul-mic { flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; }
@@ -661,7 +666,7 @@ p { margin: 0; text-wrap: pretty; }
 .u-feed .r6 p { animation: uQ6 var(--T) infinite; } @keyframes uQ6 { 0%, 57% { opacity: 1; color: var(--ink-2); } 60%, 100% { opacity: .5; color: var(--muted); } }
 
 /* Summarize what you pick: a real note, a click on Summarize, the note is read on this device, the summary appears. */
-.sc-sum { --T: 12s; background: linear-gradient(#e8b36a, #f5d9a8 60%, #fcf3e4); }
+.sc-sum { --T: 19s; background: linear-gradient(#e8b36a, #f5d9a8 60%, #fcf3e4); }
 .sm-note { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; background: #fff; border-radius: 1.1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(110, 66, 22, .45); padding: .85em 1em; }
 .sm-h { display: flex; align-items: center; gap: .5em; } .sm-h b { font-size: .92em; font-weight: 600; }
 .sm-btn { margin-left: auto; display: inline-flex; align-items: center; gap: .35em; padding: .3em .7em; border-radius: 1em; border: 1px solid var(--line); font-size: .72em; color: var(--ink-2); background: #fff; animation: smBtn var(--T) infinite; } .sm-btn .i { width: .95em; height: .95em; }
@@ -705,7 +710,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* Help that shows you: Navoro, drawn with its own styles. Ask a question; it rings the button to press and explains it.
    Here: "How do I hide what can wait?" → Choose Timely → Click Focus, and the day thins out to what matters. */
-.sc-help { --T: 14s; background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); --np: #FAF8F3; --nl: #E3E2DB; --nl2: #C7C8C1; --nk: #111210; --nk2: #2b2c28; --ns: #6F716A; }
+.sc-help { --T: 22s; background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); --np: #FAF8F3; --nl: #E3E2DB; --nl2: #C7C8C1; --nk: #111210; --nk2: #2b2c28; --ns: #6F716A; }
 .hx-app { position: absolute; left: 1.4em; top: 1.3em; width: 36.4em; height: 26.8em; background: #fff; border-radius: 1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(22, 90, 60, .45); overflow: hidden; }
 .hx-app > * { position: absolute; }
 .hx-t { left: 1.2em; top: .95em; display: flex; align-items: center; gap: .4em; font-weight: 600; } .hx-t i { width: .4em; height: .4em; border-radius: 50%; background: #c29a5b; }
@@ -764,7 +769,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* Capture now, sort later: the Universal Board, drawn with the app's own styles, feeding each tool in turn.
    One 16s loop, four 4s scenes. Each scene: lift a card, carry it over, drop it, and it becomes that tool's card. */
-.sc-uni { --T: 16s; background: linear-gradient(#dfe4f6, #eef1fa 60%, #f7f8fc); font-family: Inter, "SF Pro Text", -apple-system, system-ui, sans-serif; }
+.sc-uni { --T: 25s; background: linear-gradient(#dfe4f6, #eef1fa 60%, #f7f8fc); font-family: Inter, "SF Pro Text", -apple-system, system-ui, sans-serif; }
 .sc-uni .i { width: 1em; height: 1em; flex: none; }
 .ub-panel { position: absolute; left: 4cqw; top: 9cqw; width: 37cqw; height: 57cqw; background: #fff; border: 1px solid rgba(17,17,17,.08); border-radius: 2.4cqw; box-shadow: 0 .3cqw .9cqw rgba(17,17,17,.05), 0 2.7cqw 6cqw -1.8cqw rgba(17,17,17,.22); padding: 2.1cqw; display: flex; flex-direction: column; gap: 1.5cqw; }
 .ub-head { display: flex; align-items: center; font-size: 2.1cqw; } .ub-head b { font-weight: 600; }
@@ -988,8 +993,7 @@ footer .end { margin-left: auto; }
   .pillars, .plans, .principles, .layers { grid-template-columns: minmax(0, 1fr); }
   .pillar, .plan, .brain { padding: 26px; }
   .zeros { gap: 8px; } .zero { padding: 16px 12px; } .zero b { font-size: 40px; }
-  .scatter { padding: 16px; } .scatter li { width: 44%; } .cap { font-size: 12px; }
-  .scatter.ordered li { width: 18.5%; } .win-body { height: 48px; padding: 7px; } .win-bar em { display: none; }
+  .scatter { padding: 16px; }
   .orbit { min-height: 0; display: grid; gap: 18px; }
   .orbit-ring { display: none; }
   .orbit > .apps, .orbit > .orbit-core { grid-area: auto; }
@@ -1052,7 +1056,7 @@ footer .end { margin-left: auto; }
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="sky" aria-hidden="true"><b class="glow"></b><span class="ripples"><i style="--y:8%;--w:38vw;--d:9s;--o:0.55;--dl:-2s"></i><i style="--y:20%;--w:54vw;--d:11s;--o:0.5;--dl:-6s"></i><i style="--y:31%;--w:44vw;--d:8.5s;--o:0.6;--dl:-3s"></i><i style="--y:43%;--w:66vw;--d:12s;--o:0.45;--dl:-8s"></i><i style="--y:55%;--w:50vw;--d:10s;--o:0.55;--dl:-1s"></i><i style="--y:67%;--w:78vw;--d:13s;--o:0.4;--dl:-5s"></i><i style="--y:79%;--w:60vw;--d:9.5s;--o:0.5;--dl:-7s"></i><i style="--y:90%;--w:88vw;--d:14s;--o:0.35;--dl:-4s"></i></span></div>
+    <div class="sky" aria-hidden="true"><b class="glow"></b><canvas class="water" width="96" height="54"></canvas></div>
     <div class="wrap hero-copy">
       <p class="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="atom-mark"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg><b>Sedi</b><i aria-hidden="true"></i><span>Your personal operating system</span></p>
       <h1 id="hero-title">Everything in its place.</h1>
@@ -1081,13 +1085,8 @@ footer .end { margin-left: auto; }
       <div class="problem">
         <div>
           <div class="scatter" id="scatter">
-            <ul>
-              <li style="--x:2%;--y:0%;--r:-4deg;--i:0;--c:var(--timely)"><div class="win"><span class="win-bar"><i></i><i></i><i></i><em>Calendar</em></span><div class="win-body"><span class="m-cal"><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span></div></div><span class="cap">Your <b>calendar</b> lives in one app.</span></li>
-              <li style="--x:60%;--y:3%;--r:4deg;--i:1;--c:var(--brainly)"><div class="win"><span class="win-bar"><i></i><i></i><i></i><em>Notes</em></span><div class="win-body"><span class="m-lines"><i style="width:90%"></i><i style="width:70%"></i><i style="width:82%"></i><i style="width:46%"></i></span></div></div><span class="cap">Your <b>notes</b> live in another.</span></li>
-              <li style="--x:32%;--y:34%;--r:-2deg;--i:2;--c:var(--boardly)"><div class="win"><span class="win-bar"><i></i><i></i><i></i><em>Goals</em></span><div class="win-body"><span class="m-goal"><i></i></span></div></div><span class="cap">Your <b>goals</b> live in your head.</span></li>
-              <li style="--x:63%;--y:66%;--r:5deg;--i:3;--c:var(--taskly)"><div class="win"><span class="win-bar"><i></i><i></i><i></i><em>To-do list</em></span><div class="win-body"><span class="m-tasks"><i></i><i></i><i></i></span></div></div><span class="cap">Your <b>tasks</b> are spread across lists.</span></li>
-              <li style="--x:3%;--y:67%;--r:3deg;--i:4;--c:var(--sky-1)"><div class="win"><span class="win-bar"><i></i><i></i><i></i><em>Untitled doc</em></span><div class="win-body"><span class="m-doc"><i style="width:80%"></i><i style="width:92%"></i><i style="width:60%"></i></span></div></div><span class="cap">Your <b>ideas</b> vanish into random documents.</span></li>
-            </ul>
+            <ul class="apps"><li class="papp papp-cal" style="--x:7%;--y:8%;--r:-8deg;--i:0"><span class="papp-ic"><span class="ic-cal"><small>TUE</small><b>29</b></span><em class="badge">3</em></span><span class="papp-name">Calendar</span></li><li class="papp papp-notes" style="--x:40%;--y:2%;--r:6deg;--i:1"><span class="papp-ic"><span class="ic-lines"><i></i><i></i><i></i></span><em class="badge">12</em></span><span class="papp-name">Notes</span></li><li class="papp papp-tasks" style="--x:72%;--y:14%;--r:-4deg;--i:2"><span class="papp-ic"><span class="ic-checks"><i></i><i></i><i></i></span><em class="badge">7</em></span><span class="papp-name">Reminders</span></li><li class="papp papp-goals" style="--x:18%;--y:60%;--r:5deg;--i:3"><span class="papp-ic"><span class="ic-target"><i></i></span><em class="badge">1</em></span><span class="papp-name">Goals</span></li><li class="papp papp-docs" style="--x:56%;--y:62%;--r:-7deg;--i:4"><span class="papp-ic"><span class="ic-doc"><i></i><i></i><i></i></span><em class="badge">24</em></span><span class="papp-name">Docs</span></li></ul>
+            <div class="sedi-app"><span class="sedi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg></span><span class="papp-name">Sedi</span><span class="sedi-tools"><i style="--c:var(--taskly)">Taskly</i><i style="--c:var(--boardly)">Boardly</i><i style="--c:var(--timely)">Timely</i><i style="--c:var(--brainly)">Brainly</i></span></div>
           </div>
           <div class="scatter-foot"><span id="scatter-state">Five places, none of them talking.</span><button class="toggle" type="button" id="order-btn" aria-pressed="false">Put them in order</button></div>
         </div>
@@ -1345,11 +1344,12 @@ footer .end { margin-left: auto; }
         <p class="lede">Sedi comes from two old roots. Together they describe what the app is for.</p>
       </div>
       <div>
-        <div class="name-anim" id="name-anim" aria-hidden="true">
-          <div class="na-row na-seder"><span class="na-word"><i class="sed o" style="--n:0;--dx:22px;--dy:10px;--r:24deg">S</i><i class="sed o" style="--n:1;--dx:-23px;--dy:5px;--r:20deg">E</i><i class="sed o" style="--n:2;--dx:-12px;--dy:-24px;--r:-28deg">D</i><i class="o" style="--n:3;--dx:-19px;--dy:16px;--r:9deg">E</i><i class="o" style="--n:4;--dx:2px;--dy:22px;--r:19deg">R</i></span><span class="na-gloss">order <b lang="he">סֵדֶר</b></span></div>
-          <div class="na-row na-sedere"><span class="na-word"><i class="sed s" style="--n:0;--dx:-8px;--dy:-17px;--r:-3deg">S</i><i class="sed s" style="--n:1;--dx:13px;--dy:-23px;--r:-24deg">E</i><i class="sed s" style="--n:2;--dx:24px;--dy:8px;--r:-22deg">D</i><i class="s" style="--n:3;--dx:-5px;--dy:11px;--r:-25deg">Ē</i><i class="s" style="--n:4;--dx:4px;--dy:-13px;--r:-26deg">R</i><i class="s" style="--n:5;--dx:-23px;--dy:1px;--r:-2deg">E</i></span><span class="na-gloss">to sit, to settle</span></div>
-          <div class="na-row na-sedi"><span class="na-word na-final"><i>S</i><i>E</i><i>D</i><i class="na-i">I</i></span><span class="na-gloss">everything in its place</span></div>
-        </div>
+        <figure class="etym" id="name-anim" aria-label="Sedi comes from Seder, Hebrew for order, and Sedēre, Latin for to sit.">
+          <div class="et-src et-l"><b>Seder <span lang="he">סֵדֶר</span></b><small>Hebrew · order</small></div>
+          <div class="et-src et-r"><b>Sedēre</b><small>Latin · to sit, to settle</small></div>
+          <svg class="et-lines" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path d="M100 2 C100 54, 200 40, 200 88"/><path d="M300 2 C300 54, 200 40, 200 88"/></svg>
+          <div class="et-to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="et-atom"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg><b>Sedi</b><small>Everything in its place, and room to settle.</small></div>
+        </figure>
         <div class="roots">
           <div class="root"><span class="w">Seder <span class="he" lang="he">סֵדֶר</span><small>Hebrew</small></span><p>Order. Things arranged in a meaningful sequence, each one in its proper place.</p></div>
           <div class="root"><span class="w">Sedēre<small>Latin</small></span><p>To sit. To settle, and to take your place. The same root gives us <em>seat</em> and <em>session</em>.</p></div>
