@@ -607,6 +607,41 @@ test.describe('assistant', () => {
     expect(await notes()).toBe(1);
   });
 
+  test('Unload: filler never shows, small talk clears in one tap, and you can type instead of talking', async ({ page }) => {
+    await open(page, 'home');
+    await loadFixture(page);
+    await page.evaluate(async () => (await import('/js/store.js')).setPref('hearing', 'browser'));
+    await page.evaluate(() => window.__heard.push('um okay so it is freezing today uh and I barely slept'));
+    await page.locator('.assistant-token').click();
+    await page.locator('.as-mode[data-mode="unload"]').click();
+    // A line with nothing to file shows once, without the "um" and "uh".
+    await expect(page.locator('.ul-chunk.unfiled')).toHaveCount(1);
+    await expect(page.locator('.ul-chunk.unfiled .ul-said')).not.toContainText(/\b(um|uh)\b/);
+    // Typing is a choice, not only a fallback.
+    await page.locator('.ul-typebtn').click();
+    await expect(page.locator('.ul-typebtn')).toContainText('Talk instead');
+    const box = page.locator('.ul-type-in');
+    await box.fill('like I gotta pay the hydro bill and maybe book a haircut. honestly the weather has been so nice lately');
+    await box.press('Enter');
+    await expect(page.locator('.ul-row')).toHaveCount(2);
+    await expect(page.locator('.ul-row .ul-title').first()).toHaveValue(/hydro bill|haircut/i);
+    // A line that is only filler is not shown at all.
+    await box.fill('so yeah um that is about it');
+    await box.press('Enter');
+    await box.fill("yeah that's it");
+    await box.press('Enter');
+    await expect(page.locator('.ul-chunk.unfiled')).toHaveCount(1);
+    // Small talk clears in one tap.
+    await expect(page.locator('.ul-clear')).toHaveText('Clear small talk (1)');
+    await page.locator('.ul-clear').click();
+    await expect(page.locator('.ul-chunk.unfiled')).toHaveCount(0);
+    await expect(page.locator('.ul-row')).toHaveCount(2);
+    // And back to talking.
+    await page.locator('.ul-typebtn').click();
+    await expect(page.locator('.ul-type-in')).toHaveCount(0);
+    await expect(page.locator('.ul-typebtn')).toContainText('Type instead');
+  });
+
   test('Unload: when the rules find nothing, an AI reads the thought, but only Sedi’s own actions come back', async ({ page }) => {
     let reply = 'COMMANDS:\nremind me to book the vet tomorrow at 9am';
     await page.route('http://ai.test/v1/chat/completions', r => r.fulfill({ json: { choices: [{ message: { content: reply } }] } }));
