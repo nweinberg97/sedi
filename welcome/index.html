@@ -129,15 +129,15 @@ p { margin: 0; text-wrap: pretty; }
 .step { display: flex; flex-direction: column; }
 .step .step-stage { order: 9; margin: 20px 0 0; }
 /* Every scene names the tool it shows */
-.stage-tag { position: absolute; z-index: 6; left: 14px; top: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+.stage-tag { position: static; margin: 0 0 12px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
   background: rgba(255, 255, 255, .92); box-shadow: 0 1px 2px rgba(17, 17, 17, .08), 0 0 0 1px rgba(17, 17, 17, .06); font: 600 12px/1 var(--f-sans); letter-spacing: .01em; color: #1d2733; }
 .step-stage .stage, .story-frame .stage { aspect-ratio: 4 / 3; border-radius: 22px; }
 .story .fx { font-size: 2.55cqw; }
 .story-also { margin: 56px 0 0; font-size: 15px; color: var(--muted); }
 .sc-nvr { background: #fff; }
 .sc-nvr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; will-change: opacity; animation: nvrF var(--T) ease-in-out infinite; }
-.sc-nvr { --T: 24s; } .sc-nvr .f2 { animation-delay: calc(var(--T) * -.75); } .sc-nvr .f3 { animation-delay: calc(var(--T) * -.5); } .sc-nvr .f4 { animation-delay: calc(var(--T) * -.25); }
-@keyframes nvrF { 0% { opacity: 0; } 4% { opacity: 1; } 25% { opacity: 1; } 29% { opacity: 0; } 100% { opacity: 0; } }
+.sc-nvr { --T: 12s; } .sc-nvr .f2 { animation-delay: calc(var(--T) * -.75); } .sc-nvr .f3 { animation-delay: calc(var(--T) * -.5); } .sc-nvr .f4 { animation-delay: calc(var(--T) * -.25); }
+@keyframes nvrF { 0% { opacity: 0; } 3% { opacity: 1; } 25% { opacity: 1; } 27% { opacity: 0; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sc-nvr .f3 { opacity: 1; } }
 @media (min-width: 980px) {
   /* A day with Sedi, read like a book: each step sits beside its own picture, sides alternating.
@@ -279,27 +279,6 @@ p { margin: 0; text-wrap: pretty; }
 .root p { color: var(--ink-2); }
 .name-close { margin-top: 30px; font-size: clamp(20px, 1.9vw, 24px); line-height: 1.5; font-weight: 300; letter-spacing: -0.015em; color: var(--ink); }
 
-/* How it works: one device holding everything; three small things outside that only hand something over */
-.how-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 56px; align-items: center; margin-top: 44px; }
-.how-pic { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 22px; align-items: center; }
-.hp-device { position: relative; display: grid; gap: 10px; padding: 40px 16px 16px; border-radius: 24px; background: linear-gradient(180deg, #eef6fd, #f7fbfe); border: 1px solid #d9e8f5; }
-.hp-cap { position: absolute; left: 18px; top: 14px; font: 600 12px/1 var(--f-sans); letter-spacing: .06em; text-transform: uppercase; color: #1f6fae; }
-.hp-row { display: grid; gap: 3px; padding: 13px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
-.hp-row b { font-weight: 550; font-size: 15px; } .hp-row small { font-size: 13px; color: var(--muted); }
-.hp-row.main { border-color: #b9d6ee; box-shadow: 0 10px 24px -18px rgba(20, 70, 130, .5); }
-.hp-out { display: grid; gap: 14px; }
-.hp-ext { position: relative; display: grid; gap: 2px; padding: 11px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
-.hp-ext b { font-weight: 550; font-size: 14px; } .hp-ext small { font-size: 12.5px; color: var(--muted); }
-.hp-ext i { position: absolute; right: calc(100% + 1px); top: 50%; width: 21px; height: 1.5px; background: #9cc3e4; }
-.hp-ext i::after { content: ""; position: absolute; top: -3.5px; border: 4px solid transparent; }
-.hp-ext i.in::after { left: -6px; border-right: 6px solid #9cc3e4; }
-.hp-ext i.out::after { right: -6px; border-left: 6px solid #9cc3e4; }
-.how-points { margin: 0; padding: 0; list-style: none; counter-reset: hw; display: grid; gap: 22px; }
-.how-points li { counter-increment: hw; position: relative; padding-left: 44px; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
-.how-points li::before { content: counter(hw); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--f-sans); color: #1f6fae; background: #eaf3fb; }
-.how-points b { display: block; font-weight: 550; color: var(--ink); }
-@media (max-width: 980px) { .how-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
-@media (max-width: 560px) { .how-pic { grid-template-columns: minmax(0, 1fr); } .hp-ext i { display: none; } }
 /* The name, felt: a table. Seder is an ordered meal: every place is set, one after another, each in its turn.
    Sedēre is to sit: you take your seat, everything settles, and the light comes up. Plays once when you reach it. */
 .table-scene { margin: 0 0 30px; border-radius: 24px; overflow: hidden; border: 1px solid #e3edf7; background: linear-gradient(180deg, #f4f9fe, #fbfdff); }
@@ -408,7 +387,7 @@ p { margin: 0; text-wrap: pretty; }
 /* ---------- Animated scenes: Sedi's real interface, redrawn small and sized to the frame ---------- */
 .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #fff; container-type: inline-size; box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 50px 90px -46px rgba(22, 66, 110, .5), 0 22px 40px -32px rgba(22, 66, 110, .35); }
 .stage[hidden] { display: none; }
-.fx { position: absolute; inset: 0; font-size: 1.4cqw; line-height: 1.35; color: var(--ink); --T: 17s; }
+.fx { position: absolute; inset: 0; font-size: 1.4cqw; line-height: 1.35; color: var(--ink); --T: 11.5s; }
 .fx.off, .fx.off *, .fx.off *::before, .fx.off *::after { animation-play-state: paused !important; }
 .fx * { animation-fill-mode: both; }
 .fx b { font-weight: 500; }
@@ -671,7 +650,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* Unload your head: a ramble, chunk by chunk. Newest on top, as in the app. Chunks with something to file
    become cards (ticked, with a suggested home); small talk fades to one quiet line. Then "Add 4 ticked". */
-.sc-unload { --T: 20s; background: linear-gradient(#9a8fd6, #cfc7f0 60%, #f1eefb); }
+.sc-unload { --T: 14s; background: linear-gradient(#9a8fd6, #cfc7f0 60%, #f1eefb); }
 .u-live { display: flex; align-items: center; gap: .5em; margin: .2em .8em .3em; padding: .4em .6em; border-radius: .7em; background: #f5f3fc; font-size: .72em; color: var(--muted); }
 .u-live .ul-mic { width: 1.9em; height: 1.9em; animation: uMic var(--T) infinite; } .u-live .ul-mic .i { width: 1em; height: 1em; }
 .ul-mic { flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; }
@@ -715,7 +694,7 @@ p { margin: 0; text-wrap: pretty; }
 .u-feed .r6 p { animation: uQ6 var(--T) infinite; } @keyframes uQ6 { 0%, 57% { opacity: 1; color: var(--ink-2); } 60%, 100% { opacity: .5; color: var(--muted); } }
 
 /* Summarize what you pick: a real note, a click on Summarize, the note is read on this device, the summary appears. */
-.sc-sum { --T: 19s; background: linear-gradient(#e8b36a, #f5d9a8 60%, #fcf3e4); }
+.sc-sum { --T: 14s; background: linear-gradient(#e8b36a, #f5d9a8 60%, #fcf3e4); }
 .sm-note { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; background: #fff; border-radius: 1.1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(110, 66, 22, .45); padding: .85em 1em; }
 .sm-h { display: flex; align-items: center; gap: .5em; } .sm-h b { font-size: .92em; font-weight: 600; }
 .sm-btn { margin-left: auto; display: inline-flex; align-items: center; gap: .35em; padding: .3em .7em; border-radius: 1em; border: 1px solid var(--line); font-size: .72em; color: var(--ink-2); background: #fff; animation: smBtn var(--T) infinite; } .sm-btn .i { width: .95em; height: .95em; }
@@ -738,7 +717,7 @@ p { margin: 0; text-wrap: pretty; }
 .sm-pts .p1 { animation: smP1 var(--T) infinite; } .sm-pts .p2 { animation: smP2 var(--T) infinite; } .sm-pts .p3 { animation: smP3 var(--T) infinite; }
 
 /* The summary card, as it looks in the app: a header that names what was read, the gist large, numbered points, date chips */
-.sc-sum .sm-card { top: 13%; bottom: 7%; left: 7%; right: 7%; font-size: 1.32em; padding: 0 0 .6em; overflow: hidden; border-radius: 1em; display: flex; flex-direction: column; }
+.sc-sum .sm-card { top: 6%; bottom: 6%; left: 5%; right: 5%; font-size: 1.32em; padding: 0 0 .6em; overflow: hidden; border-radius: 1em; display: flex; flex-direction: column; }
 .sm-head { padding: .75em .95em .7em; background: radial-gradient(120% 160% at 0 0, #eef2ff, transparent 55%), radial-gradient(120% 160% at 100% 0, #f6eefe, transparent 60%), #f8f9fc; border-bottom: 1px solid rgba(17, 17, 17, .05); display: grid; gap: .25em; }
 .sm-eye { display: inline-flex; align-items: center; gap: .35em; font-size: .52em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5b5fc7; }
 .sm-eye .i { width: 1.15em; height: 1.15em; } .sm-eye i { font-style: normal; color: #a3a7b0; }
@@ -759,7 +738,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* Help that shows you: Navoro, drawn with its own styles. Ask a question; it rings the button to press and explains it.
    Here: "How do I hide what can wait?" → Choose Timely → Click Focus, and the day thins out to what matters. */
-.sc-help { --T: 22s; background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); --np: #FAF8F3; --nl: #E3E2DB; --nl2: #C7C8C1; --nk: #111210; --nk2: #2b2c28; --ns: #6F716A; }
+.sc-help { --T: 16s; background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); --np: #FAF8F3; --nl: #E3E2DB; --nl2: #C7C8C1; --nk: #111210; --nk2: #2b2c28; --ns: #6F716A; }
 .hx-app { position: absolute; left: 1.4em; top: 1.3em; width: 36.4em; height: 26.8em; background: #fff; border-radius: 1em; box-shadow: 0 1.2em 2.4em -1.2em rgba(22, 90, 60, .45); overflow: hidden; }
 .hx-app > * { position: absolute; }
 .hx-t { left: 1.2em; top: .95em; display: flex; align-items: center; gap: .4em; font-weight: 600; } .hx-t i { width: .4em; height: .4em; border-radius: 50%; background: #c29a5b; }
@@ -818,7 +797,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* Capture now, sort later: the Universal Board, drawn with the app's own styles, feeding each tool in turn.
    One 16s loop, four 4s scenes. Each scene: lift a card, carry it over, drop it, and it becomes that tool's card. */
-.sc-uni { --T: 25s; background: linear-gradient(#dfe4f6, #eef1fa 60%, #f7f8fc); font-family: Inter, "SF Pro Text", -apple-system, system-ui, sans-serif; }
+.sc-uni { --T: 18s; background: linear-gradient(#dfe4f6, #eef1fa 60%, #f7f8fc); font-family: Inter, "SF Pro Text", -apple-system, system-ui, sans-serif; }
 .sc-uni .i { width: 1em; height: 1em; flex: none; }
 .ub-panel { position: absolute; left: 4cqw; top: 9cqw; width: 37cqw; height: 57cqw; background: #fff; border: 1px solid rgba(17,17,17,.08); border-radius: 2.4cqw; box-shadow: 0 .3cqw .9cqw rgba(17,17,17,.05), 0 2.7cqw 6cqw -1.8cqw rgba(17,17,17,.22); padding: 2.1cqw; display: flex; flex-direction: column; gap: 1.5cqw; }
 .ub-head { display: flex; align-items: center; font-size: 2.1cqw; } .ub-head b { font-weight: 600; }
@@ -828,7 +807,7 @@ p { margin: 0; text-wrap: pretty; }
 .ubr { display: flex; align-items: center; gap: 1.4cqw; height: 6cqw; margin-bottom: .9cqw; padding: 0 1.5cqw; border: 1px solid rgba(17,17,17,.08); border-radius: 1.5cqw; background: #fff; font-size: 2.1cqw; white-space: nowrap; overflow: hidden; transform-origin: top; }
 .ubr .i, .ubg-card .i, .l-note .i { color: #9a9ea6; width: 2.3cqw; height: 2.3cqw; }
 /* the destination: one small, faithful view of each tool */
-.ubv { position: absolute; left: 45cqw; top: 9cqw; width: 51cqw; height: 57cqw; opacity: 0; }
+.ubv { position: absolute; left: 45cqw; top: 9cqw; width: 51cqw; height: 57cqw; opacity: 0; background: #eceff9; box-shadow: 0 0 0 1.2cqw #eceff9; border-radius: 1cqw; }
 .ubv-h { display: flex; align-items: center; gap: 1.2cqw; font-size: 3.2cqw; font-weight: 600; letter-spacing: -.01em; height: 5cqw; } .ubv-h i { width: 1.2cqw; height: 1.2cqw; border-radius: 50%; }
 .tk-col { position: absolute; top: 7cqw; left: 0; width: 31cqw; bottom: 0; border-radius: 3cqw; border: 1px solid rgba(101,114,168,.35); background: linear-gradient(#eff1f8 0, #fff 22cqw); box-shadow: 0 .15cqw .3cqw rgba(17,17,17,.04), 0 2.7cqw 5.4cqw -4.5cqw rgba(102,115,170,.82); }
 .tk-h { display: flex; align-items: center; gap: 1.2cqw; padding: 2.1cqw 2.1cqw 1.2cqw; font-size: 2.1cqw; } .tk-h b { font-weight: 600; }
@@ -1092,7 +1071,6 @@ footer .end { margin-left: auto; }
         <a href="#idea">The idea</a>
         <a href="#tour">Inside Sedi</a>
         <a href="#features">Features</a>
-        <a href="#how">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="#guides">Free guides</a>
         <a href="#questions">Questions</a>
@@ -1106,7 +1084,7 @@ footer .end { margin-left: auto; }
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="sky" aria-hidden="true"><b class="glow"></b><div class="waves" aria-hidden="true"><svg viewBox="0 0 2400 140" preserveAspectRatio="none"><path class="w1" d="M0 60 C108 46 192 46 300 60 S492 74 600 60 C708 46 792 46 900 60 S1092 74 1200 60 C1308 46 1392 46 1500 60 S1692 74 1800 60 C1908 46 1992 46 2100 60 S2292 74 2400 60 V140 H0 Z"/></svg><svg viewBox="0 0 2400 140" preserveAspectRatio="none"><path class="w2" d="M0 60 C108 50 192 50 300 60 S492 70 600 60 C708 50 792 50 900 60 S1092 70 1200 60 C1308 50 1392 50 1500 60 S1692 70 1800 60 C1908 50 1992 50 2100 60 S2292 70 2400 60 V140 H0 Z"/></svg><svg viewBox="0 0 2400 140" preserveAspectRatio="none"><path class="w3" d="M0 60 C108 53 192 53 300 60 S492 67 600 60 C708 53 792 53 900 60 S1092 67 1200 60 C1308 53 1392 53 1500 60 S1692 67 1800 60 C1908 53 1992 53 2100 60 S2292 67 2400 60 V140 H0 Z"/></svg></div></div>
+    <div class="sky" aria-hidden="true"><b class="glow"></b></div>
     <div class="wrap hero-copy">
       <p class="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="atom-mark"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg><b>Sedi</b><i aria-hidden="true"></i><span>Your personal operating system</span></p>
       <h1 id="hero-title">Everything in its place.</h1>
@@ -1278,7 +1256,7 @@ footer .end { margin-left: auto; }
       <div class="story" id="story">
       <ol class="steps">
         <li class="step" data-k="unload">
-          <div class="step-stage"><div class="stage" data-k="unload" role="img" aria-label="Unload: a rambling voice note becomes four ticked cards (call the dentist, buy oat milk, finish the pitch deck by Friday, send Maya the photos) while the small talk about the weather, a coffee place and a barking dog fades out."><span class="stage-tag">Atom · Unload</span><div class="fx sc-unload">
+          <div class="step-stage"><span class="stage-tag">Atom · Unload</span><div class="stage" data-k="unload" role="img" aria-label="Unload: a rambling voice note becomes four ticked cards (call the dentist, buy oat milk, finish the pitch deck by Friday, send Maya the photos) while the small talk about the weather, a coffee place and a barking dog fades out."><div class="fx sc-unload">
   <div class="tray">
     <div class="trh"><span class="seg3"><span>Ask</span><span class="on">Unload</span></span><span class="ears"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Private</span></div>
     <div class="u-live"><i class="ul-mic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></i><span class="ul-wave"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span><span>Listening…</span></div>
@@ -1291,7 +1269,7 @@ footer .end { margin-left: auto; }
           <p>Most stress comes from open loops: things you mean to do and keep remembering. Talk for a minute. Sedi pulls out the tasks and leaves the small talk behind.</p>
         </li>
         <li class="step" data-k="uni">
-          <div class="step-stage"><div class="stage" data-k="uni" role="img" aria-label="Using the Universal Board: “Call the landlord” is dragged into Taskly and becomes a task; “Gift: pottery class” onto a Boardly board as a note; “Dentist” onto 3pm in Timely as an event; “Podcast idea” into Brainly as a note."><span class="stage-tag">Universal Board</span><div class="fx sc-uni"><div class="ub-panel"><div class="ub-head"><b>Universal Board</b><span class="ub-count"><span class="ubn ubn0">4/25</span><span class="ubn ubn1">3/25</span><span class="ubn ubn2">2/25</span><span class="ubn ubn3">1/25</span><span class="ubn ubn4">0/25</span></span></div><div class="ub-in"><span>Capture something…</span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></div><div class="ub-list"><div class="ubr ubr0"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Call the landlord</span></div><div class="ubr ubr1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Gift: pottery class</span></div><div class="ubr ubr2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Dentist</span></div><div class="ubr ubr3"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Podcast idea</span></div></div></div><div class="ubv ubs0"><div class="ubv-h"><i style="background:#6e7fc4"></i>Taskly</div><div class="tk-col"><div class="tk-h"><span class="tk-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8.5 5"/><path d="M4 13.5l1.5 1.5 3-3"/><path d="M11.5 7h8.5M11.5 14h8.5M11.5 19.5h6"/></svg></span><b>To do</b><span class="tk-n"><span class="a">0/7</span><span class="b">1/7</span></span></div><div class="tk-add">+ Add task</div></div></div>
+          <div class="step-stage"><span class="stage-tag">Universal Board</span><div class="stage" data-k="uni" role="img" aria-label="Using the Universal Board: “Call the landlord” is dragged into Taskly and becomes a task; “Gift: pottery class” onto a Boardly board as a note; “Dentist” onto 3pm in Timely as an event; “Podcast idea” into Brainly as a note."><div class="fx sc-uni"><div class="ub-panel"><div class="ub-head"><b>Universal Board</b><span class="ub-count"><span class="ubn ubn0">4/25</span><span class="ubn ubn1">3/25</span><span class="ubn ubn2">2/25</span><span class="ubn ubn3">1/25</span><span class="ubn ubn4">0/25</span></span></div><div class="ub-in"><span>Capture something…</span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></div><div class="ub-list"><div class="ubr ubr0"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Call the landlord</span></div><div class="ubr ubr1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Gift: pottery class</span></div><div class="ubr ubr2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Dentist</span></div><div class="ubr ubr3"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13.5 6.5l4 4"/></svg><span>Podcast idea</span></div></div></div><div class="ubv ubs0"><div class="ubv-h"><i style="background:#6e7fc4"></i>Taskly</div><div class="tk-col"><div class="tk-h"><span class="tk-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8.5 5"/><path d="M4 13.5l1.5 1.5 3-3"/><path d="M11.5 7h8.5M11.5 14h8.5M11.5 19.5h6"/></svg></span><b>To do</b><span class="tk-n"><span class="a">0/7</span><span class="b">1/7</span></span></div><div class="tk-add">+ Add task</div></div></div>
 <div class="ubv ubs1"><div class="ubv-h"><i style="background:#3f9e6e"></i>Boardly</div><div class="bd-tabs"><span>Health</span><span class="on"><i></i>Relationships</span><span>Work</span></div><div class="bd-canvas"></div></div>
 <div class="ubv ubs2"><div class="ubv-h"><i style="background:#c29a5b"></i>Timely</div><div class="tm-day"><div class="tm-r" style="top:0"><span>2pm</span></div><div class="tm-r" style="top:25%"><span>3pm</span></div><div class="tm-r" style="top:50%"><span>4pm</span></div><div class="tm-r" style="top:75%"><span>5pm</span></div></div></div>
 <div class="ubv ubs3"><div class="ubv-h"><i style="background:#9a8fd6"></i>Brainly</div><div class="br-canvas"><div class="br-note old" style="--note:#dff0fb"><em>📚</em><b>Books to read</b><small>For the 12-book…</small></div></div></div><div class="ubl ubs0 l-task"><i class="chk"></i><span>Call the landlord</span></div>
@@ -1303,7 +1281,7 @@ footer .end { margin-left: auto; }
           <p>Thoughts arrive at the wrong moment. Jot them on the Universal Board, then drag each one into a tool, where it becomes a task, a note or an event.</p>
         </li>
         <li class="step" data-k="rem">
-          <div class="step-stage"><div class="stage" data-k="rem" role="img" aria-label="A reminder is written, set for tonight and pinned to the Today lane of the cork board."><span class="stage-tag">Timely · Reminders</span><div class="fx sc-rem"><div class="cork">
+          <div class="step-stage"><span class="stage-tag">Timely · Reminders</span><div class="stage" data-k="rem" role="img" aria-label="A reminder is written, set for tonight and pinned to the Today lane of the cork board."><div class="fx sc-rem"><div class="cork">
   <div class="comp"><i class="bpin"></i><small>NEW REMINDER</small><div class="rin"><span class="typed">Take out the recycling</span><span class="ph">Remind me to…</span></div>
     <small>WHEN?</small><div class="chips"><span>In 1 hour</span><span class="tn">Tonight</span><span>Tomorrow 9am</span><span>Saturday</span></div>
     <div class="cf"><span><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="t0">No time</span><span class="t1">Today · 8pm</span></span><i class="pinit"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5h6l-1 5 3 3H7l3-3z"/><path d="M12 12.5v7"/></svg>Pin it</i></div></div>
@@ -1316,7 +1294,7 @@ footer .end { margin-left: auto; }
           <p>Write it, tap “Tonight” and pin it. Send it to Apple Reminders when you want a nudge on your phone.</p>
         </li>
         <li class="step" data-k="plan">
-          <div class="step-stage"><div class="stage" data-k="plan" role="img" aria-label="In Timely’s Projects view, “Sketch the plan” is dragged from Ideas to In motion."><span class="stage-tag">Timely · Projects</span><div class="fx sc-plan">
+          <div class="step-stage"><span class="stage-tag">Timely · Projects</span><div class="stage" data-k="plan" role="img" aria-label="In Timely’s Projects view, “Sketch the plan” is dragged from Ideas to In motion."><div class="fx sc-plan">
   <div class="pt"><span class="ptabs"><span class="on"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="6.2" y="7.2" width="5.3" height="4.3" rx="1"/><rect x="13.3" y="7.2" width="4.5" height="6.3" rx="1"/><rect x="6.2" y="13.6" width="5.3" height="3.2" rx="1"/></svg>Projects</span><span><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Goals</span></span><span class="pnav"><i><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></i>1/2<i><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></i></span><span class="padd"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add project</span></div>
   <div class="pcols">
     <div class="pcol"><div class="pch"><b>Ideas</b><i class="cnt"><span class="k p1">2</span><span class="k p2">1</span></i></div><div class="tb"><div class="add"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add task</div><div class="tc"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17" r=".9" fill="currentColor"/></svg><span><b>List three risks</b></span></div></div></div>
@@ -1330,7 +1308,7 @@ footer .end { margin-left: auto; }
           <p>Break a project into stages, then move each step along as the work happens.</p>
         </li>
         <li class="step" data-k="talk">
-          <div class="step-stage"><div class="stage" data-k="talk" role="img" aria-label="Asked “What did I want to change after Sunday’s reflection?”, the assistant answers “Fewer meetings before noon, and your phone off after 9pm,” citing the Brainly note “Sunday reflection.”"><span class="stage-tag">Atom · Ask your notes</span><div class="fx sc-talk">
+          <div class="step-stage"><span class="stage-tag">Atom · Ask your notes</span><div class="stage" data-k="talk" role="img" aria-label="Asked “What did I want to change after Sunday’s reflection?”, the assistant answers “Fewer meetings before noon, and your phone off after 9pm,” citing the Brainly note “Sunday reflection.”"><div class="fx sc-talk">
   <div class="tray">
     <div class="trh"><span class="trs">On-device AI</span><span class="ears"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Private</span><span class="tmore"><b></b><b></b><b></b></span><i><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></i></div>
     <div class="tro">
@@ -1347,7 +1325,7 @@ footer .end { margin-left: auto; }
           <p>Ask about anything you wrote. Sedi reads your own notes on your device and links you to the one it used.</p>
         </li>
         <li class="step" data-k="sum">
-          <div class="step-stage"><div class="stage" data-k="sum" role="img" aria-label="Summarize: a note comparing two kitchen contractors is read on this device and turned into one line and three key points."><span class="stage-tag">Summarize</span><div class="fx sc-sum">
+          <div class="step-stage"><span class="stage-tag">Summarize</span><div class="stage" data-k="sum" role="img" aria-label="Summarize: a note comparing two kitchen contractors is read on this device and turned into one line and three key points."><div class="fx sc-sum">
   <div class="sm-note">
     <div class="sm-h"><b>🔨 Kitchen reno</b><span class="sm-btn"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.7 5.1 5.3 1.7-5.3 1.7L12 17.1l-1.7-5.1L5 10.3l5.3-1.7Z"/></svg>Summarize</span></div>
     <p class="sm-text">Got three quotes back. Dave’s is the cheapest at $14,200 but he can’t start until March. Bright Build is $16,800 and could start in two weeks, and they did my neighbour’s place which looked great. Still need to pick tiles before anyone starts. Sarah thinks we should wait for Dave to save money, I’m leaning towards Bright Build because I want it done before the baby comes in May.</p>
@@ -1369,7 +1347,7 @@ footer .end { margin-left: auto; }
           <p>Turn a long note into one line and its key points, privately, on your own computer.</p>
         </li>
         <li class="step" data-k="navoro">
-          <div class="step-stage"><div class="stage" data-k="navoro" role="img" aria-label="Sedi's real help guide, Navoro: asked “How do I hide what can wait?”, it rings the Timely button and explains step 1, then rings the Focus switch for step 2. Focus turns on and three tasks that can wait are tucked away."><span class="stage-tag">Navoro · Help</span><div class="fx sc-nvr">
+          <div class="step-stage"><span class="stage-tag">Navoro · Help</span><div class="stage" data-k="navoro" role="img" aria-label="Sedi's real help guide, Navoro: asked “How do I hide what can wait?”, it rings the Timely button and explains step 1, then rings the Focus switch for step 2. Focus turns on and three tasks that can wait are tucked away."><div class="fx sc-nvr">
   <img class="f1" src="img/navoro/1-ask.webp" width="1600" height="1200" alt="" loading="lazy" decoding="async">
   <img class="f2" src="img/navoro/2-step1.webp" width="1600" height="1200" alt="" loading="lazy" decoding="async">
   <img class="f3" src="img/navoro/3-step2.webp" width="1600" height="1200" alt="" loading="lazy" decoding="async">
@@ -1450,34 +1428,6 @@ footer .end { margin-left: auto; }
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Optional on-device AI, so your words never leave your computer</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>A built-in library on habits, focus and communication to learn from</li>
         </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" id="how" aria-labelledby="how-title">
-    <div class="wrap how">
-      <div class="head"><span class="label">How it works</span><h2 id="how-title">Everything lives on your device.</h2>
-        <p class="lede">Sedi is a website that behaves like an app. It arrives once, then runs on your own computer or phone. Nothing about your life is stored anywhere else.</p></div>
-      <div class="how-grid">
-        <div class="how-pic" aria-hidden="true">
-          <div class="hp-device"><span class="hp-cap">Your device</span>
-            <div class="hp-row main"><b>Sedi</b><small>Taskly, Boardly, Timely, Brainly and Atom</small></div>
-            <div class="hp-row"><b>Your cards</b><small>Saved in your browser, only here</small></div>
-            <div class="hp-row"><b>Offline copy</b><small>Opens with no internet</small></div>
-            <div class="hp-row"><b>Private AI</b><small>Optional, and it runs right here</small></div>
-          </div>
-          <div class="hp-out">
-            <div class="hp-ext"><i class="in"></i><b>The app</b><small>arrives once</small></div>
-            <div class="hp-ext"><i class="out"></i><b>Your calendar</b><small>only when you press Send</small></div>
-            <div class="hp-ext"><i class="in"></i><b>The AI model</b><small>once, if you turn it on</small></div>
-          </div>
-        </div>
-        <ol class="how-points">
-          <li><b>No account, no server.</b> There’s nothing to sign in to and no database holding your notes.</li>
-          <li><b>Works offline.</b> After your first visit, Sedi opens instantly, even with no connection.</li>
-          <li><b>AI that comes to you.</b> Turn it on and a small model downloads once, then thinks on your device. Your words don’t travel.</li>
-          <li><b>Updates never touch your data.</b> New versions replace the app, not what you’ve written. Download a backup any time.</li>
-        </ol>
       </div>
     </div>
   </section>
@@ -1669,7 +1619,7 @@ footer .end { margin-left: auto; }
   <div class="wrap">
     <a class="brand" href="#main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="atom-mark"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg>Sedi</a>
     <nav aria-label="Footer">
-      <a href="#idea">The idea</a><a href="#pricing">Pricing</a><a href="#questions">Questions</a><a href="#guides">Free guides</a><a href="help.html">Help</a><a href="legal/terms.html">Terms</a><a href="legal/privacy.html">Privacy</a><a href="legal/refunds.html">Refunds</a><a href="../">Open Sedi</a>
+      <a href="#idea">The idea</a><a href="#pricing">Pricing</a><a href="#questions">Questions</a><a href="#guides">Free guides</a><a href="help.html">Help</a><a href="legal/how-it-works.html">How it works</a><a href="legal/terms.html">Terms</a><a href="legal/privacy.html">Privacy</a><a href="legal/refunds.html">Refunds</a><a href="../">Open Sedi</a>
     </nav>
     <span class="end">© 2026 Sedi · No cookies, no analytics</span>
   </div>
