@@ -607,6 +607,30 @@ test.describe('assistant', () => {
     expect(await notes()).toBe(1);
   });
 
+  test('Asking your notes gets the answer from the note, and Summarize takes a whole group', async ({ page }) => {
+    await open(page, 'home');
+    await loadFixture(page);
+    await page.evaluate(async () => {
+      const s = await import('/js/store.js');
+      s.createCard({ type: 'note', tool: 'brainly', title: 'Car stuff', description: 'Insurance renews on March 3. The mechanic said the brakes have about six months left.' });
+      s.createCard({ type: 'note', tool: 'brainly', title: 'Call with Priya', description: 'Talked about the launch. Priya wants the pricing page done before the Feb 10 demo. Next check-in is Thursday at 2pm.' });
+      s.createCard({ type: 'note', tool: 'brainly', title: 'Diary', description: 'The brakes secret', meta: { locked: true } });
+    });
+    await page.keyboard.press('ControlOrMeta+k');
+    const ask = async q => { await page.locator('.as-input').fill(q); await page.locator('.as-input').press('Enter'); };
+    await ask('when does my car insurance renew?');
+    await expect(page.locator('.as-quote').last()).toHaveText(/Insurance renews on March 3/);
+    await ask('when is the next check-in with Priya?');
+    await expect(page.locator('.as-quote').last()).toHaveText(/Thursday at 2pm/);
+    await expect(page.locator('.as-quote').last()).not.toHaveText(/Talked about/);
+    await ask('what did I say about the brakes');
+    await expect(page.locator('.as-quote').last()).toHaveText(/six months/);
+    await expect(page.locator('.as-output')).not.toContainText('secret');
+    await ask('summarize my goals');
+    await expect(page.locator('.sum-pick strong')).toHaveText('Summarize your goals?');
+    await expect(page.locator('.sum-pick-foot .btn')).toBeEnabled();
+  });
+
   test('Unload: filler never shows, small talk clears in one tap, and you can type instead of talking', async ({ page }) => {
     await open(page, 'home');
     await loadFixture(page);

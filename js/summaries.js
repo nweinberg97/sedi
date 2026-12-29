@@ -54,7 +54,7 @@ function compress(s, max = 14) {
 const head = l => compress(l.replace(/^[-*•]\s*|^\[[ x]\]\s*|^\d+[.)]\s*/i, '').split(/:\s|\s[–—-]\s/)[0], 6);
 
 const DOW = '(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?';
-const MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*';
+const MON = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const FACTS = [
   ['date', new RegExp(`\\b(?:${DOW}|${MON}\\.? \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2} ${MON}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|today|tonight|tomorrow|next week|this week(?:end)?)\\b`, 'gi')],
   ['time', /\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b|\b\d{1,2}:\d{2}\b/gi],
@@ -113,10 +113,15 @@ export function digest(c) {
   const scored = sentences.map((s, i) => {
     const ws = words(s);
     const len = wordCount(s);
-    return { s, i, score: ws.reduce((a, w) => a + (freq[w] > 1 ? freq[w] : 0) + (titleWords.has(w) ? 2 : 0), 0) / Math.sqrt(ws.length || 1) + (i === 0 ? 1 : 0) - (len > 30 ? 1.5 : 0) };
+    // Sentences that carry a date, time, amount or name are the ones people look for later.
+    const hasFact = FACTS.some(([, re]) => new RegExp(re.source, 'i').test(s)) || /\b\d/.test(s);
+    const names = (s.slice(1).match(/\b[A-Z][a-z]{2,}/g) || []).length;
+    const thin = ws.length < 3; // "Talked about the launch."
+    return { s, i, score: ws.reduce((a, w) => a + (freq[w] > 1 ? freq[w] : 0) + (titleWords.has(w) ? 2 : 0), 0) / Math.sqrt(ws.length || 1)
+      + (i === 0 && !thin ? 1 : 0) + (hasFact ? 1.5 : 0) + Math.min(names, 2) * 0.5 - (thin ? 1.5 : 0) - (len > 30 ? 1.5 : 0) };
   });
   const best = scored.slice().sort((a, b) => b.score - a.score);
-  const keep = best.slice(0, total > 120 ? 4 : total > 60 ? 3 : 2).sort((a, b) => a.i - b.i);
+  const keep = best.slice(0, total > 120 ? 4 : total > 45 ? 3 : 2).sort((a, b) => a.i - b.i);
   const [first, ...rest] = keep.map(k => compress(k.s, 14));
   return { headline: first, points: rest, facts, short: false };
 }
@@ -309,19 +314,29 @@ export function openSummary(cards, { title } = {}) {
     const parts = [];
     if (r.overview) parts.push(h('div', { class: 'sum-overview' }, ...renderText(r.overview)));
     if (r.items.length === 1) { const x = r.items[0]; parts.push(...(x.ai ? renderText(x.text) : renderDigest(x.digest || digest(x.c)))); }
-    else parts.push(h('ul', { class: 'sum-list' }, r.items.map(x => h('li', {}, h('b', {}, x.c.title), h('span', {}, x.ai ? x.text.split('\n')[0] : (x.digest || digest(x.c)).headline)))));
+    else {
+      // Cards with words get a line each; cards that are only a title share one line, so nothing repeats.
+      const line = x => { const d = x.digest || digest(x.c); return { head: x.ai ? x.text.split('\n')[0] : d.headline, when: d.facts.filter(f => /^(?:On|Due) /.test(f))[0] || '' }; };
+      const worded = r.items.filter(x => x.ai || noteText(x.c) || x.c.meta?.smart?.specific);
+      const bare = r.items.filter(x => !worded.includes(x));
+      const dated = r.items.map(x => ({ x, when: line(x).when })).filter(o => o.when);
+      if (!r.overview) parts.push(h('p', { class: 'sum-one' }, [`${r.items.length} cards`, dated.length ? `${dated.length} with a date` : '', bare.length ? `${bare.length} with just a title` : ''].filter(Boolean).join(', ') + '.'));
+      if (worded.length) parts.push(h('ul', { class: 'sum-list' }, worded.map(x => { const l = line(x); return h('li', {}, h('b', {}, x.c.title), h('span', {}, l.head), l.when ? h('small', { class: 'sum-when' }, l.when) : null); })));
+      if (bare.length) parts.push(h('p', { class: 'sum-bare' }, h('span', { class: 'sum-facts-label' }, worded.length ? 'Just titles' : 'Titles'), bare.map(x => { const w = line(x).when; return x.c.title + (w ? ` (${w.toLowerCase()})` : ''); }).join(' · ')));
+      plain = [r.overview, ...worded.map(x => `${x.c.title}: ${line(x).head}${line(x).when ? ` (${line(x).when})` : ''}`), bare.length ? `Just titles: ${bare.map(x => x.c.title).join(', ')}` : ''].filter(Boolean).join('\n');
+    }
     out.replaceChildren(...parts);
-    plain = [r.overview, ...r.items.map(x => (one ? x.text : `${x.c.title}: ${x.ai ? x.text.split('\n')[0] : (x.digest || digest(x.c)).headline}`))].filter(Boolean).join('\n');
+    if (one) plain = [r.overview, r.items[0].text].filter(Boolean).join('\n');
     const who = r.who || {};
     const aiDone = one ? r.items[0].ai : !!r.overview;
     status.replaceChildren(icon(who.kind === 'engine' && aiDone ? 'sparkle' : 'lock'),
       aiDone ? (who.kind === 'engine' ? `Summarized by ${r.by}. Only ${one ? 'this card was' : 'these cards were'} read.` : `Summarized by ${r.by}. Nothing left this device.`)
-        : r.failed ? `${whyFailed(r.failed)} So this is a quick version made without AI. Press Summarize again to retry.`
+        : r.failed ? `${whyFailed(r.failed)} So this is a quick version made without AI. You can try again later.`
           : one ? 'This card is short enough that it’s already its own summary.' : 'Each card in a line.');
     if (r.skipped) out.append(h('p', { class: 'sum-skip' }, `${r.skipped} locked card${r.skipped === 1 ? ' was' : 's were'} left out.`));
   }).catch(err => {
     bar.hidden = true;
     out.replaceChildren(...renderDigest(digest(list[0])));
-    status.replaceChildren(icon('lock'), `${whyFailed(err?.message || String(err))} So this is a quick version made without AI. Press Summarize again to retry.`);
+    status.replaceChildren(icon('lock'), `${whyFailed(err?.message || String(err))} So this is a quick version made without AI. You can try again later.`);
   });
 }

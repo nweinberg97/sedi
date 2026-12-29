@@ -5055,3 +5055,14 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 .sum-progress { height: 6px; border-radius: 999px; background: var(--well); overflow: hidden; }
 .sum-progress > span { display: block; height: 100%; width: 0; background: var(--ink); border-radius: inherit; transition: width .3s ease; }
 .sum-progress[hidden] { display: none; }
+
+/* Atom answering from your notes */
+.as-answer p { margin: 0 0 6px; }
+.as-quote { margin: 4px 0 8px; padding: 8px 12px; border-left: 3px solid var(--line, #ddd); background: var(--paper-2, rgba(0,0,0,.03)); border-radius: 0 8px 8px 0; }
+.as-quote p { margin: 0 0 4px; }
+.as-quote p:last-child { margin-bottom: 0; }
+.sum-list .sum-when { display: block; color: var(--faint); margin-top: 2px; }
+.sum-out .sum-bare { margin: 14px 0 0; line-height: 1.6; font-size: 13.5px; color: var(--muted); }
+.sum-bare .sum-facts-label { color: var(--ink); }
+.sum-out > .sum-one:first-child { margin-top: 6px; }
+.sum-bare .sum-facts-label { margin-right: 8px; }
