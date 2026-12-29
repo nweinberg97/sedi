@@ -91,7 +91,7 @@
 
   // Animated scenes only play while they are on screen, so the page stays smooth.
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (!e.target.closest('.story-frame')) e.target.classList.toggle('off', !e.isIntersecting); }), { rootMargin: '120px 0px' });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (!e.target.closest('#story')) e.target.classList.toggle('off', !e.isIntersecting); }), { rootMargin: '120px 0px' });
     document.querySelectorAll('.fx').forEach(fx => { fx.classList.add('off'); io.observe(fx); });
   }
 
@@ -106,83 +106,41 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
-  // The name, felt: points drift, then find their places in sequence (Seder), then settle and rest (Sedēre).
-  const nb = document.getElementById('name-bg');
-  if (nb && nb.getContext) {
-    const g = nb.getContext('2d'), roots = [...document.querySelectorAll('#name .root')];
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, dots = [], on = false, t0 = performance.now();
-    const CYCLE = 26000; // drift 6s · order 8s · rest 8s · loosen 4s
-    const ease = x => (x < 0 ? 0 : x > 1 ? 1 : x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
-    const size = () => {
-      const r = devicePixelRatio || 1, b = nb.getBoundingClientRect();
-      W = b.width; H = b.height; nb.width = W * r; nb.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
-      const gap = 36, cols = Math.floor((W - 40) / gap), rows = Math.floor((H - 40) / gap);
-      const ox = (W - (cols - 1) * gap) / 2, oy = (H - (rows - 1) * gap) / 2;
-      dots = [];
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) dots.push({ gx: ox + x * gap, gy: oy + y * gap, rx: Math.random() * W, ry: Math.random() * H, ph: Math.random() * 6.28, sp: .3 + Math.random() * .5, k: (y * cols + x) });
-      dots.forEach(d => { d.k /= dots.length; });
-    };
+  // The name, felt: the places are set in turn (Seder), then you sit and it settles (Sedēre). Once, when in view.
+  const scene = document.getElementById('name-scene');
+  if (scene) {
+    const roots = [...document.querySelectorAll('#name .root')];
     const lit = name => roots.forEach(r => r.classList.toggle('lit', r.dataset.root === name));
-    let lastLit = '';
-    const frame = now => {
-      if (on) {
-        const t = still ? 15000 : (now - t0) % CYCLE, s = now / 1000;
-        g.clearRect(0, 0, W, H);
-        const phase = t < 6000 ? 'drift' : t < 14000 ? 'seder' : t < 22000 ? 'sedere' : 'loosen';
-        const want = phase === 'seder' ? 'seder' : phase === 'sedere' ? 'sedere' : '';
-        if (want !== lastLit) { lit(want); lastLit = want; }
-        for (const d of dots) {
-          const wx = d.rx + Math.sin(s * d.sp + d.ph) * 14, wy = d.ry + Math.cos(s * d.sp * .8 + d.ph) * 10; // where it wanders
-          let m; // 0 = wandering, 1 = in its place
-          if (phase === 'drift') m = 0;
-          else if (phase === 'seder') m = ease(((t - 6000) / 8000 - d.k * .55) / .45); // one after another, in reading order
-          else if (phase === 'sedere') m = 1;
-          else m = 1 - ease((t - 22000) / 4000);
-          const sink = phase === 'sedere' ? ease((t - 14000) / 3000) * 6 + Math.sin(s * .6) * .6 : phase === 'loosen' ? 6 * (1 - ease((t - 22000) / 2500)) : 0;
-          const x = wx + (d.gx - wx) * m, y = wy + (d.gy - wy) * m + sink * m;
-          const a = .17 + .12 * m + (phase === 'sedere' ? .05 : 0);
-          g.beginPath(); g.arc(x, y, 1.6 + m * .7, 0, 6.2832); g.fillStyle = `rgba(31, 111, 174, ${a})`; g.fill();
-        }
-      }
-      requestAnimationFrame(frame);
+    let timers = [];
+    const start = () => {
+      timers.forEach(clearTimeout); scene.classList.remove('play', 'settled'); void scene.offsetWidth;
+      scene.classList.add('play'); lit('seder');
+      timers = [setTimeout(() => { scene.classList.add('settled'); lit('sedere'); }, 6600)];
     };
-    size(); addEventListener('resize', size);
-    if ('IntersectionObserver' in window) new IntersectionObserver(es => { on = es[0].isIntersecting; if (on) t0 = performance.now(); else lit(''); }, { threshold: .2 }).observe(nb);
-    else on = true;
-    requestAnimationFrame(frame);
+    if ('IntersectionObserver' in window) {
+      let shown = false;
+      new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !shown) { shown = true; start(); } if (!v && es[0].intersectionRatio === 0) shown = false; }, { threshold: [0, .5] }).observe(scene);
+    } else start();
   }
-  // Features story (wide screens): the scenes move into one window that stays put; only the step being read plays, from its start
+  // A day with Sedi: each scene plays once, from its start, when it's well in view, then holds on how it ends.
   const story = document.getElementById('story');
   if (story && 'IntersectionObserver' in window) {
-    const frame = story.querySelector('.story-frame');
-    const steps = [...story.querySelectorAll('.step')];
-    const wide = matchMedia('(min-width: 980px)');
-    let watch = null;
-    const play = step => {
-      steps.forEach(s => s.classList.toggle('on', s === step));
-      frame.querySelectorAll('.stage').forEach(st => {
-        const on = st.dataset.k === step.dataset.k, fx = st.querySelector('.fx');
-        st.classList.toggle('on', on);
-        if (!fx) return;
-        if (on && fx.classList.contains('off')) [fx, ...fx.querySelectorAll('*')].forEach(n => n.getAnimations().forEach(a => { a.currentTime = 0; }));
-        fx.classList.toggle('off', !on);
-      });
+    const run = new Map();
+    const play = fx => {
+      const T = parseFloat(getComputedStyle(fx).getPropertyValue('--T')) * 1000 || 17000;
+      [fx, ...fx.querySelectorAll('*')].forEach(n => n.getAnimations().forEach(a => { a.currentTime = 0; }));
+      fx.classList.remove('off');
+      clearTimeout(run.get(fx));
+      run.set(fx, setTimeout(() => fx.classList.add('off'), T * .86)); // stop just before it loops: the finished state stays
     };
-    const layout = () => {
-      if (watch) { watch.disconnect(); watch = null; }
-      if (wide.matches) {
-        story.classList.add('js-story');
-        steps.forEach(s => { const st = s.querySelector('.step-stage .stage'); if (st) frame.appendChild(st); });
-        watch = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) play(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
-        steps.forEach(s => watch.observe(s));
-        play(steps[0]);
-      } else {
-        story.classList.remove('js-story');
-        frame.querySelectorAll('.stage').forEach(st => { const s = steps.find(x => x.dataset.k === st.dataset.k); s?.querySelector('.step-stage')?.appendChild(st); st.classList.remove('on'); st.querySelector('.fx')?.classList.remove('off'); });
-      }
-    };
-    layout();
-    wide.addEventListener('change', layout);
+    story.querySelectorAll('.fx').forEach(fx => fx.classList.add('off'));
+    const seen = new WeakSet();
+    const storyIO = new IntersectionObserver(es => es.forEach(e => {
+      const fx = e.target.querySelector('.fx');
+      if (!fx) return;
+      if (e.isIntersecting && !seen.has(fx)) { seen.add(fx); play(fx); }
+      if (!e.isIntersecting) { seen.delete(fx); clearTimeout(run.get(fx)); fx.classList.add('off'); }
+    }), { threshold: .55 });
+    story.querySelectorAll('.step-stage').forEach(st => storyIO.observe(st));
   }
 })();
