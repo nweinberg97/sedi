@@ -1,10 +1,12 @@
 // Sedi — the universal card: polymorphic routing between tools, ordering, and the shared editor.
 
 import * as store from './store.js';
-import { h, icon, modal, stripHtml, toast, popover, closePopovers, editInline } from './util.js';
+import { h, icon, modal, stripHtml, toast, popover, closePopovers, editInline, uniMark } from './util.js';
 import { crunch } from './sound.js';
 import { dictate as listen, canListen } from './speech.js'; // card mics: instant browser dictation
 
+/** One icon per tool, used everywhere a tool is named (the rail, Move to, summaries). */
+export const TOOL_ICONS = { taskly: 'checklist', boardly: 'board', timely: 'calendar', brainly: 'brain', home: 'home' };
 export const TOOL_NAMES = { taskly: 'Taskly', boardly: 'Boardly', timely: 'Timely', brainly: 'Brainly', universal: 'Universal Board', home: 'Home' };
 export const TYPE_ICON = { goal: 'target', task: 'checklist', note: 'pencil', event: 'calendar', link: 'link' };
 export const typeIcon = type => icon(TYPE_ICON[type] || 'dot', 'type-icon');
@@ -361,7 +363,7 @@ export function moveSelect(card) {
   track.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { track.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const paint = () => {
     tabs.replaceChildren(...groups.map(([g]) => h('button', { class: `mp-tab ${g === group ? 'on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(g === group), onclick: () => { group = g; paint(); track.scrollLeft = 0; } },
-      icon(MOVE_ICONS[g] || 'dot'), g === 'Universal Board' ? 'Universal' : g)));
+      g === 'Universal Board' ? uniMark('mp-uni') : icon(MOVE_ICONS[g] || 'dot'), g === 'Universal Board' ? 'Universal' : g)));
     const list = groups.find(([g]) => g === group)[1];
     track.replaceChildren(...list.map(([v, l]) => h('button', {
       class: `mp-chip ${v === value ? 'on' : ''} ${v === cur ? 'is-here' : ''}`, type: 'button', role: 'option', 'aria-selected': String(v === value), dataset: { value: v },

@@ -1071,7 +1071,8 @@ function toggleDone(id) {
   store.updateCard(id, { meta: { done: on, completedAt: on ? new Date().toISOString() : null } }, { log: on, logLabel: 'Completed' });
   if (on) { checkSound(); toast(`Done: “${truncate(c.title, 32)}”`, { action: 'Undo', onAction: () => store.updateCard(id, { meta: { done: false, completedAt: null } }) }); }
 }
-const routineTag = c => h('span', { class: 'routine-tag' }, icon('repeat'), recurLabel(c.meta));
+// On a card a custom routine just says Custom; hover (or open it) for the full rule.
+const routineTag = c => h('span', { class: 'routine-tag', title: recurLabel(c.meta) }, icon('repeat'), c.meta?.recurrence === 'custom' ? 'Custom' : recurLabel(c.meta));
 
 function eventBlock(c, hourH, key, done, g = gridMin(c.meta.start)) {
   const m = c.meta;
@@ -2613,9 +2614,24 @@ function openArchive() {
         h('button', { class: 'icon-btn xs', 'aria-label': 'Delete now', onclick: () => { trashCard(c.id); fill(); } }, icon('trash')));
     }));
     if (!items.length) list.append(h('p', { class: 'muted' }, 'The archive is empty.'));
+    paintClear(items.length);
+  };
+  // Clear all asks first, right here: the button turns into "Delete all N?" with Yes and Cancel. One Undo brings them back.
+  const clearRow = h('div', { class: 'arch-clear' });
+  const paintClear = (n, asking = false) => {
+    if (!n) return clearRow.replaceChildren();
+    clearRow.replaceChildren(...(asking
+      ? [h('span', { class: 'arch-ask' }, `Delete all ${n} archived item${n === 1 ? '' : 's'}?`),
+        h('button', { class: 'chip', type: 'button', onclick: () => paintClear(n) }, 'Cancel'),
+        h('button', { class: 'chip danger', type: 'button', onclick: () => {
+          const gone = store.cardsWhere(c => isSched(c) && c.meta?.archivedAt).map(c => store.deleteCard(c.id, { silent: true })).filter(Boolean);
+          store.notify({ reason: 'delete' }); fill();
+          toast(`Deleted ${gone.length} archived`, { action: 'Undo', onAction: () => { gone.forEach(c => store.restoreCard(c)); fill(); } });
+        } }, 'Yes, delete all')]
+      : [h('button', { class: 'chip ghost', type: 'button', onclick: () => paintClear(n, true) }, icon('trash'), 'Clear all')]));
   };
   fill();
-  modal({ title: 'Archive', wide: true, body: h('div', {}, h('p', { class: 'muted small' }, 'Past items stay here for 30 days, then delete themselves. Need a long record? Export to your calendar.'), list) });
+  modal({ title: 'Archive', wide: true, body: h('div', {}, h('div', { class: 'arch-top' }, h('p', { class: 'muted small' }, 'Past items stay here for 30 days, then delete themselves. Need a long record? Export to your calendar.'), clearRow), list) });
 }
 
 // ---------- Planning: an animated carousel of lists you can add and reorder (SD-B8, SD-T5–T8) ----------

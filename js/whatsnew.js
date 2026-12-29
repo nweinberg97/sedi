@@ -50,6 +50,11 @@ const DEC29 = [
   { id: '2026-12-29-short', where: 'timely', target: '.event-block', go: view('timely', { timelyMode: 'schedule', timelyView: 'day', timelyAnchor: tomorrow }), title: 'Shorter lengths',
     body: 'Open anything on your schedule and set its length to 5, 10 or 20 minutes. Dragging still moves in 15-minute steps.',
     show: () => { document.querySelector('.event-block:not(.is-routine)')?.click(); setTimeout(() => { const sel = [...document.querySelectorAll('.modal select')].find(x => [...x.options].some(o => o.value === '10')); if (sel) { sel.value = '10'; sel.focus(); } }, 400); } },
+  { id: '2026-12-29-taskly-check', where: 'taskly', target: '.task-card .task-check', go: view('taskly'), title: 'Every task has its circle',
+    body: 'Tick any task to finish it, whichever column it’s in. In Completed the circle stays ticked: tap it and the task goes back to To do.' },
+  { id: '2026-12-29-folder-sum', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Summarize a whole folder',
+    body: 'Open a folder and press Summarize at the top. Its notes come back as one briefing, with what’s coming up. Inside a note, Summarize now stands out too.',
+    show: () => { const f = [...document.querySelectorAll('.b-folder')].find(x => /Life admin/.test(x.textContent)) || document.querySelector('.b-folder'); f?.click(); setTimeout(() => document.querySelector('.fv-sum')?.click(), 700); } },
   { id: '2026-12-29-plan-arrows', where: 'timely', target: '.plan-viewport', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects' }), title: 'Arrows for your projects',
     body: 'Hover over the board and quiet arrows appear in the space beside it, so every project is one click away, even without a trackpad.',
     show: () => document.querySelector('.plan-edge-r:not([hidden])')?.click() },
@@ -82,7 +87,7 @@ export function initWhatsNew({ fresh = false } = {}) {
   if (window.SEDI_SANDBOX) {
     const pill = document.querySelector('.sandbox-pill');
     if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
-    if (!store.pref('tourDec29b')) setTimeout(() => { store.setPref('tourDec29b', true); playTour(); }, 1600);
+    if (!store.pref('tourDec29c')) setTimeout(() => { store.setPref('tourDec29c', true); playTour({ fromNew: true }); }, 1600);
   }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
@@ -175,6 +180,16 @@ function demoDock(el) {
 // ---------- The sandbox tour: every new thing, one after another, with a bar to step through ----------
 let tour = null;
 async function seedDemo() {
+  if (!store.pref('demoDec29c')) {
+    store.setPref('demoDec29c', true);
+    const fid = 'demo-life-admin';
+    const folders = store.get('brainFolders', []);
+    if (!folders.some(f => f.id === fid)) store.set('brainFolders', [...folders, { id: fid, name: 'Life admin', emoji: '🗂️', parentId: null, x: 380, y: 60, color: '#8FB3E8' }]);
+    const add = p => store.createCard(p, { silent: true, log: false });
+    add({ type: 'note', tool: 'brainly', title: 'Taxes 2026', description: '<p>Accountant wants the receipts by March 15. Home office is about 12% of the apartment. Still missing the December bank statement.</p>', meta: { folderId: fid } });
+    add({ type: 'note', tool: 'brainly', title: 'Lease renewal', description: '<p>Lease ends April 30. Landlord offered a 3% increase. Ask about fixing the bathroom fan before signing.</p>', meta: { folderId: fid } });
+    add({ type: 'note', tool: 'brainly', title: 'Passport', description: '<p>Expires in August. Renewal takes about 4 weeks, so apply by June. Need two new photos.</p>', meta: { folderId: fid } });
+  }
   if (!store.pref('demoDec29b')) {
     store.setPref('demoDec29b', true);
     const ahead = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -208,14 +223,16 @@ function closeOpenThings() {
   atom().then(m => m.atomDemo({ close: true }));
   showing?.close();
 }
-export async function playTour() {
+export async function playTour({ fromNew = false } = {}) {
   if (tour) return;
+  const done = seen();
+  const first = fromNew ? Math.max(0, DEC29.findIndex(f => !done.has(f.id))) : 0;
   await seedDemo();
   const bar = h('div', { class: 'wn-tour', role: 'region', 'aria-label': 'What’s new' });
   document.body.append(bar);
   tour = { i: 0, bar };
   requestAnimationFrame(() => bar.classList.add('in'));
-  step(0);
+  step(first);
 }
 async function step(i) {
   if (!tour) return;

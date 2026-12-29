@@ -5182,3 +5182,21 @@ body.is-dragging .plan-edge { display: none; }
 .week-day-head.can-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* Planning: a quiet gutter on each side holds the arrows, so they never sit on a list */
 @media (hover: hover) and (min-width: 900px) { .plan { padding: 0 44px; } }
+
+/* Archive: Clear all, asked first */
+.arch-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.arch-top p { margin: 0; }
+.arch-clear { display: flex; align-items: center; gap: 6px; flex: none; }
+.arch-ask { font-size: 13px; font-weight: 550; margin-right: 2px; }
+.chip.danger { background: #c0392b; color: #fff; border-color: transparent; }
+.chip.danger:hover { background: #a93226; }
+.task-card.done .task-check.ticked { animation: none; }
+/* The little planet wherever the Universal Board is named */
+.mp-uni svg.uni-mark, .sx-ic .uni-mark-wrap svg { width: 16px; height: 16px; }
+.uni-mark-wrap { display: inline-grid; place-items: center; }
+.fv-sum { display: inline-flex; align-items: center; gap: 6px; color: #3f56c9; background: #eef1fd; border-color: transparent; font-weight: 550; }
+.fv-sum:hover { background: #e2e7fc; }
+.fv-sum svg { width: 14px; height: 14px; }
+.rich-toolbar .sum-btn { color: #3f56c9; background: #eef1fd; border-radius: 999px; font-weight: 550; }
+.rich-toolbar .sum-btn:hover { background: #e2e7fc; }
+.sx-chip small { color: var(--faint); font-size: 12px; margin-left: 2px; }

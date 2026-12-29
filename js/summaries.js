@@ -10,11 +10,11 @@
 // AI summaries are cached on the card (meta.summary) and only redone when its text changes.
 
 import * as store from './store.js';
-import { stripHtml, hashStr, h, icon, modal, toast, fmtShortDate } from './util.js';
+import { stripHtml, hashStr, h, icon, modal, toast, fmtShortDate, uniMark } from './util.js';
 import { chat, available, engineConfig, engineLabel } from './engines.js';
 import * as brain from './brain.js';
 import { isPrivate } from './search.js';
-import { TOOL_NAMES } from './cards.js';
+import { TOOL_NAMES, TOOL_ICONS } from './cards.js';
 
 const inflight = new Set();
 const isHtml = s => /<\/?[a-z][\s\S]*>/i.test(s || '');
@@ -292,7 +292,7 @@ function renderDigest(d) {
 
 /** Show a summary of exactly these cards. Says plainly what read them: this device, or the AI engine you chose.
  *  Laid out like a briefing: the one-line gist first, then the key points, then dates and details as chips. */
-const TOOL_ICON = { taskly: 'checklist', boardly: 'target', timely: 'calendar', brainly: 'pencil', universal: 'dot' };
+const TOOL_ICON = TOOL_ICONS;
 const factIcon = f => (/^(?:On|Due) |\b(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d{4}-|today|tomorrow|week/i.test(f) ? 'calendar'
   : /\d(?::\d\d)?\s?(?:am|pm)|\d:\d\d/i.test(f) ? 'clock' : /^Done$/.test(f) ? 'check' : /link/.test(f) ? 'link' : 'dot');
 const chips = facts => h('div', { class: 'sx-chips' }, facts.map(f => h('span', { class: 'sx-chip' }, icon(factIcon(f)), f)));
@@ -345,21 +345,25 @@ export function openSummary(cards, { title, heading } = {}) {
       const done = rows.filter(o => o.x.c.meta?.done || o.x.c.meta?.columnId === 'completed').length;
       const worded = rows.filter(o => o.words), bare = rows.filter(o => !o.words);
       const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
-      const gist = r.overview || [`${rows.length} cards`, dated.length ? `${dated.length} with a date${dated[0] ? `, the first is “${dated[0].x.c.title}”` : ''}` : 'none with a date yet', bare.length ? `${bare.length} still just a title` : ''].filter(Boolean).map(cap).join('. ') + '.';
+      // Dates written in the text ("receipts by March 15") count too, so notes aren't 'without a date'.
+      const said = rows.filter(o => !o.x.c.meta?.date).flatMap(o => o.d.facts.filter(f => factIcon(f) === 'calendar' && !/^(?:On|Due) /.test(f)).slice(0, 2).map(f => ({ f, t: o.x.c.title })));
+      const withDate = dated.length + new Set(said.map(x => x.t)).size;
+      const gist = r.overview || [`${rows.length} cards`, withDate ? `${withDate} with a date${dated[0] ? `, the first is “${dated[0].x.c.title}”` : ''}` : 'none with a date yet', bare.length ? `${bare.length} still just a title` : ''].filter(Boolean).map(cap).join('. ') + '.';
       parts.push(block(0, r.overview ? h('div', { class: 'sx-tldr' }, ...renderText(r.overview)) : h('p', { class: 'sx-tldr' }, gist)));
       parts.push(block(1, h('div', { class: 'sx-stats' },
         h('div', {}, h('strong', {}, rows.length), h('span', {}, 'cards')),
-        h('div', {}, h('strong', {}, dated.length), h('span', {}, 'with a date')),
-        done ? h('div', {}, h('strong', {}, done), h('span', {}, 'done')) : h('div', {}, h('strong', {}, bare.length), h('span', {}, 'just a title')))));
+        h('div', {}, h('strong', {}, withDate), h('span', {}, 'with a date')),
+        done ? h('div', {}, h('strong', {}, done), h('span', {}, 'done')) : bare.length ? h('div', {}, h('strong', {}, bare.length), h('span', {}, 'just a title')) : h('div', {}, h('strong', {}, worded.length), h('span', {}, 'with notes')))));
+      if (said.length) parts.push(block(2, label('Dates mentioned'), h('div', { class: 'sx-chips' }, said.slice(0, 8).map(x => h('span', { class: 'sx-chip' }, icon('calendar'), x.f, h('small', {}, x.t))))));
       if (dated.length) parts.push(block(2, label('Coming up'), h('ul', { class: 'sx-coming' }, dated.slice(0, 4).map(o => {
         const dt = new Date(`${o.x.c.meta.date}T00:00`), m = o.x.c.meta;
         const t = m.start != null ? `${((Math.floor(m.start / 60) + 11) % 12) + 1}${m.start % 60 ? ':' + String(m.start % 60).padStart(2, '0') : ''}${m.start >= 720 ? 'pm' : 'am'}` : '';
         return h('li', {}, h('span', { class: 'sx-date' }, h('b', {}, dt.getDate()), h('small', {}, dt.toLocaleString('en', { month: 'short' }))), h('span', { class: 'sx-what' }, o.x.c.title, t ? h('small', {}, t) : null));
       }))));
       if (worded.length) parts.push(block(3, label('What each one says'), h('ul', { class: 'sx-cards' }, worded.map(o => h('li', {},
-        h('span', { class: 'sx-ic' }, icon(TOOL_ICON[o.x.c.tool] || 'dot')), h('span', {}, h('b', {}, o.x.c.title), h('small', {}, o.head)))))));
+        h('span', { class: 'sx-ic' }, o.x.c.tool === 'universal' ? uniMark() : icon(TOOL_ICON[o.x.c.tool] || 'dot')), h('span', {}, h('b', {}, o.x.c.title), h('small', {}, o.head)))))));
       if (bare.length) parts.push(block(4, label(worded.length ? 'Just a title so far' : 'Titles'), h('div', { class: 'sx-chips' }, bare.map(o => h('span', { class: 'sx-chip plain' }, o.x.c.title)))));
-      plain = [gist, ...dated.slice(0, 4).map(o => `${o.x.c.meta.date}: ${o.x.c.title}`), ...worded.map(o => `${o.x.c.title}: ${o.head}`), bare.length ? `Just titles: ${bare.map(o => o.x.c.title).join(', ')}` : ''].filter(Boolean).join('\n');
+      plain = [gist, ...dated.slice(0, 4).map(o => `${o.x.c.meta.date}: ${o.x.c.title}`), ...said.map(x => `${x.f}: ${x.t}`), ...worded.map(o => `${o.x.c.title}: ${o.head}`), bare.length ? `Just titles: ${bare.map(o => o.x.c.title).join(', ')}` : ''].filter(Boolean).join('\n');
     }
     if (r.skipped) parts.push(block(5, h('p', { class: 'sx-note' }, `${r.skipped} locked card${r.skipped === 1 ? ' was' : 's were'} left out.`)));
     out.replaceChildren(...parts);
