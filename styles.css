@@ -5066,3 +5066,25 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 .sum-bare .sum-facts-label { color: var(--ink); }
 .sum-out > .sum-one:first-child { margin-top: 6px; }
 .sum-bare .sum-facts-label { margin-right: 8px; }
+
+/* Weekly and Monthly plans: a long list scrolls, and the add box stays in view. */
+.period-plan > .day-plan-head, .period-plan > .pp-progress, .period-plan > .mic-field, .period-plan > .pp-foot { flex-shrink: 0; }
+.period-plan > .day-plan-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* A routine's details: change one day, or every day */
+.scope-pick { margin-bottom: 4px; }
+.scope-pick .segmented { align-self: flex-start; }
+.scope-pick .scope-note { margin: 4px 0 0; }
+
+/* Planning: arrows at the board's edges, on hover */
+.plan { position: relative; }
+.plan-edge { position: absolute; top: 42%; z-index: 4; width: 40px; height: 40px; margin-top: -20px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line-2); background: #fff; color: var(--ink); box-shadow: 0 6px 18px -8px rgba(17, 17, 17, 0.35); cursor: pointer;
+  opacity: 0; transform: scale(.92); transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
+.plan-edge-l { left: 4px; }
+.plan-edge-r { right: 72px; }
+.plan:hover .plan-edge:not([hidden]) { opacity: 1; transform: none; pointer-events: auto; }
+.plan-edge:hover { background: var(--well, #f5f5f4); }
+.plan-edge[hidden] { display: none; }
+body.is-dragging .plan-edge { display: none; }
+@media (hover: none) { .plan-edge { display: none; } }

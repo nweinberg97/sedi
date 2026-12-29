@@ -160,8 +160,10 @@ registerDrop('boardly-canvas', ({ id, left, top, zone }) => {
   const w = cardW(card) || w0;
   // A card dragged on its own board lands exactly where it was seen under the pointer.
   const seen = live?.d.id === id && live.inside && live.last;
-  const y = seen ? Math.round(live.last.y) : clamp(Math.round(top), 8, maxY(hgt, zone.clientHeight));
-  const x = seen ? Math.round(live.last.x) : clamp(Math.round(left), leftLimit(y, hgt), zone.clientWidth - w - 8);
+  let y = seen ? Math.round(live.last.y) : clamp(Math.round(top), 8, maxY(hgt, zone.clientHeight));
+  let x = seen ? Math.round(live.last.x) : clamp(Math.round(left), leftLimit(y, hgt), zone.clientWidth - w - 8);
+  // Dropped right on top of another card: slide it just beside that card, so neither one hides the other.
+  if (!(group && group.d.id === id)) ({ x, y } = clearOf(id, x, y, w, zone));
   const wasHere = card.tool === 'boardly' && card.meta?.tabId === tab.id;
   if (wasHere && listMode()) return false; // phones list the board; keep the desktop layout untouched
   const dx = x - (card.meta?.x ?? x), dy = y - (card.meta?.y ?? y);
@@ -282,6 +284,36 @@ function landInTab(tabEl) {
     fly.style.opacity = '0';
   });
   setTimeout(() => fly.remove(), 380);
+}
+
+/** If a card dropped at x,y would mostly cover another card, the nearest spot beside that card instead (below, right,
+ *  above, then left). A small overlap is left alone: people tuck cards together on purpose. */
+function clearOf(id, x, y, w, zone) {
+  const dragged = zone.querySelector(`:scope > .tile[data-id="${CSS.escape(id)}"]`);
+  const h0 = dragged?.offsetHeight || 68;
+  const others = [...zone.querySelectorAll(':scope > .tile')].filter(el => el !== dragged).map(el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }));
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const me = { x, y, w, h: h0 };
+  const hit = others.find(o => overlap(me, o) > 0.5 * Math.min(o.w * o.h, w * h0));
+  if (!hit) return { x, y };
+  const W = zone.clientWidth, H = zone.clientHeight, gap = 10;
+  const tries = [{ x: hit.x, y: hit.y + hit.h + gap }, { x: hit.x + hit.w + gap, y: hit.y }, { x: hit.x, y: hit.y - h0 - gap }, { x: hit.x - w - gap, y: hit.y }];
+  for (const t of tries) {
+    const r = { ...t, w, h: h0 };
+    if (r.y < 8 || r.y + h0 > H - 8 || r.x < leftLimit(r.y, h0) || r.x + w > W - 8) continue;
+    if (!others.some(o => overlap(r, o) > 0.25 * Math.min(o.w * o.h, w * h0))) return { x: t.x, y: t.y };
+  }
+  // Crowded around it: the nearest open spot on the board.
+  let best = null;
+  for (let ty = 8; ty + h0 <= H - 8; ty += 12) {
+    for (let tx = leftLimit(ty, h0); tx + w <= W - 8; tx += 12) {
+      const r = { x: tx, y: ty, w, h: h0 };
+      if (others.some(o => overlap(r, o) > 0.25 * Math.min(o.w * o.h, w * h0))) continue;
+      const d = (tx - x) ** 2 + (ty - y) ** 2;
+      if (!best || d < best.d) best = { x: tx, y: ty, d };
+    }
+  }
+  return best ? { x: best.x, y: best.y } : { x, y };
 }
 
 /** The first spot on the board that no card covers, row by row, so a new card never lands on another. */

@@ -208,6 +208,36 @@ function deleteItems(ids) {
   toast(`Deleted ${gone.length}`, { action: 'Undo', onAction: () => gone.forEach(c => store.restoreCard(c)) });
 }
 
+// ---------- One day of a routine ----------
+/** One day of a routine becomes its own item: the routine skips that day, and a copy takes its place.
+ *  Every other day of the routine stays exactly as it was. Returns { copy, undo }. */
+function splitRoutineDay(c, on) {
+  const prev = { ...c.meta };
+  store.updateCard(c.id, { meta: { skipDates: [...new Set([...(c.meta.skipDates || []), on])].sort() } }, { silent: true });
+  const { recurrence, repeat, doneDates, skipDates, ...rest } = c.meta;
+  const copy = store.createCard({ type: c.type, tool: 'timely', title: c.title, description: c.description || '', emoji: c.emoji,
+    meta: { ...rest, date: on, done: !!doneDates?.includes(on), fromRoutine: c.id } }, { silent: true, log: false });
+  const undo = () => { store.deleteCard(copy.id, { silent: true }); store.updateCard(c.id, { meta: prev }, { silent: true, replaceMeta: true }); store.notify({ reason: 'move' }); };
+  return { copy, undo };
+}
+const dayWord = on => (on === todayKey() ? 'today' : `${DAY_NAMES[parseKey(on).getDay()]}`);
+/** Change, move or skip one day of a routine, with one Undo. patch is applied to that day's copy; null skips the day. */
+function changeRoutineDay(id, on, patch, { title, description } = {}) {
+  const c = store.getCard(id);
+  if (!c || !isRoutine(c) || !on) return false;
+  const { copy, undo } = splitRoutineDay(c, on);
+  if (patch === null) {
+    store.deleteCard(copy.id, { silent: true });
+    store.notify({ reason: 'delete' });
+    toast(`Skipped “${truncate(c.title, 28)}” ${dayWord(on)} only. The routine carries on.`, { action: 'Undo', onAction: undo });
+    return true;
+  }
+  store.updateCard(copy.id, { ...(title != null ? { title } : {}), ...(description != null ? { description } : {}), meta: { ...copy.meta, ...patch, recurrence: null, repeat: null } }, { replaceMeta: true, silent: true });
+  store.notify({ reason: 'move' });
+  toast(`Changed ${dayWord(on)} only. Every other day stays the same.`, { action: 'Undo', onAction: undo });
+  return true;
+}
+
 // ---------- Push back: running late? Slide the day later (or earlier) in one go ----------
 // "I woke up late": pick how much, and everything you haven't done yet moves by that much, keeping its spacing.
 // Done things stay where they happened. A routine moves just for that day: the day is skipped on the routine and a
@@ -237,11 +267,9 @@ function pushBack(list, minutes) {
     if (isRoutine(c)) {
       // Just this day: skip it on the routine, and put a one-off copy in its place.
       prev.push({ id: c.id, meta: { ...c.meta } });
-      store.updateCard(c.id, { meta: { skipDates: [...new Set([...(c.meta.skipDates || []), o.on])].sort() } }, { silent: true });
-      const { recurrence, repeat, doneDates, skipDates, ...rest } = c.meta;
-      c = store.createCard({ type: c.type, tool: 'timely', title: c.title, description: c.description || '', emoji: c.emoji,
-        meta: { ...rest, date: o.on, done: !!doneDates?.includes(o.on), fromRoutine: c.id } }, { silent: true, log: false });
-      created.push(c.id); swapped.set(o.card.id, c.id);
+      const id0 = c.id;
+      c = splitRoutineDay(c, o.on).copy;
+      created.push(c.id); swapped.set(id0, c.id);
     } else prev.push({ id: c.id, meta: { ...c.meta } });
     const abs = c.meta.start + minutes, shift = Math.floor(abs / 1440);
     store.updateCard(c.id, { meta: { date: dateKey(addDays(parseKey(c.meta.date), shift)), start: abs - shift * 1440 } }, { silent: true });
@@ -1055,11 +1083,11 @@ function eventBlock(c, hourH, key, done, g = gridMin(c.meta.start)) {
   el.title = `${c.title} · ${fmtMinutes(m.start)}–${fmtMinutes(m.start + dur)}`;
   // Roomy blocks keep their hover tools; short ones stay clean so they're easy to grab.
   if (short) el.classList.add('bare');
-  else cardChrome(el, c, () => openEventEditor(c.id), { actions: quickActions(c) });
+  else cardChrome(el, c, () => openEventEditor(c.id, { on: key }), { actions: quickActions(c) });
   paintCat(el, c);
   selectable(el, c);
   // One way in, for every block, mouse or finger: click it to open its details (rename, change, delete there).
-  if (short) clickToOpen(el, c, () => openEventEditor(c.id)); // short blocks skip the card chrome but open and rename the same way
+  if (short) clickToOpen(el, c, () => openEventEditor(c.id, { on: key })); // short blocks skip the card chrome but open and rename the same way
   // Stretch in 15-minute steps, from either edge.
   el.querySelectorAll('.resize-handle').forEach(handle => handle.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
@@ -1080,10 +1108,14 @@ function eventBlock(c, hourH, key, done, g = gridMin(c.meta.start)) {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
       resizing = false; lastMoveEnd = Date.now();
       el.classList.remove('resizing');
-      if (ns !== m.start || nd !== dur) store.updateCard(c.id, { meta: { start: ns, dur: nd } });
+      if (ns !== m.start || nd !== dur) {
+        if (isRoutine(c)) changeRoutineDay(c.id, key, { start: ns, dur: nd });
+        else store.updateCard(c.id, { meta: { start: ns, dur: nd } });
+      }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   }));
+  if (isRoutine(c)) el.dataset.on = key;
   return el;
 }
 
@@ -1105,8 +1137,8 @@ function chip(c, { showTime = false, date = null, done = false } = {}) {
     starred(c) ? icon('star', 'ev-star') : null,
     h('span', { class: 't-chip-title' }, c.title),
     isRoutine(c) && !date ? icon('repeat', 'ev-repeat') : null);
-  if (date) { selectable(el, c); el.dataset.drag = 'card'; el.dataset.id = c.id; } // drag it to another hour, or onto Morning, Noon…
-  el.addEventListener('click', e => { if (!e.target.closest('button')) openEventEditor(c.id); });
+  if (date) { selectable(el, c); el.dataset.drag = 'card'; el.dataset.id = c.id; if (isRoutine(c)) el.dataset.on = date; } // drag it to another hour, or onto Morning, Noon…
+  el.addEventListener('click', e => { if (!e.target.closest('button')) openEventEditor(c.id, { on: date }); });
   return paintCat(el, c);
 }
 
@@ -1310,14 +1342,20 @@ const schedMeta = (c, patch) => {
   delete base.archivedAt;
   return { ...base, ...patch };
 };
-function placeSched(id, patch, label) {
+function placeSched(id, patch, label, el = null) {
   const c = store.getCard(id);
   if (!c) return false;
   if (patch.date && patch.date < todayKey()) { toast('Timely only looks forward. Pick today or later.', { code: 'TIMELY_PAST_DATE' }); return false; }
+  // Dragging one day of a routine moves that day only. Changing the routine itself is done in its details.
+  const on = el?.dataset?.on;
+  if (c.tool === 'timely' && isRoutine(c) && on) {
+    const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+    return changeRoutineDay(id, on, clean);
+  }
   if (c.tool !== 'timely') return routeCard(id, { tool: 'timely', type: 'event', meta: schedMeta(c, patch) });
   store.updateCard(id, { type: 'event', meta: schedMeta(c, patch) }, { replaceMeta: true, log: !!label, logLabel: label });
 }
-registerDrop('timely-day', ({ id, zone, y, gy, data }) => {
+registerDrop('timely-day', ({ id, zone, y, gy, data, el }) => {
   const hourH = parseFloat(getComputedStyle(zone).getPropertyValue('--hour')) || 48;
   const top = y - gy - zone.getBoundingClientRect().top;
   const g = clamp(Math.round(((top / hourH) * 60) / 15) * 15, 0, 24 * 60 - 15);
@@ -1329,7 +1367,7 @@ registerDrop('timely-day', ({ id, zone, y, gy, data }) => {
     return true;
   }
   const dur = isSched(c) && c.meta.dur ? c.meta.dur : 60;
-  return placeSched(id, { date: at.date, start: at.start, dur, slot: null, kind: c?.meta?.kind === 'reminder' && isSched(c) ? 'reminder' : undefined }, 'Rescheduled');
+  return placeSched(id, { date: at.date, start: at.start, dur, slot: null, kind: c?.meta?.kind === 'reminder' && isSched(c) ? 'reminder' : undefined }, 'Rescheduled', el);
 });
 registerDrop('timely-shiftday', ({ id, data }) => {
   const c = store.getCard(id);
@@ -1338,14 +1376,14 @@ registerDrop('timely-shiftday', ({ id, data }) => {
   shiftItems(ids, dayDiff(data.to, baseDay(ids)));
   return true;
 });
-registerDrop('timely-allday', ({ id, data }) => placeSched(id, { date: data.date, start: null, slot: null }, 'Rescheduled'));
+registerDrop('timely-allday', ({ id, data, el }) => placeSched(id, { date: data.date, start: null, slot: null }, 'Rescheduled', el));
 registerDrop('timely-cell', {
   accepts: ({ data }) => data.date >= todayKey(),
-  drop: ({ id, data }) => placeSched(id, { date: data.date, slot: data.slot, start: null }, 'Rescheduled'),
+  drop: ({ id, data, el }) => placeSched(id, { date: data.date, slot: data.slot, start: null }, 'Rescheduled', el),
 });
 registerDrop('timely-month', {
   accepts: ({ data }) => data.date >= todayKey(),
-  drop: ({ id, data }) => placeSched(id, { date: data.date }, 'Rescheduled'),
+  drop: ({ id, data, el }) => placeSched(id, { date: data.date }, 'Rescheduled', el),
 });
 registerDrop('timely-reminders', ({ id }) => {
   const c = store.getCard(id);
@@ -1367,14 +1405,17 @@ function cellDots(list, { compact = false } = {}) {
  *  of the day or another day. Past three, a quiet "+N" opens the cell. */
 function weekChips(list, { max = 3, onMore = null } = {}) {
   if (!list.length) return null;
+  // When there are more than fit, one row goes to "+N more" so it's never clipped out of sight.
+  if (list.length > max && max > 1) max -= 1;
   const chips = list.slice(0, max).map(o => {
     const c = o.card, m = c.meta || {};
     const el = h('div', { class: `wk-chip ${catClass(c)} it-${itemTypeOf(c)} ${o.done ? 'is-done' : ''} ${starred(c) ? 'is-starred' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: `${m.start != null ? `${fmtMinutes(m.start)} ` : ''}${c.title}` },
       starred(c) ? icon('star', 'wk-star') : null,
       m.start != null ? h('span', { class: 'wk-time' }, fmtMinutes(m.start).replace(/:00/, '')) : null,
       h('span', { class: 'wk-title' }, c.title));
-    el.addEventListener('click', e => { e.stopPropagation(); openEventEditor(c.id); });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); openEventEditor(c.id); } });
+    if (isRoutine(c) && o.date) el.dataset.on = o.date;
+    el.addEventListener('click', e => { e.stopPropagation(); openEventEditor(c.id, { on: o.date }); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); openEventEditor(c.id, { on: o.date }); } });
     return paintCat(el, c);
   });
   return h('div', { class: 'wk-chips' }, ...chips,
@@ -2104,10 +2145,13 @@ function quickAdd(meta) {
 }
 
 // ---------- Event editor: time, type, routine, export ----------
-export function openEventEditor(id) {
+export function openEventEditor(id, { on = null } = {}) {
   const c = store.getCard(id);
   if (!c) return;
   let f = {};
+  // Opened from one day of a routine: changes can go to that day only, or to every day.
+  const dayChoice = isRoutine(c) && on && on >= todayKey();
+  let scope = 'day';
   let prio = c.meta?.priority ?? null; // the Star button in the details; saved with everything else
   const isRem = c.meta?.kind === 'reminder';
   openEditor(id, {
@@ -2198,14 +2242,29 @@ export function openEventEditor(id) {
         dateField.querySelector('.field-label').textContent = span ? 'From' : dateLabel;
       };
       setTimeout(syncSpan, 0);
+      let scopeRow = null;
+      if (dayChoice) {
+        const dayLabel = on === todayKey() ? 'Just today' : `Just ${DAY_NAMES[parseKey(on).getDay()]}, ${fmtShortDate(parseKey(on))}`;
+        const note = h('p', { class: 'muted small scope-note' });
+        const paintScope = () => {
+          scopeRow.querySelectorAll('button').forEach(b => { const onB = b.dataset.v === scope; b.classList.toggle('on', onB); b.setAttribute('aria-checked', String(onB)); });
+          note.textContent = scope === 'day' ? 'Only this day changes. The routine carries on as before.' : 'Changes apply from today on. Days you already ticked stay ticked.';
+          dateField.hidden = scope === 'day'; f.rec.closest('.mini-field').hidden = scope === 'day'; f.custom.el.hidden = scope === 'day' || f.rec.value !== 'custom';
+        };
+        scopeRow = h('div', { class: 'mini-field scope-pick' }, h('span', { class: 'field-label' }, 'Change'),
+          h('div', { class: 'segmented sm', role: 'radiogroup', 'aria-label': 'Which days to change' },
+            [['day', dayLabel], ['all', 'Every day it repeats']].map(([v, l]) => h('button', { type: 'button', role: 'radio', dataset: { v }, onclick: () => { scope = v; paintScope(); } }, l))), note);
+        setTimeout(paintScope, 0);
+      }
       return h('div', { class: 'ical' },
+        scopeRow,
         h('div', { class: 'ical-row' }, dateField, untilField, field('Time', f.time), field('Length', f.dur)),
         typeRow ? h('div', { class: 'mini-field' }, h('span', { class: 'field-label' }, 'Type'), typeRow) : null,
         h('div', { class: 'mini-field' }, h('span', { class: 'field-label cat-label' }, 'Category',
           h('button', { class: 'linkish small', type: 'button', title: 'Rename types, and add, rename or recolor categories', onclick: e => openCatNames(e.currentTarget, repaintNames) }, 'Edit types and categories')), catRow),
         h('div', { class: 'ical-row' }, field('Part of day', f.slot), field('Repeat', f.rec)),
         f.custom.el,
-        isRoutine(card) ? h('p', { class: 'muted small' }, 'Changes apply from today on. Days you already ticked stay ticked.') : null,
+        isRoutine(card) && !dayChoice ? h('p', { class: 'muted small' }, 'Changes apply from today on. Days you already ticked stay ticked.') : null,
         h('div', { class: 'ical-actions' },
           (() => {
             const b = h('button', { class: `chip star-chip ${prio === true ? 'on' : ''}`, type: 'button', 'aria-pressed': String(prio === true), onclick: () => {
@@ -2219,9 +2278,19 @@ export function openEventEditor(id) {
           // SD-T12: Send to Reminders only for reminders.
           isRem ? h('button', { class: 'chip', type: 'button', onclick: () => sendToReminders(store.getCard(id)) }, icon('bell'), 'Send to Reminders') : null));
     },
-    collect: (refs, card) => {
+    onDelete: () => (dayChoice && scope === 'day' ? changeRoutineDay(id, on, null) : false),
+    collect: (refs, card, patch) => {
       const [hh, mm] = (f.time.value || '').split(':').map(Number);
       const start = f.time.value ? hh * 60 + mm : null;
+      if (dayChoice && scope === 'day') {
+        const dayPatch = { start, dur: start != null ? +f.dur.value : card.meta.dur, slot: start != null ? null : f.slot.value || null,
+          endDate: null, ...(f.type ? { itemType: f.type.value } : {}), cat: f.cat.value || null, priority: prio };
+        const m0 = card.meta;
+        const same = patch.title === card.title && patch.description === (card.description || '') && dayPatch.start === (m0.start ?? null)
+          && dayPatch.dur === m0.dur && dayPatch.slot === (m0.slot || null) && (dayPatch.itemType ?? m0.itemType) === m0.itemType && dayPatch.cat === (m0.cat || null) && prio === (m0.priority ?? null);
+        if (!same) changeRoutineDay(id, on, dayPatch, { title: patch.title, description: patch.description });
+        return { handled: true };
+      }
       return {
         meta: {
           ...card.meta, date: f.date.value || (card.meta.kind === 'reminder' ? null : card.meta.date),
@@ -2609,7 +2678,11 @@ function renderPlan() {
   const label = h('span', { class: 'time-label plan-range' });
   const navEl = h('div', { class: 'time-nav plan-nav' }, h('div', { class: 'time-nav-main' }, left, label, right));
   tbRight.prepend(navEl);
-  body.replaceChildren(h('div', { class: 'plan' }, viewport));
+  // Big arrows at the board's edges, shown on hover, so every project is one click away without a trackpad.
+  const what = b === 'goals' ? 'goals' : 'projects';
+  const edgeL = h('button', { class: 'plan-edge plan-edge-l', type: 'button', 'aria-label': `Previous ${what}`, tabindex: -1 }, icon('chevL'));
+  const edgeR = h('button', { class: 'plan-edge plan-edge-r', type: 'button', 'aria-label': `Next ${what}`, tabindex: -1 }, icon('chevR'));
+  body.replaceChildren(h('div', { class: 'plan' }, viewport, edgeL, edgeR));
   // Native sideways scrolling with snapping: swipe on touch screens and trackpads, or use the arrows.
   requestAnimationFrame(() => {
     // Measure what's really on screen (column widths differ between phones, tablets and computers).
@@ -2621,6 +2694,7 @@ function renderPlan() {
       const x = viewport.scrollLeft, from = Math.min(list.length, Math.floor(x / step + 0.5) + 1);
       const to = Math.min(list.length, Math.floor((x + viewport.clientWidth + COL_GAP) / step));
       left.disabled = x <= 2; right.disabled = x >= maxScroll() - 2;
+      edgeL.hidden = left.disabled; edgeR.hidden = right.disabled;
       label.textContent = list.length ? (from >= to ? `${from} of ${list.length}` : `${from}–${to} of ${list.length}`) : '';
     };
     const go = d => viewport.scrollTo({ left: clamp(Math.round(viewport.scrollLeft / step + d) * step, 0, maxScroll()), behavior: 'smooth' });
@@ -2631,7 +2705,7 @@ function renderPlan() {
       clearTimeout(t);
       t = setTimeout(() => store.setPref('planOffset', { ...store.pref('planOffset', {}), [b]: Math.round(viewport.scrollLeft / step) }), 200);
     }, { passive: true });
-    left.onclick = () => go(-1); right.onclick = () => go(1);
+    left.onclick = edgeL.onclick = () => go(-1); right.onclick = edgeR.onclick = () => go(1);
     paint();
   });
 }
