@@ -106,6 +106,12 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
+  // The name: play its little settling animation once, when it comes into view.
+  const na = document.getElementById('name-anim');
+  if (na) {
+    if ('IntersectionObserver' in window) { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { na.classList.add('play'); o.disconnect(); } }, { threshold: .5 }); o.observe(na); }
+    else na.classList.add('play');
+  }
   // Features story (wide screens): the scenes move into one window that stays put; only the step being read plays, from its start
   const story = document.getElementById('story');
   if (story && 'IntersectionObserver' in window) {
