@@ -5078,11 +5078,11 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 
 /* Planning: arrows at the board's edges, on hover */
 .plan { position: relative; }
-.plan-edge { position: absolute; top: 42%; z-index: 4; width: 40px; height: 40px; margin-top: -20px; display: grid; place-items: center; border-radius: 50%;
-  border: 1px solid var(--line-2); background: #fff; color: var(--ink); box-shadow: 0 6px 18px -8px rgba(17, 17, 17, 0.35); cursor: pointer;
+.plan-edge { position: absolute; top: 42%; z-index: 4; width: 34px; height: 34px; margin-top: -17px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .85); color: var(--muted); box-shadow: 0 4px 12px -8px rgba(17, 17, 17, 0.3); cursor: pointer;
   opacity: 0; transform: scale(.92); transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
 .plan-edge-l { left: 4px; }
-.plan-edge-r { right: 72px; }
+.plan-edge-r { right: 4px; }
 .plan:hover .plan-edge:not([hidden]) { opacity: 1; transform: none; pointer-events: auto; }
 .plan-edge:hover { background: var(--well, #f5f5f4); }
 .plan-edge[hidden] { display: none; }
@@ -5165,3 +5165,20 @@ body.is-dragging .plan-edge { display: none; }
 .wn-tour-x:hover { color: #fff; background: rgba(255, 255, 255, .12); }
 .sandbox-pill[role=button] { cursor: pointer; }
 @media (max-width: 560px) { .wn-dots { display: none; } .wn-tour { top: 54px; gap: 8px; } }
+
+/* Monthly: words instead of dots */
+.m-lines { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin-top: 2px; }
+.m-line { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 1px 6px; border-radius: 5px; font-size: 11.5px; line-height: 1.4; color: var(--ink);
+  background: var(--paper, #fff); box-shadow: inset 2px 0 0 var(--cat, var(--timely, #c29a5b)); }
+.m-line b { flex: none; font-weight: 600; font-size: 10.5px; color: var(--muted); }
+.m-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-line.is-done span { text-decoration: line-through; color: var(--faint); }
+.m-more { font-size: 11px; color: var(--muted); padding-left: 6px; }
+.month-cell.past .m-lines { opacity: .5; }
+
+/* Weekly: a day's name opens the whole day */
+.week-day-head.can-open { cursor: pointer; border-radius: 12px; transition: background .15s; }
+.week-day-head.can-open:hover { background: var(--well); }
+.week-day-head.can-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Planning: a quiet gutter on each side holds the arrows, so they never sit on a list */
+@media (hover: hover) and (min-width: 900px) { .plan { padding: 0 44px; } }

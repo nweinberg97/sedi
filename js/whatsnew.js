@@ -41,8 +41,17 @@ const DEC29 = [
   { id: '2026-12-29-more', where: 'timely', target: '.wk-more', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Nothing hides in a full slot',
     body: 'When a part of the day is full, “+N more” always shows. Before, it could be cut off at the bottom of the cell.',
     show: () => document.querySelector('.wk-more')?.click() },
+  { id: '2026-12-29-month-calm', where: 'timely', target: '.month-grid', go: view('timely', { timelyMode: 'schedule', timelyView: 'month' }), title: 'A calmer month',
+    body: 'Each day now says what’s on it in words, not dots. Monthly shows only monthly routines and one-off plans. Click a day to see all of it, routines included.',
+    show: () => { const c = [...document.querySelectorAll('.month-cell.has-items:not(.past)')][1] || document.querySelector('.month-cell.has-items:not(.past)'); c?.click(); } },
+  { id: '2026-12-29-week-day', where: 'timely', target: '.week-day-head.can-open', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Open a whole day from the week',
+    body: 'Click a day’s name to scan all of it, hour by hour. The week itself stays light: daily routines live in Daily.',
+    show: () => document.querySelector('.week-day-head.can-open')?.click() },
+  { id: '2026-12-29-short', where: 'timely', target: '.event-block', go: view('timely', { timelyMode: 'schedule', timelyView: 'day', timelyAnchor: tomorrow }), title: 'Shorter lengths',
+    body: 'Open anything on your schedule and set its length to 5, 10 or 20 minutes. Dragging still moves in 15-minute steps.',
+    show: () => { document.querySelector('.event-block:not(.is-routine)')?.click(); setTimeout(() => { const sel = [...document.querySelectorAll('.modal select')].find(x => [...x.options].some(o => o.value === '10')); if (sel) { sel.value = '10'; sel.focus(); } }, 400); } },
   { id: '2026-12-29-plan-arrows', where: 'timely', target: '.plan-viewport', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects' }), title: 'Arrows for your projects',
-    body: 'Hover over the board and arrows appear at its edges, so every project is one click away, even without a trackpad.',
+    body: 'Hover over the board and quiet arrows appear in the space beside it, so every project is one click away, even without a trackpad.',
     show: () => document.querySelector('.plan-edge-r:not([hidden])')?.click() },
   { id: '2026-12-29-board-drop', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Cards never hide each other',
     body: 'Drop a card right on top of another and it slides to the nearest open spot. A small overlap is fine, if you like tucking cards together.' },
@@ -73,7 +82,7 @@ export function initWhatsNew({ fresh = false } = {}) {
   if (window.SEDI_SANDBOX) {
     const pill = document.querySelector('.sandbox-pill');
     if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
-    if (!store.pref('tourDec29')) setTimeout(() => { store.setPref('tourDec29', true); playTour(); }, 1600);
+    if (!store.pref('tourDec29b')) setTimeout(() => { store.setPref('tourDec29b', true); playTour(); }, 1600);
   }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
@@ -166,7 +175,18 @@ function demoDock(el) {
 // ---------- The sandbox tour: every new thing, one after another, with a bar to step through ----------
 let tour = null;
 async function seedDemo() {
-  if (store.pref('demoDec29')) return;
+  if (!store.pref('demoDec29b')) {
+    store.setPref('demoDec29b', true);
+    const ahead = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const add = p => store.createCard(p, { silent: true, log: false });
+    add({ type: 'event', tool: 'timely', title: 'Pay rent', meta: { date: ahead(2), start: null, recurrence: 'monthly', itemType: 'task' } });
+    add({ type: 'event', tool: 'timely', title: 'Team sync', meta: { date: ahead(1), start: 600, dur: 30, recurrence: 'weekly', itemType: 'meeting' } });
+    add({ type: 'event', tool: 'timely', title: 'Dentist', meta: { date: ahead(3), start: 840, dur: 45, itemType: 'appointment' } });
+    add({ type: 'event', tool: 'timely', title: 'Dinner with Sam', meta: { date: ahead(3), start: 1110, dur: 90, itemType: 'meeting' } });
+    add({ type: 'event', tool: 'timely', title: 'Haircut', meta: { date: ahead(6), start: 690, dur: 30, itemType: 'appointment' } });
+    add({ type: 'event', tool: 'timely', title: 'Flight to Toronto', meta: { date: ahead(9), start: 480, dur: 300, itemType: 'event' } });
+  }
+  if (store.pref('demoDec29')) return store.notify();
   store.setPref('demoDec29', true);
   const add = (p, o = {}) => store.createCard(p, { silent: true, log: false, ...o });
   add({ type: 'note', tool: 'brainly', title: 'Car stuff', description: '<p>Insurance renews on March 3. The mechanic said the brakes have about six months left. Oil change every 8,000 km.</p>' });

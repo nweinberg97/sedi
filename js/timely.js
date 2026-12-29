@@ -127,6 +127,19 @@ const isSched = c => c.tool === 'timely' && !c.meta?.board;
 const isPlan = c => c.tool === 'timely' && !!c.meta?.board;
 const live = c => isSched(c) && !c.meta?.archivedAt;
 const isRoutine = c => !!c.meta?.recurrence;
+/** How often a routine comes round: 'day', 'week' or 'month'. A view shows the routines of its own size and bigger,
+ *  so Weekly isn't filled with every daily habit and Monthly shows only what matters that month. Zooming into
+ *  one day (or opening Daily) still shows everything. */
+function routineLevel(m) {
+  const r = m?.recurrence;
+  if (!r) return null;
+  if (r === 'daily' || r === 'weekdays') return 'day';
+  if (r === 'weekly') return 'week';
+  if (r === 'custom') { const u = m.repeat?.unit; return u === 'day' ? 'day' : u === 'week' ? 'week' : 'month'; }
+  return 'month'; // monthly, monthStart, monthEnd, yearly
+}
+const LEVELS = { day: 0, week: 1, month: 2 };
+const fitsView = (o, v) => { const l = routineLevel(o.card.meta); return !l || LEVELS[l] >= LEVELS[v]; };
 
 // ---------- Selecting several things in the day, and moving them together ----------
 // Like a good calendar: ⌘/Shift-click blocks, drag a box around them, or ⌘A for the whole day. Then drag any of
@@ -1392,6 +1405,16 @@ registerDrop('timely-reminders', ({ id }) => {
 
 // ---------- Calm cells: dots and a count; the cards live in the zoom view ----------
 const cellTitle = list => list.map(o => `${o.done ? '✓ ' : ''}${o.card.meta.start != null ? `${fmtMinutes(o.card.meta.start)} ` : ''}${o.card.title}`).join('\n');
+/** A month day, readable at a glance: the first two things by time, in words, then how many more. */
+function monthLines(list) {
+  if (!list.length) return null;
+  const sorted = [...list].sort((x, y) => (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
+  const MAX = 2;
+  return h('div', { class: 'm-lines' },
+    sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''}` },
+      o.card.meta.start != null ? h('b', {}, fmtMinutes(o.card.meta.start).replace(':00', '')) : null, h('span', {}, o.card.title)), o.card)),
+    sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null);
+}
 function cellDots(list, { compact = false } = {}) {
   if (!list.length) return null;
   const MAX = compact ? 5 : 7;
@@ -1539,7 +1562,7 @@ function renderWeekPhone() {
     } }, icon('checklist'), 'Weekly plan', planN ? h('small', {}, planN) : null));
   const list = h('div', { class: 'agenda' }, days.map(d => {
     const k = dateKey(d);
-    const occ = occurrencesOn(k);
+    const occ = occurrencesOn(k).filter(o => fitsView(o, 'week'));
     return h('section', { class: `ag-day ${k === today ? 'today' : ''}`, dataset: { drop: 'timely-month', accept: 'card', date: k }, 'data-list': '' },
       h('div', { class: 'ag-head' },
         h('span', { class: 'ag-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()]),
@@ -1563,11 +1586,16 @@ function renderWeek() {
   grid.append(h('div', { class: 'week-corner' }));
   for (const d of days) {
     const k = dateKey(d);
-    grid.append(h('div', { class: `week-day-head ${k === today ? 'today' : ''}` },
+    const dh = h('div', { class: `week-day-head ${k === today ? 'today' : ''} ${k >= today ? 'can-open' : ''}`, ...(k >= today ? { role: 'button', tabindex: 0, title: `See all of ${DAY_NAMES[d.getDay()]}` } : {}) },
       h('span', { class: 'wd-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', { class: 'wd-num' }, d.getDate()),
-      holidayTag(k)));
+      holidayTag(k));
+    if (k >= today) {
+      dh.addEventListener('click', () => openZoom('week', k, null, dh));
+      dh.addEventListener('keydown', e => { if (e.key === 'Enter') openZoom('week', k, null, dh); });
+    }
+    grid.append(dh);
   }
-  const byDay = Object.fromEntries(days.map(d => [dateKey(d), occurrencesOn(dateKey(d))]));
+  const byDay = Object.fromEntries(days.map(d => [dateKey(d), occurrencesOn(dateKey(d)).filter(o => fitsView(o, 'week'))]));
   // All day: trips, conferences and untimed things, so the parts of the day stay clean.
   grid.append(h('div', { class: 'week-slot-label allday-label' }, h('span', {}, 'All day')));
   for (const d of days) {
@@ -1601,7 +1629,7 @@ function renderWeek() {
       grid.append(cell);
     }
   }
-  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: `${MONTH_NAMES[days[0].getMonth()]} ${days[0].getFullYear()}` });
+  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: 'Daily routines stay in Daily. Click a day’s name to see all of it.' });
   const wk = weekPlanKey(ws);
   const layout = dayLayout();
   markTouch(layout);
@@ -1630,7 +1658,7 @@ function renderMonth() {
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(gridStart, i);
     const k = dateKey(d);
-    const occ = k >= today ? occurrencesOn(k) : [];
+    const occ = k >= today ? occurrencesOn(k).filter(o => fitsView(o, 'month')) : [];
     const inMonth = d.getMonth() === a.getMonth();
     const cell = h('div', {
       class: `month-cell ${inMonth ? '' : 'out'} ${k < today ? 'past' : ''} ${k === today ? 'today' : ''} ${occ.length ? 'has-items' : ''}`, role: 'button', tabindex: 0,
@@ -1639,7 +1667,7 @@ function renderMonth() {
     }, h('span', { class: 'month-num' }, d.getDate()),
     holidayTag(k),
     spanBars(occ, k),
-    cellDots(occ.filter(o => !o.card.meta.endDate)));
+    monthLines(occ.filter(o => !o.card.meta.endDate)));
     if (k >= today) {
       cell.append(h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add to ${DAY_NAMES[d.getDay()]}, ${fmtShortDate(d)}`, title: 'Add something to this day', onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k }); } }, icon('plus')));
       cell.addEventListener('click', e => { if (!e.target.closest('button')) openZoom('month', k, null, cell); });
@@ -1648,7 +1676,7 @@ function renderMonth() {
     grid.append(cell);
   }
   const label = `${MONTH_NAMES[a.getMonth()]} ${a.getFullYear()}`;
-  const head = navControl(label, n => { const m = addMonths(a, n); return dateKey(m < new Date() && n < 0 ? new Date() : m); });
+  const head = navControl(label, n => { const m = addMonths(a, n); return dateKey(m < new Date() && n < 0 ? new Date() : m); }, { sub: 'Monthly routines only. Click a day to see everything.' });
   const host = h('div', { class: 'zoom-host month-main' }, head, grid);
   const first0 = dateKey(a < parseKey(today) ? parseKey(today) : a);
   const adds = () => [
@@ -1692,19 +1720,20 @@ function closeZoom() {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && zoom && !document.querySelector('.modal-backdrop, .popover') && root?.isConnected) closeZoom(); });
 function zoomHours() {
-  if (zoom.view === 'month') return [...Array(18)].map((_, i) => i + 6); // 6am–11pm
+  if (zoom.view === 'month' || !zoom.slot) return [...Array(18)].map((_, i) => i + 6); // 6am–11pm
   const [a, b] = SLOT_HOURS[zoom.slot];
   return [...Array(b - a)].map((_, i) => (a + i) % 24);
 }
 function zoomPanel() {
   const { date, slot, view: v } = zoom;
   const all = occurrencesOn(date);
-  const inScope = o => (v === 'month' ? true : slotOf(o.card) === slot);
+  const whole = v === 'month' || !slot; // a month day, or a weekday opened from its name
+  const inScope = o => (whole ? true : slotOf(o.card) === slot);
   const occ = all.filter(inScope);
   const hours = zoomHours();
   const untimed = occ.filter(o => o.card.meta.start == null);
   const timed = occ.filter(o => o.card.meta.start != null);
-  const outside = v === 'month' ? timed.filter(o => !hours.includes(Math.floor(o.card.meta.start / 60))) : [];
+  const outside = whole ? timed.filter(o => !hours.includes(Math.floor(o.card.meta.start / 60))) : [];
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const isToday = date === todayKey();
   const addRowFor = (meta, placeholder) => {
@@ -1737,7 +1766,7 @@ function zoomPanel() {
     return row;
   };
   const title = v === 'month' ? dayName(date).replace('Today · ', 'Today, ') : `${dayName(date).replace('Today · ', 'Today, ')}`;
-  const sub = v === 'month' ? `${occ.length ? `${occ.length} planned` : 'Nothing planned yet'}` : `${SLOT_LABELS[slot]} · ${hourLabel(SLOT_HOURS[slot][0])}–${hourLabel(SLOT_HOURS[slot][1])}`;
+  const sub = whole ? `${occ.length ? `${occ.length} planned` : 'Nothing planned yet'}` : `${SLOT_LABELS[slot]} · ${hourLabel(SLOT_HOURS[slot][0])}–${hourLabel(SLOT_HOURS[slot][1])}`;
   const panel = h('section', { class: `zoom-panel ${zoom.anim ? 'opening' : ''}`, style: { transformOrigin: zoom.origin }, role: 'dialog', 'aria-label': `${title}, ${sub}` },
     h('header', { class: 'zoom-head' },
       h('button', { class: 'zoom-back', type: 'button', onclick: closeZoom }, icon('chevL'), v === 'month' ? 'Month' : 'Week'),
@@ -1746,8 +1775,8 @@ function zoomPanel() {
       h('button', { class: 'icon-btn sm', 'aria-label': 'Close', onclick: closeZoom }, icon('x'))),
     h('div', { class: 'zoom-body' },
       h('div', { class: 'zoom-any', dataset: { drop: 'timely-cell', accept: 'card', date, slot: v === 'week' ? slot : '' } },
-        h('span', { class: 'zh-time' }, v === 'week' ? 'Any time' : 'All day'),
-        h('div', { class: 'zh-items' }, untimed.map(o => chip(o.card, { date, done: o.done })), addRowFor(v === 'week' ? { slot, start: null } : { start: null, slot: null }, v === 'week' ? `Something for this ${SLOT_LABELS[slot].toLowerCase()}…` : 'Something for this day…'))),
+        h('span', { class: 'zh-time' }, v === 'week' && slot ? 'Any time' : 'All day'),
+        h('div', { class: 'zh-items' }, untimed.map(o => chip(o.card, { date, done: o.done })), addRowFor(v === 'week' && slot ? { slot, start: null } : { start: null, slot: null }, v === 'week' && slot ? `Something for this ${SLOT_LABELS[slot].toLowerCase()}…` : 'Something for this day…'))),
       outside.length ? h('div', { class: 'zoom-any' }, h('span', { class: 'zh-time' }, 'Outside'), h('div', { class: 'zh-items' }, outside.map(o => chip(o.card, { showTime: true, date, done: o.done })))) : null,
       h('div', { class: 'zoom-hours' }, hours.map(hourRow))));
   if (zoom.anim) { zoom.anim = false; }
@@ -1864,7 +1893,7 @@ function openTimePopover(anchorEl, id) {
   const m = c.meta || {};
   const time = h('input', { class: 'field-input sm', type: 'time', value: m.start != null ? `${pad(Math.floor(m.start / 60))}:${pad(m.start % 60)}` : '', 'aria-label': 'Time' });
   const date = daySelect(m.date && m.date >= todayKey() ? m.date : todayKey());
-  const durs = [15, 30, 45, 60, 90, 120, 180];
+  const durs = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
   const dur = h('select', { class: 'field-input sm', 'aria-label': 'Length' }, durs.map(v => h('option', { value: v, selected: (m.dur || 60) === v }, v < 60 ? `${v} min` : `${v / 60} hr`)));
   const save = () => {
     const [hh, mm] = time.value.split(':').map(Number);
@@ -1885,7 +1914,7 @@ function openTimePopover(anchorEl, id) {
 // ---------- New items and routines ----------
 function timeFields(start = null) {
   const time = h('input', { class: 'field-input sm', type: 'time', value: start != null ? `${pad(Math.floor(start / 60))}:${pad(start % 60)}` : '', 'aria-label': 'Time' });
-  const dur = h('select', { class: 'field-input sm', 'aria-label': 'Length' }, [15, 30, 45, 60, 90, 120, 180].map(v => h('option', { value: v, selected: v === 60 }, v < 60 ? `${v} min` : `${v / 60} hr`)));
+  const dur = h('select', { class: 'field-input sm', 'aria-label': 'Length' }, [5, 10, 15, 20, 30, 45, 60, 90, 120, 180].map(v => h('option', { value: v, selected: v === 60 }, v < 60 ? `${v} min` : `${v / 60} hr`)));
   const read = () => { const [hh, mm] = time.value.split(':').map(Number); return time.value ? hh * 60 + mm : null; };
   return { time, dur, read };
 }
@@ -2162,7 +2191,7 @@ export function openEventEditor(id, { on = null } = {}) {
       f.date = h('input', { class: 'field-input', type: 'date', ...(m.recurrence ? {} : { min: todayKey() }), value: m.date || '' });
       f.end = h('input', { class: 'field-input', type: 'date', min: m.date || todayKey(), value: m.endDate || '', 'aria-label': 'Until' });
       f.time = h('input', { class: 'field-input', type: 'time', value: m.start != null ? `${pad(Math.floor(m.start / 60))}:${pad(m.start % 60)}` : '' });
-      const durs = [...new Set([15, 30, 45, 60, 90, 120, 180, m.dur || 60])].sort((a, b) => a - b);
+      const durs = [...new Set([5, 10, 15, 20, 30, 45, 60, 90, 120, 180, m.dur || 60])].sort((a, b) => a - b);
       const durLabel = v => (v < 60 ? `${v} min` : v % 60 ? `${Math.floor(v / 60)} hr ${v % 60} min` : `${v / 60} hr`);
       f.dur = h('select', { class: 'field-input' }, durs.map(v => h('option', { value: v, selected: (m.dur || 60) === v }, durLabel(v))));
       f.slot = h('select', { class: 'field-input' }, h('option', { value: '' }, 'Any time'), SLOTS.map(s => h('option', { value: s, selected: m.slot === s }, SLOT_LABELS[s])));
