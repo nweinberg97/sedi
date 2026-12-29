@@ -18,10 +18,22 @@ const BREAKS = [
   /,\s+(?=(?:i\s+)?(?:need|needs|gotta|have|has|should|must|got) to\b)/gi,
   /,\s*so(?:\s+yeah)?,?\s+(?=(?:call|email|e-mail|text|buy|book|pay|send|finish|fix|clean|water|walk|feed|write|order|renew|cancel|pick up|drop off|ask|tell)\b)/gi,
   /,?\s+and\s+(?=(?:the|our|my)\s+[\w' -]{2,30}?\s+(?:is|are|isn'?t|aren'?t|needs?|looks?|feels?)\b)/gi,
-  /,?\s+and\s+(?=(?:call|email|e-mail|text|message|buy|book|pay|send|finish|fix|clean|schedule|write|order|renew|cancel|reply to|follow up|submit|return|drop off|update|review|ask|tell|invite)\b)/gi,
+  /,?\s+and\s+(?:maybe\s+|probably\s+|then\s+)?(?=(?:call|email|e-mail|text|message|buy|book|pay|send|finish|fix|clean|schedule|write|order|renew|cancel|reply to|follow up|submit|return|drop off|pick up|update|review|ask|tell|invite)\b)/gi,
+  /,?\s+(?:and|but|so)\s+(?=(?:we'?re|we are|i'?m|i am)\s+(?:all\s+)?(?:out of|low on|almost out of|running low on)\b)/gi,
+  /,?\s+(?:and|but|so)\s+(?=(?:the|my|our)\s+[\w' -]{2,30}?\s+(?:needs|need)\s+(?:a|an|some|to)\b)/gi,
 ];
+// Spoken filler that hides where one thought ends and the next begins ("and uh we're out of milk").
+export function dropFillers(text) {
+  return String(text || '')
+    .replace(/\b(?:u+m+|u+h+m*|e+r+m*|h+m+|m{2,}|a+h+)\b[,.]?\s*/gi, '')
+    .replace(/,?\s*\byou know\b,?/gi, ' ')
+    .replace(/,?\s*\bi mean\b,?/gi, ' ')
+    .replace(/\b(so|and|but|okay|ok|yeah|also)\s+like,?\s+/gi, '$1 ')
+    .replace(/(^|[.!?,]\s*)like,?\s+(?=(?:i|we|my|the|our)\b)/gi, '$1')
+    .replace(/\s{2,}/g, ' ');
+}
 export function splitThoughts(text) {
-  let s = ` ${spokenToTyped(text)} `
+  let s = ` ${spokenToTyped(dropFillers(text))} `
     .replace(/\b(?:an? )?idea for (?:the |my |our )?([\w' ]{2,30}?):\s*/gi, 'idea: $1, ')
     .replace(/(^|[.!?]\s+)[\w' ]{2,25}?(?:stuff|things|wise|-wise|list|related):\s*/gi, '$1');
   for (const re of BREAKS) s = s.replace(re, ' | ');
@@ -57,6 +69,9 @@ export function tidyTitle(t) {
     .replace(/^(?:i'?m|i am|we'?re|we are)\s+(?=\w+ing\b)/i, '')
     .replace(/^(?:i\s+)?(?:have|got|'ve got)\s+(?:a|an|the|my)\s+/i, '')     // "I have a dentist appointment" → "Dentist appointment"
     .replace(/^(?:there'?s|there is)\s+(?:a|an)\s+/i, '')
+    .replace(/^(?:a|an)\s+(?=\w)/i, '')                                       // "a call with the accountant" → "Call with the accountant"
+    .replace(/^(?:my|our)\s+(?=[\w-]+(?:\s+[\w-]+)?\s+(?:got|was|has been|is|were|have been)\s+(?:moved|changed|pushed|rescheduled|bumped)\b)/i, '')
+    .replace(/\s+(?:got|was|has been|is|were|have been)\s+(?:moved|changed|pushed(?: back)?|rescheduled|bumped)(?:\s+(?:to|back to|until))?$/i, '') // "team meeting got moved to (Thursday)" 
     .replace(/^add\s+(?=\S+\s+(?:and|,)\s)/i, '')                           // "add milk, eggs and bread…" → "milk, eggs and bread"
     .replace(/\s+(?:to|on)\s+(?:my|the)\s+(?:to[\s-]?do\s+|shopping\s+|grocery\s+)?list$/i, '')
     .replace(/\s+(?:and stuff|or something|or whatever|and things|and that|you know|too|as well|also|at some point|soon|asap|this week)$/i, '')
@@ -80,6 +95,10 @@ const GOING_TO = /^(?:(?:so|and|also)\s+)?(?:i'?m|i am|we'?re|we are)\s+(?:going
 const HAVE_EVENT = /^(?:(?:so|and|also)\s+)?(?:i|we|the kids|my \w+|\w+)\s+(?:has|have|'ve got|got)\s+(?:a\s+|an\s+|their\s+|his\s+|her\s+|my\s+|our\s+)?(.+)$/i;
 // A thing noticed about a project: "the pricing section is confusing" → a note.
 const OBSERVATION = /^(?:(?:so|and|also|basically)\s+)?((?:the|our|my)\s+.+?\s+(?:is|are|isn'?t|aren'?t|feels?|looks?|seems?)\s+(?:a bit\s+|kind of\s+|really\s+|too\s+|so\s+|pretty\s+)?(?:confusing|broken|slow|wrong|missing|off|ugly|unclear|messy|cluttered|buggy|outdated|long|short|hard to \w+|not working|empty|full|late|great|good|nice|perfect).*)$/i;
+// Something broken around the house: "the kitchen tap is leaking again" → "Fix the kitchen tap".
+const BROKEN = /^(?:(?:so|and|also|ugh|oh)\s+)?((?:the|my|our)\s+[\w' -]{2,30}?)\s+(?:is|'s|are|keeps?)\s+(?:still\s+|totally\s+|kind of\s+|acting up and\s+)?(?:leaking|broken|stuck|clogged|dripping|not working|squeaking|squeaky|flickering|making (?:a|that) (?:weird )?noise|cracked|jammed|blocked|dead)\b/i;
+// A list said out loud: "groceries, we need milk, eggs and spinach".
+const SHOP_LIST = /^(?:(?:so|and|also|okay)\s+)?(?:groceries|grocery list|shopping list|shopping|for the store|at the store)[,:]?\s+(?:(?:we|i)\s+(?:need|want|should get|have to get)\s+|get\s+|need\s+)?(.+)$/i;
 // Habits are goals, not one-off tasks: "every morning", "three times a week", "more".
 const VISIT = /\b(?:is|'s|are|'re)\s+(?:coming(?: over| to visit| to stay| round)?|visiting|arriving|flying in|in town|staying)\b/i;
 const FACT = /^(?:don'?t forget|remember|keep in mind|fyi|note)(?: that)?\s+(.+\b(?:is|are|isn'?t|has|have|likes|loves|hates|was|were|can'?t|doesn'?t)\b.+)$/i;
@@ -134,7 +153,10 @@ export function suggest(text, { now = new Date(), tabs = [], cards = [], plan = 
       }
     }
     if (!s) {
-      const ew = extractWhen(raw.replace(/\b(?:on )?the (\d{1,2})(?:st|nd|rd|th)\b(?! of)/i, (a, d) => {
+      // "text Jake back about Saturday": the day is what it's about, not when it's due.
+      const about = /\babout\s+((?:this |next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|today|the weekend))\b/i.exec(raw);
+      const said = about ? raw.replace(about[0], 'about QQTOPICQQ') : raw;
+      const ew = extractWhen(weekendToDay(said, now).replace(/\b(?:on )?the (\d{1,2})(?:st|nd|rd|th)\b(?! of)/i, (a, d) => {
         const day = +d; if (day < 1 || day > 31) return a;
         const t = new Date(now); if (day < t.getDate()) t.setMonth(t.getMonth() + 1);
         return `on ${MONTHS[t.getMonth()]} ${day}`;
@@ -150,7 +172,8 @@ export function suggest(text, { now = new Date(), tabs = [], cards = [], plan = 
       }
       const rest = ew.rest
         .replace(/^(?:(?:this|next) (?:week|month|year|weekend)|this morning|this afternoon|tonight|today|tomorrow)[,\s]+/i, '')
-        .replace(/^(?:i|we) (?:keep|always) forget(?:ting)? to\s+/i, 'I need to ');
+        .replace(/^(?:i|we) (?:keep|always) forget(?:ting)? to\s+/i, 'I need to ')
+        .replace(/^(?:(?:okay|ok|so|alright|and)[,\s]+)?(?:first thing|first off|first of all|firstly|one thing is|one more thing|another thing is|another thing|the other thing is|secondly|second thing|lastly|last thing|last but not least)[,:]?\s+/i, '');
       let m, type = null, title = null, sure = false;
       if ((m = SELF_NOTE.exec(rest))) { type = 'note'; title = m[1]; sure = true; }
       else if (!when && (m = FACT.exec(rest))) { type = 'note'; title = m[1]; sure = true; }
@@ -160,6 +183,8 @@ export function suggest(text, { now = new Date(), tabs = [], cards = [], plan = 
       else if ((m = DONT_FORGET.exec(rest)) && /\b(?:due|deadline|expires?|renew|on the \w+|by \w+)\b/i.test(m[1])) { type = 'reminder'; title = m[1]; sure = true; }
       else if ((m = GOAL.exec(rest))) { type = 'goal'; title = m[1]; sure = true; }
       else if ((m = IDEA.exec(rest))) { type = 'note'; title = m[1]; sure = true; }
+      else if ((m = SHOP_LIST.exec(rest))) { type = 'task'; title = `Buy ${m[1]}`; sure = true; }
+      else if ((m = BROKEN.exec(rest))) { type = 'task'; title = `Fix ${m[1].toLowerCase()}`; sure = true; }
       else if ((m = OUT_OF.exec(rest))) { type = 'task'; title = `Buy ${m[1]}`; sure = true; }
       else if ((m = NEED_MORE.exec(rest))) { type = 'task'; title = `Buy ${m[1]} ${m[2]}`; sure = true; }
       else if (when && (m = GOING_TO.exec(rest)) && !/^(?:try|have|need|be|do|get|make|start)\b/i.test(m[1])) { type = 'event'; title = m[1]; sure = true; }
@@ -169,11 +194,13 @@ export function suggest(text, { now = new Date(), tabs = [], cards = [], plan = 
       else if (when && EVENTISH.test(rest)) { type = 'event'; title = (HAVE_EVENT.exec(rest)?.[1]) || rest; sure = true; }
       else if ((m = OBSERVATION.exec(rest))) { type = 'note'; title = m[1]; }
       if (type && when && (when.date || when.start != null)) {
-        if (type === 'task') type = EVENTISH.test(title) ? 'event' : 'reminder';
+        // "message Tom about the game on Friday" is something to do, even though a game is an event.
+        if (type === 'task') type = EVENTISH.test(title) && !ACTION.test(shorten(title)) ? 'event' : 'reminder';
         else if (type === 'note') type = 'reminder';
         sure = true;
       }
       title = tidyTitle(shorten(tidyTitle(title), type));
+      if (about && title) title = title.replace('QQTOPICQQ', about[1]);
       if (type && title && title.split(/\s+/).length <= 14) s = { type, title, when: type === 'goal' ? null : when, tab: null, sure };
     }
     if (!s) continue;
@@ -182,6 +209,15 @@ export function suggest(text, { now = new Date(), tabs = [], cards = [], plan = 
     if (!out.some(o => o.title.toLowerCase() === s.title.toLowerCase())) out.push(s);
   }
   return out;
+}
+
+/** "this weekend" / "next weekend" → that Saturday, said in words the date reader understands. */
+function weekendToDay(text, now) {
+  return text.replace(/\b(?:on |over )?(this|next|the)\s+weekend\b/i, (a, which) => {
+    const d = new Date(now); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || (d.getDay() === 6 ? 0 : 7)));
+    if (which.toLowerCase() === 'next') d.setDate(d.getDate() + 7);
+    return `on ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+  });
 }
 
 const pad = n => String(n).padStart(2, '0');
