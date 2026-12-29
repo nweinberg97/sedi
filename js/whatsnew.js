@@ -55,6 +55,12 @@ const DEC29 = [
   { id: '2026-12-29-folder-sum', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Summarize a whole folder',
     body: 'Open a folder and press Summarize at the top. Its notes come back as one briefing, with what’s coming up. Inside a note, Summarize now stands out too.',
     show: () => { const f = [...document.querySelectorAll('.b-folder')].find(x => /Life admin/.test(x.textContent)) || document.querySelector('.b-folder'); f?.click(); setTimeout(() => document.querySelector('.fv-sum')?.click(), 700); } },
+  { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
+    body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
+    show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
+  { id: '2026-12-29-link-look', where: 'brainly', target: '.link-card', go: view('brainly'), title: 'Links look like links',
+    body: 'Each link shows a link mark, its site and an arrow on hover. Click its icon to give it an emoji.',
+    show: () => document.querySelector('.link-card .link-badge-btn')?.click() },
   { id: '2026-12-29-plan-arrows', where: 'timely', target: '.plan-viewport', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects' }), title: 'Arrows for your projects',
     body: 'Hover over the board and quiet arrows appear in the space beside it, so every project is one click away, even without a trackpad.',
     show: () => document.querySelector('.plan-edge-r:not([hidden])')?.click() },
@@ -87,7 +93,7 @@ export function initWhatsNew({ fresh = false } = {}) {
   if (window.SEDI_SANDBOX) {
     const pill = document.querySelector('.sandbox-pill');
     if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
-    if (!store.pref('tourDec29c')) setTimeout(() => { store.setPref('tourDec29c', true); playTour({ fromNew: true }); }, 1600);
+    if (!store.pref('tourDec29d')) setTimeout(() => { store.setPref('tourDec29d', true); playTour({ fromNew: true }); }, 1600);
   }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
@@ -180,6 +186,10 @@ function demoDock(el) {
 // ---------- The sandbox tour: every new thing, one after another, with a bar to step through ----------
 let tour = null;
 async function seedDemo() {
+  if (!store.pref('demoDec29d')) {
+    store.setPref('demoDec29d', true);
+    store.createCard({ type: 'link', tool: 'brainly', title: 'Calm design patterns', meta: { url: 'https://example.com/calm-design', host: 'example.com' } }, { silent: true, log: false });
+  }
   if (!store.pref('demoDec29c')) {
     store.setPref('demoDec29c', true);
     const fid = 'demo-life-admin';

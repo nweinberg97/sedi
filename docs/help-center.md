@@ -258,8 +258,9 @@ Also asked as: add a note to boardly; add a task to a board; add a card in board
 
 1. Choose **Boardly** in the tool buttons (right edge, or the bottom bar on phones).
 2. Click the ⋯ Details button on a goal.
-3. Fill in Specific, Measurable, Achievable, Relevant and Time-bound.
-4. Click **Save goal**.
+3. Click **Shape it with SMART**.
+4. Fill in Specific, Measurable, Achievable, Relevant and Time-bound.
+5. Click **Save goal**.
 
 Also asked as: smart goal; fill in the smart template; make a smart goal; goal details; make my goal specific
 

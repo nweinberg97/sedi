@@ -173,10 +173,16 @@ function renderDash() {
 function linkEl(c) {
   const m = c.meta || {};
   const kind = kindOf(c);
+  // The icon is a button: click it to pick an emoji for this link.
+  const badge = h('button', { class: 'link-badge-btn', type: 'button', title: 'Change icon', 'aria-label': `Change the icon for ${c.title}`, onclick: e => {
+    e.stopPropagation();
+    pickEmoji(e.currentTarget, v => store.updateCard(c.id, { meta: { icon: { ...(store.getCard(c.id)?.meta?.icon || {}), emoji: v } } }, { log: true, logLabel: 'Changed icon' }));
+  } }, favicon(c));
   const el = h('div', { class: `link-card kind-${kind}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: m.url || m.pdf?.name || c.title },
-    favicon(c),
+    badge,
     h('span', { class: 'link-text' }, h('span', { class: 'link-title' }, c.title),
-      h('span', { class: 'link-host' }, kind === 'pdf' ? `PDF · ${fmtSize(m.pdf.size || 0)}` : kind === 'upload' ? `${(m.upload.name.split('.').pop() || 'File').toUpperCase()} · ${fmtSize(m.upload.size || 0)}` : kind === 'text' ? 'Text file' : m.host || 'Link')));
+      h('span', { class: 'link-host' }, kind === 'link' ? icon('link', 'lh-ic') : null, kind === 'pdf' ? `PDF · ${fmtSize(m.pdf.size || 0)}` : kind === 'upload' ? `${(m.upload.name.split('.').pop() || 'File').toUpperCase()} · ${fmtSize(m.upload.size || 0)}` : kind === 'text' ? 'Text file' : m.host || 'Link',
+        kind === 'link' ? h('span', { class: 'lh-go', 'aria-hidden': 'true' }, '↗') : null)));
   // SD-F4 / SD-L3: a click previews; the preview has the Open button.
   el.addEventListener('click', e => { if (!e.target.closest('button')) previewItem(el, c.id); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter') previewItem(el, c.id); });

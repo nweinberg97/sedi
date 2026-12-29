@@ -5200,3 +5200,18 @@ body.is-dragging .plan-edge { display: none; }
 .rich-toolbar .sum-btn { color: #3f56c9; background: #eef1fd; border-radius: 999px; font-weight: 550; }
 .rich-toolbar .sum-btn:hover { background: #e2e7fc; }
 .sx-chip small { color: var(--faint); font-size: 12px; margin-left: 2px; }
+/* Boardly goal: SMART help on request */
+.smart-row { display: flex; margin: 4px 0 2px; }
+.smart-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.smart-toggle svg { width: 14px; height: 14px; }
+.smart-toggle.on { background: var(--well); color: var(--ink); border-color: var(--line-2); }
+.smart-box .smart-why { margin: 0 0 8px; }
+/* Brainly links read as links: a link mark, the site, an arrow; the icon picks an emoji */
+.link-badge-btn { flex: none; padding: 0; border: 0; background: none; border-radius: 9px; cursor: pointer; display: grid; transition: transform .15s; }
+.link-badge-btn:hover { transform: scale(1.08); }
+.link-badge-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.link-host { display: inline-flex; align-items: center; gap: 4px; }
+.link-host .lh-ic { width: 12px; height: 12px; flex: none; color: #5a8fd6; }
+.link-host .lh-go { color: #5a8fd6; opacity: 0; transition: opacity .15s, translate .15s; }
+.link-card.kind-link:hover .lh-go { opacity: 1; translate: 2px -1px; }
+.link-card.kind-link:hover .link-title { text-decoration: underline; text-decoration-color: rgba(90, 143, 214, .5); text-underline-offset: 3px; }

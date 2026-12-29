@@ -591,9 +591,17 @@ export function openSmart(id) {
     const smart = Object.fromEntries(SMART.map(([k]) => [k, fields[k].value]));
     store.updateCard(id, { title: title.value.trim() || 'Untitled goal', description: notes.value, meta: { smart } }, { log: true });
   };
+  // SMART help stays out of the way until you ask for it (or have already used it).
+  const used = SMART.some(([k]) => (s[k] || '').trim());
+  const smartBox = h('div', { class: 'smart-box', hidden: !used }, h('p', { class: 'muted small smart-why' }, 'Five quick questions that turn a wish into a plan. Answer any you like.'), grid);
+  const smartBtn = h('button', { class: `chip smart-toggle ${used ? 'on' : ''}`, type: 'button', 'aria-expanded': String(used), onclick: () => {
+    const open = smartBox.hidden; smartBox.hidden = !open; smartBtn.classList.toggle('on', open); smartBtn.setAttribute('aria-expanded', String(open));
+    smartBtn.lastChild.textContent = open ? 'Hide SMART questions' : 'Shape it with SMART';
+    if (open) setTimeout(() => fields.specific.focus(), 30);
+  } }, icon('target'), used ? 'Hide SMART questions' : 'Shape it with SMART');
   modal({
-    title: 'SMART goal', wide: true,
-    body: h('div', { class: 'editor' }, title, grid, h('label', { class: 'field-label' }, 'Notes'), notes,
+    title: 'Goal', wide: true,
+    body: h('div', { class: 'editor' }, title, h('div', { class: 'smart-row' }, smartBtn), smartBox, h('label', { class: 'field-label' }, 'Notes'), notes,
       h('p', { class: 'muted small' }, 'When it’s set, drag the goal to the Universal Board and into Timely’s Goals view to plan it out.')),
     // Duplicate and Move to save what you've typed first, so nothing is lost on the way.
     actions: [{ label: 'Delete', kind: 'ghost danger-text', onClick: () => trashCard(id) }, { label: 'Duplicate', kind: 'ghost', onClick: () => { saveSmart(); duplicateCard(id); } }, { label: 'Move to…', kind: 'ghost', onClick: () => { saveSmart(); setTimeout(() => openMoveDialog(id), 200); } }, { label: 'Cancel', kind: 'ghost' }, {
