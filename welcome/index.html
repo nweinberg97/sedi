@@ -98,13 +98,13 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes turn { to { transform: rotate(360deg); } }
 
 /* Hero: the morning sky from Sedi's Home, breathing slowly */
-.hero { position: relative; margin-top: -68px; padding-top: 68px; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(to bottom, var(--sky-1) 0%, var(--sky-2) 48%, var(--sky-3) 82%, var(--paper) 100%); overflow: hidden; isolation: isolate; }
+.hero { position: relative; margin-top: -68px; padding-top: 68px; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(to bottom, #1a76d2 0%, #2a8ce0 30%, #3f9fe8 58%, var(--sky-1) 76%, #9ad4f7 90%, var(--paper) 100%); overflow: hidden; isolation: isolate; }
 .hero::before { display: none; content: ""; position: absolute; z-index: -1; left: 50%; top: 4%; width: min(1100px, 140vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .18) 38%, rgba(255, 255, 255, 0) 64%); animation: breathe 9s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
 .hero-copy { display: grid; justify-items: center; text-align: center; padding-block: 48px 96px; }
-.hero h1 { max-width: 13em; font-weight: 300; letter-spacing: -0.04em; color: rgba(14, 32, 58, .9); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
-.hero .lede { color: rgba(14, 32, 58, .66); }
-.hero .facts span { color: rgba(14, 32, 58, .62); }
+.hero h1 { max-width: 13em; font-weight: 300; letter-spacing: -0.04em; color: rgba(10, 26, 50, .94); text-shadow: 0 1px 0 rgba(255, 255, 255, .25); }
+.hero .lede { color: rgba(10, 26, 50, .74); }
+.hero .facts span { color: rgba(10, 26, 50, .7); }
 .hero h1 em { font-style: normal; font-weight: 400; }
 .hero .lede { margin-top: 26px; color: #2b3542; max-width: 30em; }
 .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
@@ -157,7 +157,7 @@ p { margin: 0; text-wrap: pretty; }
 .sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .sky::before { display: none; content: ""; position: absolute; left: -10%; right: -10%; top: 40%; height: 46%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .22) 60%, rgba(255, 255, 255, 0)); animation: horizon 12s ease-in-out infinite alternate; }
 .sky .glow { position: absolute; left: 50%; top: 10%; width: min(820px, 120vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .1) 42%, rgba(255, 255, 255, 0) 68%); animation: bob 4.6s ease-in-out infinite alternate; }
+  background: radial-gradient(circle, rgba(170, 222, 250, .3) 0%, rgba(170, 222, 250, .08) 42%, rgba(170, 222, 250, 0) 68%); animation: bob 4.6s ease-in-out infinite alternate; }
 /* Calm water at the horizon: three soft waves drift sideways at different slow speeds and rise and fall together */
 .waves { position: absolute; left: 0; right: 0; bottom: 0; height: 40vh; min-height: 220px; animation: swell 9s ease-in-out infinite alternate; }
 .waves svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; animation: drift linear infinite; }
@@ -173,9 +173,9 @@ p { margin: 0; text-wrap: pretty; }
 /* One slow breath, about 9 seconds in and out, shared by everything in the sky.
    Every light fades to nothing well inside its own box, so no edge ever shows. */
 .sky .breath { position: absolute; left: 50%; top: -60%; width: 220vw; height: 160%; translate: -50% 0;
-  background: radial-gradient(closest-side, rgba(255, 250, 240, .55), rgba(255, 250, 240, .18) 45%, rgba(255, 250, 240, 0) 100%);
+  background: radial-gradient(closest-side, rgba(200, 232, 255, .22), rgba(200, 232, 255, .07) 45%, rgba(225, 242, 255, 0) 100%);
   animation: inhale 4.6s ease-in-out infinite alternate; transform-origin: 50% 40%; }
-.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .16) 55%, rgba(255, 255, 255, 0) 100%);
+.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, 0) 100%);
   animation: lift 4.6s ease-in-out infinite alternate; }
 @keyframes inhale { from { transform: scale(.94); opacity: .45; } to { transform: scale(1.06); opacity: 1; } }
 @keyframes lift { from { opacity: 0; } to { opacity: 1; } }
@@ -296,17 +296,17 @@ p { margin: 0; text-wrap: pretty; }
 
 /* The name, felt: the deep ocean under the sky at the top of the page. Shafts of light sway as if moved by a breeze
    on the surface; tiny specks hang in the water and drift on a slow current. Calm, deep, settled. */
-.still { position: relative; isolation: isolate; overflow: hidden; min-height: 92vh; display: grid; place-items: center; text-align: center; color: #e6f4f7;
-  background: radial-gradient(80% 45% at 50% -6%, rgba(110, 196, 222, .34), transparent 70%), linear-gradient(180deg, #0f3a52 0%, #0b2c42 38%, #081f31 72%, #061624 100%); }
+.still { position: relative; isolation: isolate; overflow: hidden; min-height: 92vh; display: grid; place-items: center; text-align: center; color: #eef7fe;
+  background: radial-gradient(80% 45% at 50% -6%, rgba(89, 178, 236, .45), transparent 70%), linear-gradient(180deg, #1a6fc8 0%, #12569f 34%, #0b3d78 68%, #072a56 100%); }
 .still-motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .still-in { max-width: 640px; padding: 96px 24px; display: grid; justify-items: center; }
-.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #d2eef3; background: linear-gradient(180deg, #164660, #0e3047); box-shadow: 0 0 0 1px rgba(150, 215, 230, .14), 0 30px 60px -30px rgba(0, 0, 0, .8), 0 0 90px -10px rgba(110, 200, 225, .28); margin-bottom: 64px; }
+.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #e4f3fd; background: linear-gradient(180deg, #2a7fd0, #135aa6); box-shadow: 0 0 0 1px rgba(170, 222, 250, .22), 0 30px 60px -30px rgba(0, 0, 0, .8), 0 0 90px -10px rgba(89, 178, 236, .4); margin-bottom: 64px; }
 .still-ic svg { width: 54px; height: 54px; }
-.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 600; letter-spacing: -.045em; line-height: 1; color: #f0f8fa; }
-.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: #86d2e3; }
+.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 600; letter-spacing: -.045em; line-height: 1; color: #f5fbff; }
+.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: #aadefa; }
 .still-line { margin: 56px 0 0; font-size: clamp(20px, 2vw, 26px); color: #eaf3fb; }
-.still-line b { font-weight: 600; color: #86d2e3; }
-.still-from { margin: 14px auto 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: rgba(214, 230, 244, .62); }
+.still-line b { font-weight: 600; color: #aadefa; }
+.still-from { margin: 14px auto 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: rgba(226, 240, 252, .7); }
 .still-from i { color: rgba(234, 243, 251, .85); }
 .root { position: relative; transition: background .9s ease; border-radius: 14px; }
 .root::before { content: ""; position: absolute; left: -16px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px; background: #1f6fae; transform: scaleY(0); transform-origin: top; transition: transform 1.2s var(--ease); }
