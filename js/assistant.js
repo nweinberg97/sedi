@@ -31,7 +31,7 @@ let vstate = 'idle';    // idle | preparing | listening | hearing | thinking
 export function buildAssistant() {
   token = h('button', { class: 'assistant-token', 'aria-label': 'Atom (⌘K to type)', title: 'Atom · Tap to open · Hold to talk until you let go · Drag to move', 'aria-expanded': 'false' }, icon('atom'));
   output = h('div', { class: 'as-output', 'aria-live': 'polite' });
-  input = h('textarea', { class: 'as-input', rows: 1, placeholder: 'Find, summarize, or change one thing', 'aria-label': 'Search, or tell Sedi what to change', autocomplete: 'off', spellcheck: 'false' });
+  input = h('textarea', { class: 'as-input', rows: 1, placeholder: 'Search, or ask for one change', 'aria-label': 'Search, or tell Sedi what to change', autocomplete: 'off', spellcheck: 'false' });
   live = h('div', { class: 'as-live', hidden: true });
   statusEl = h('span', { class: 'as-status' });
   earsChip = h('span', { class: 'as-ears' });
@@ -52,6 +52,8 @@ export function buildAssistant() {
         h('button', { class: 'icon-btn xs', 'aria-label': 'Close assistant', title: 'Close', onclick: () => toggle(false) }, icon('x')))),
     h('div', { class: 'as-modes-row' }, modes),
     modeDesc,
+    // Search, front and centre, the way Brainly's bar works: click it (or just start typing) and results drop down.
+    h('button', { class: 'as-search', type: 'button', onclick: () => setView('type') }, icon('search'), h('span', {}, 'Search everything you’ve saved'), h('kbd', {}, '⌘K')),
     live,
     output,
     h('div', { class: 'as-voice' },
@@ -59,6 +61,7 @@ export function buildAssistant() {
       h('div', { class: 'as-orb-wrap' }, orb, caption),
       h('span', { class: 'as-side', 'aria-hidden': 'true' })),
     h('form', { class: 'as-form', onsubmit: e => { e.preventDefault(); submit(input.value); } },
+      h('span', { class: 'as-form-ic', 'aria-hidden': 'true' }, icon('search')),
       input,
       h('button', { class: 'icon-btn as-mic', type: 'button', 'aria-label': 'Talk instead', title: 'Talk instead', onclick: () => { setView('voice'); talk(); } }, icon('mic')),
       h('button', { class: 'icon-btn as-send', 'aria-label': 'Send', type: 'submit' }, icon('send'))));
@@ -85,6 +88,11 @@ export function buildAssistant() {
   document.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggle(true, { view: 'type' }); }
     if (e.key === 'Escape' && !tray.hidden && !document.querySelector('.modal-backdrop, .popover')) toggle(false);
+    // Like Brainly's search: with Atom open on the mic, just start typing and it becomes a search.
+    if (!tray.hidden && tray.dataset.view === 'voice' && e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey
+      && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector('.modal-backdrop')) {
+      e.preventDefault(); setView('type'); input.focus(); input.value += e.key; input.dispatchEvent(new Event('input')); return;
+    }
     if (e.key === ' ' && !tray.hidden && tray.dataset.view === 'voice' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && !e.target.isContentEditable) { e.preventDefault(); onOrb(); }
   });
   document.addEventListener('pointerdown', e => { if (!tray.hidden && tray.dataset.view !== 'unload' && !tray.contains(e.target) && !token.contains(e.target) && !e.target.closest('.modal-backdrop, .toast, .popover')) toggle(false); });
@@ -135,7 +143,7 @@ const openResult = c => { toggle(false); revealCard(c.id); };
 function paintLive() {
   const q = input.value.trim();
   // A sentence that asks for a change, or a long one, is a request, not a search: no results under it.
-  if (q && (q.split(/\s+/).length > 6 || looksLikeCommand(q) || /^(?:summari[sz]e|sum up|recap)\b/i.test(q))) { live.hidden = true; live.replaceChildren(); live.dataset.q = q; output.hidden = false; return; }
+  if (q && (q.split(/\s+/).length > 6 || (q.split(/\s+/).length > 2 && looksLikeCommand(q)) || /^(?:summari[sz]e|sum up|recap)\b/i.test(q))) { live.hidden = true; live.replaceChildren(); live.dataset.q = q; output.hidden = false; return; }
   if (!q) { live.hidden = true; live.replaceChildren(); live.dataset.q = ''; output.hidden = false; return; }
   // Summarize only shows up once you've started: it offers to summarize what you're looking for.
   const r = renderResults(q, { onOpen: openResult });
