@@ -3,8 +3,8 @@
 // Cards in a locked (private) section are never searched.
 
 import * as store from './store.js';
-import { h, fmtMinutes } from './util.js';
-import { TOOL_NAMES, typeIcon, flatten } from './cards.js';
+import { h, icon, fmtMinutes } from './util.js';
+import { TOOL_NAMES, TOOL_ICONS, typeIcon, flatten } from './cards.js';
 
 const TOOL_ORDER = ['taskly', 'boardly', 'timely', 'brainly', 'universal'];
 const COLUMN_NAMES = { todo: 'To do', inprogress: 'In progress', review: 'Review', completed: 'Completed', backlog: 'Backlog' };
@@ -157,7 +157,7 @@ export function renderResults(q, { onOpen, question = false, per = 5 } = {}) {
       const more = h('button', { class: 'sr-more', type: 'button', onclick: () => { cards.slice(per).forEach(c => list.insertBefore(row(c), more)); more.remove(); } }, `Show ${cards.length - per} more`);
       list.append(more);
     }
-    wrap.append(h('section', { class: 'sr-group' }, h('h4', {}, TOOL_NAMES[tool] || tool, h('span', {}, String(cards.length))), list));
+    wrap.append(h('section', { class: 'sr-group' }, h('h4', {}, TOOL_ICONS[tool] ? icon(TOOL_ICONS[tool], 'sr-tool-ic') : null, TOOL_NAMES[tool] || tool, h('span', {}, String(cards.length))), list));
   }
   return { el: wrap, count: found.length };
 }

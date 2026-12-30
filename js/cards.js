@@ -10,6 +10,8 @@ export const TOOL_ICONS = { taskly: 'checklist', boardly: 'board', timely: 'cale
 export const TOOL_NAMES = { taskly: 'Taskly', boardly: 'Boardly', timely: 'Timely', brainly: 'Brainly', universal: 'Universal Board', home: 'Home' };
 export const TYPE_ICON = { goal: 'target', task: 'checklist', note: 'pencil', event: 'calendar', link: 'link' };
 export const typeIcon = type => icon(TYPE_ICON[type] || 'dot', 'type-icon');
+/** A tool's page title: its own icon (the same one as in the side rail, Move to… and search), then its name. */
+export const viewTitle = tool => h('h1', { class: 'view-title has-icon', style: { '--vt': `var(--${tool})` } }, h('span', { class: 'vt-icon', 'aria-hidden': 'true' }, icon(TOOL_ICONS[tool])), TOOL_NAMES[tool]);
 
 /** Flatten any card into plain text: the shape it takes while living on the Universal Board. */
 export function flatten(card) {

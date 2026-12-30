@@ -82,6 +82,8 @@ const DEC29 = [
     body: 'The Any time row is now the top of the day itself, lined up with the hours and the blocks below it.' },
   { id: '2026-12-29-taskly-cards', where: 'taskly', target: '.task-card', go: view('taskly'), title: 'Sharper task cards',
     body: 'Task cards now match the rest of Sedi: a crisp title, a plain preview line, a finer circle and a soft lift when you hover.' },
+  { id: '2026-12-29-tool-icons', where: '*', target: '.view-title, .assistant-token', title: 'One icon per tool',
+    body: 'Each tool now wears the same icon everywhere: in the side rail, at the top of its page, in Move to… and in search results.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

@@ -7,7 +7,7 @@ import {
   colorFor, smartEmoji, mostCommonEmoji, prettyUrl, EMOJI_CHOICES, debounce, hashStr, listMode, safeUrl,
 } from './util.js';
 import { registerDrop, onDragStart, onDragEnd } from './dnd.js';
-import { routeCard, reorder, byOrder, openEditor, typeIcon, TOOL_NAMES, flatten, cardChrome, openMoveDialog, trashCard, landed, withMic, dictateButton } from './cards.js';
+import { routeCard, reorder, byOrder, openEditor, typeIcon, TOOL_NAMES, flatten, cardChrome, openMoveDialog, trashCard, landed, withMic, dictateButton, viewTitle } from './cards.js';
 import { revealCard } from './shell.js';
 import { dictate as listen, canListen } from './speech.js'; // card mics: instant browser dictation
 import { crunch } from './sound.js';
@@ -75,7 +75,7 @@ export function mount(el) {
   root.replaceChildren(h('div', { class: 'view brainly', dataset: { pane } },
     paneSwitch,
     h('div', { class: 'view-head brainly-head' },
-      h('h1', { class: 'view-title' }, 'Brainly'),
+      viewTitle('brainly'),
       h('div', { class: 'search' }, icon('search', 'search-icon'), searchInput, results),
       h('div', { class: 'brain-actions' },
         h('button', { class: 'btn primary sm', onclick: () => addNote() }, icon('plus'), 'Note'),

@@ -5,7 +5,7 @@ import { attachDots } from './dotfield.js';
 import { h, icon, uuid, clamp, toast, modal, popover, closePopovers, editInline, confirmModal, SOFT_COLORS, listMode, stripHtml } from './util.js';
 import { openNote } from './brainly.js';
 import { registerDrop, onDragStart, onDragEnd, onDragMove } from './dnd.js';
-import { routeCard, openEditor, cardChrome, openMoveDialog, notesSnippet, duplicateCard, withMic, trashCard } from './cards.js';
+import { routeCard, openEditor, cardChrome, openMoveDialog, notesSnippet, duplicateCard, withMic, trashCard, viewTitle } from './cards.js';
 import { crunch } from './sound.js';
 import { sendListButton } from './builder.js';
 
@@ -58,7 +58,7 @@ export function mount(el) {
     tool('task', 'checklist', 'Task', 'Something to tick off', 'T'),
     tool('note', 'pencil', 'Note', 'A thought or a reminder', 'N'));
   root.replaceChildren(h('div', { class: 'view boardly' },
-    h('div', { class: 'view-head' }, h('h1', { class: 'view-title' }, 'Boardly'),
+    h('div', { class: 'view-head' }, viewTitle('boardly'),
       h('p', { class: 'view-note' }, 'Shift-click or drag a box to select several, then drag them together.')),
     tabBar,
     h('div', { class: 'canvas-wrap' }, canvas, toolbar)));

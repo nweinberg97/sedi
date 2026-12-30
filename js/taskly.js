@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import { h, icon, toast, popover, closePopovers, modal } from './util.js';
 import { registerDrop } from './dnd.js';
-import { routeCard, reorder, byOrder, openEditor, cardChrome, truncate, notesSnippet, withMic, guardDuplicate } from './cards.js';
+import { routeCard, reorder, byOrder, openEditor, cardChrome, truncate, notesSnippet, withMic, guardDuplicate, viewTitle } from './cards.js';
 import { crunch, checkSound } from './sound.js';
 import { celebrate } from './celebrate.js';
 import { sendListButton } from './builder.js';
@@ -48,7 +48,7 @@ export function mount(el) {
   root = el;
   board = h('div', { class: 'taskly-board' });
   root.replaceChildren(h('div', { class: 'view taskly' },
-    h('div', { class: 'view-head' }, h('h1', { class: 'view-title' }, 'Taskly'),
+    h('div', { class: 'view-head' }, viewTitle('taskly'),
       h('p', { class: 'view-note' }, 'Each column holds what fits on screen. When one fills up, finish, move or delete something.')),
     board));
   render();

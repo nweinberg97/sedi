@@ -10,7 +10,7 @@ import {
   dateKey, parseKey, todayKey, addDays, addMonths, startOfWeek, fmtMinutes, fmtShortDate, MONTH_NAMES, DAY_NAMES, pad,
 } from './util.js';
 import { registerDrop, onDragStart, onDragEnd } from './dnd.js';
-import { routeCard, reorder, byOrder, openEditor, typeIcon, trashCard, cardChrome, notesSnippet, withMic, truncate, clickToOpen } from './cards.js';
+import { routeCard, reorder, byOrder, openEditor, typeIcon, trashCard, cardChrome, notesSnippet, withMic, truncate, clickToOpen, viewTitle } from './cards.js';
 import { todoCards, todoCapacity, completeTask } from './taskly.js';
 import { tick, checkSound } from './sound.js';
 import { celebrate } from './celebrate.js';
@@ -757,7 +757,7 @@ export function render() {
   tbRight = h('div', { class: 'tb-right' });
   head.replaceChildren(
     h('div', { class: 'timely-top' },
-      h('h1', { class: 'view-title' }, 'Timely'),
+      viewTitle('timely'),
       seg([['schedule', 'Scheduling'], ['plan', 'Planning']], mode(), v => { zoom = null; store.setPref('timelyMode', v); render(); }, 'mode-toggle'),
       h('span', { class: 'head-spacer' })),
     h('div', { class: 'timely-toolbar' },
