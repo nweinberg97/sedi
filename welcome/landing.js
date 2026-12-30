@@ -106,25 +106,43 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
-  // The name, felt: specks of light drift slowly down and settle, like sediment in still water. Only while in view.
+  // The name, felt: the deep ocean. Shafts of light from the surface sway as if a breeze moves the water above;
+  // tiny specks hang in the water and drift on a slow current, bobbing gently. Only runs while in view.
   const mc = document.getElementById('still-motes');
   if (mc && mc.getContext) {
     const g = mc.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, motes = [], on = false, last = 0;
-    const make = (y) => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: .4 + Math.random() * 1.2, v: 5 + Math.random() * 8, a: .2 + Math.random() * .5, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 });
-    const size = () => { const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); motes = Array.from({ length: Math.round(W * H / 13000) }, () => make()); };
+    let W = 0, H = 0, motes = [], rays = [], on = false, last = 0, t = 0;
+    const mote = x => ({ x: x ?? Math.random() * W, y: H * (.08 + Math.random() * .9), r: .5 + Math.random() * 1.3, v: 4 + Math.random() * 7, a: .18 + Math.random() * .42, ph: Math.random() * 6.28, bob: 3 + Math.random() * 7 });
+    const size = () => {
+      const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
+      motes = Array.from({ length: Math.round(W * H / 15000) }, () => mote());
+      rays = [-.32, -.17, -.04, .09, .21, .35].map((o, i) => ({ x: W * (.5 + o), w: W * (.05 + (i % 3) * .025), ph: i * 1.7, sp: .16 + (i % 2) * .07, a: .08 + (i % 3) * .025 }));
+    };
     const frame = now => {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
       if (on) {
+        if (!still) t += dt;
         g.clearRect(0, 0, W, H);
-        for (const m of motes) {
-          if (!still) { m.y += m.v * dt * (1 - Math.max(0, (m.y - H * .82) / (H * .18)) * .85); m.ph += dt * .5; } // slower as it nears the floor: settling
-          if (m.y > H + 4) Object.assign(m, make(-4));
-          const x = m.x + Math.sin(m.ph) * m.sw, fade = Math.min(1, m.y / (H * .15)) * Math.min(1, (H - m.y) / (H * .12) + .15);
-          const grd = g.createRadialGradient(x, m.y, 0, x, m.y, m.r * 4);
-          grd.addColorStop(0, `rgba(190, 225, 252, ${m.a * fade})`); grd.addColorStop(1, 'rgba(190, 225, 252, 0)');
-          g.fillStyle = grd; g.beginPath(); g.arc(x, m.y, m.r * 4, 0, 6.2832); g.fill();
+        g.globalCompositeOperation = 'lighter';
+        g.filter = 'blur(18px)'; // soft-edged light, not beams
+        for (const r of rays) { // long, faint shafts of light, swaying slowly from the surface
+          const sway = Math.sin(t * r.sp + r.ph) * W * .035, len = H * .95, lean = Math.sin(t * r.sp * .7 + r.ph) * .06;
+          const grd = g.createLinearGradient(0, 0, 0, len);
+          grd.addColorStop(0, `rgba(150, 220, 235, ${r.a})`); grd.addColorStop(1, 'rgba(150, 220, 235, 0)');
+          g.fillStyle = grd; g.beginPath();
+          g.moveTo(r.x + sway - r.w * .35, 0); g.lineTo(r.x + sway + r.w * .35, 0);
+          g.lineTo(r.x + sway + r.w + lean * len, len); g.lineTo(r.x + sway - r.w + lean * len, len); g.closePath(); g.fill();
         }
+        g.filter = 'none';
+        for (const m of motes) { // specks suspended in the water, carried by a slow current
+          if (!still) { m.x += m.v * dt; m.ph += dt * .6; }
+          if (m.x > W + 6) Object.assign(m, mote(-6));
+          const y = m.y + Math.sin(m.ph) * m.bob, depth = 1 - y / H * .45;
+          const grd = g.createRadialGradient(m.x, y, 0, m.x, y, m.r * 4);
+          grd.addColorStop(0, `rgba(190, 236, 244, ${m.a * depth})`); grd.addColorStop(1, 'rgba(190, 236, 244, 0)');
+          g.fillStyle = grd; g.beginPath(); g.arc(m.x, y, m.r * 4, 0, 6.2832); g.fill();
+        }
+        g.globalCompositeOperation = 'source-over';
       }
       requestAnimationFrame(frame);
     };

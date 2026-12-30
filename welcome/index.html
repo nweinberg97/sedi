@@ -155,7 +155,7 @@ p { margin: 0; text-wrap: pretty; }
 .sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .sky::before { display: none; content: ""; position: absolute; left: -10%; right: -10%; top: 40%; height: 46%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .22) 60%, rgba(255, 255, 255, 0)); animation: horizon 12s ease-in-out infinite alternate; }
 .sky .glow { position: absolute; left: 50%; top: 10%; width: min(820px, 120vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .1) 42%, rgba(255, 255, 255, 0) 68%); animation: bob 12s ease-in-out infinite alternate; }
+  background: radial-gradient(circle, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .1) 42%, rgba(255, 255, 255, 0) 68%); animation: bob 5.5s ease-in-out infinite alternate; }
 /* Calm water at the horizon: three soft waves drift sideways at different slow speeds and rise and fall together */
 .waves { position: absolute; left: 0; right: 0; bottom: 0; height: 40vh; min-height: 220px; animation: swell 9s ease-in-out infinite alternate; }
 .waves svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; animation: drift linear infinite; }
@@ -166,14 +166,20 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes swell { from { transform: translateY(6px); } to { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .waves, .waves svg { animation: none; } }
-.hero-copy { animation: bob-text 12s ease-in-out infinite alternate; }
-@keyframes bob-text { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
+.hero-copy { animation: bob-text 5.5s ease-in-out infinite alternate; }
+@keyframes bob-text { from { transform: translateY(5px); } to { transform: translateY(-5px); } }
+/* A warm summer breeze: golden air that breathes in and out with the words, and drifts a little, like moving air */
+.sky .warm { position: absolute; inset: -10% -20% 20% 10%; background: radial-gradient(45% 55% at 80% 14%, rgba(255, 222, 182, .5), rgba(255, 222, 182, 0) 70%), radial-gradient(42% 42% at 18% 72%, rgba(255, 238, 214, .28), rgba(255, 238, 214, 0) 70%);
+  animation: breathe-warm 5.5s ease-in-out infinite alternate, breeze 19s ease-in-out infinite alternate; }
+@keyframes breathe-warm { from { opacity: .6; } to { opacity: 1; } }
+@keyframes breeze { from { translate: -2.5% 0; } to { translate: 2.5% -1%; } }
+@media (prefers-reduced-motion: reduce) { .sky .warm { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-copy { animation: none; } }
 @keyframes flow { from { background-position: 50% 0%; } to { background-position: 50% 100%; } }
 @keyframes sway { from { transform: translate3d(-3px, -2px, 0) rotate(-.25deg); } to { transform: translate3d(3px, 3px, 0) rotate(.25deg); } }
 @media (prefers-reduced-motion: reduce) { .hero, .hero-copy h1, .hero-copy .intro, .hero-copy .lede { animation: none !important; } }
 @keyframes horizon { from { transform: translateY(-6px); opacity: .7; } to { transform: translateY(8px); opacity: 1; } }
-@keyframes bob { from { transform: translateY(-10px) scale(1); } to { transform: translateY(12px) scale(1.04); } }
+@keyframes bob { from { transform: translateY(8px) scale(.98); opacity: .85; } to { transform: translateY(-8px) scale(1.05); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sky::before, .sky .glow { animation: none !important; } }
 /* Scroll cue: a frosted bubble with one arrow pops up, then bobs gently */
 .scroll-cue { position: absolute; left: 50%; bottom: 30px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; color: #1f5f93;
@@ -282,18 +288,18 @@ p { margin: 0; text-wrap: pretty; }
 .root p { color: var(--ink-2); }
 .name-close { margin-top: 30px; font-size: clamp(20px, 1.9vw, 24px); line-height: 1.5; font-weight: 300; letter-spacing: -0.015em; color: var(--ink); }
 
-/* The name, felt: a still evening. Soft light from above; small specks drift slowly down and come to rest,
-   the way sediment settles in still water (sediment and Sedi share the Latin sedēre, to settle). */
-.still { position: relative; isolation: isolate; overflow: hidden; min-height: 92vh; display: grid; place-items: center; text-align: center; color: #eaf3fb;
-  background: radial-gradient(70% 55% at 50% -8%, rgba(120, 186, 240, .38), transparent 70%), radial-gradient(60% 40% at 50% 108%, rgba(76, 150, 214, .32), transparent 70%), linear-gradient(180deg, #0f2238 0%, #0b1b2e 55%, #0a1828 100%); }
+/* The name, felt: the deep ocean under the sky at the top of the page. Shafts of light sway as if moved by a breeze
+   on the surface; tiny specks hang in the water and drift on a slow current. Calm, deep, settled. */
+.still { position: relative; isolation: isolate; overflow: hidden; min-height: 92vh; display: grid; place-items: center; text-align: center; color: #e6f4f7;
+  background: radial-gradient(80% 45% at 50% -6%, rgba(110, 196, 222, .34), transparent 70%), linear-gradient(180deg, #0f3a52 0%, #0b2c42 38%, #081f31 72%, #061624 100%); }
 .still-motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .still-in { max-width: 640px; padding: 96px 24px; display: grid; justify-items: center; }
-.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #cfe6f8; background: linear-gradient(180deg, #17314f, #102540); box-shadow: 0 0 0 1px rgba(160, 205, 245, .12), 0 30px 60px -30px rgba(0, 0, 0, .8), 0 0 80px -10px rgba(110, 180, 240, .25); margin-bottom: 64px; }
+.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #d2eef3; background: linear-gradient(180deg, #164660, #0e3047); box-shadow: 0 0 0 1px rgba(150, 215, 230, .14), 0 30px 60px -30px rgba(0, 0, 0, .8), 0 0 90px -10px rgba(110, 200, 225, .28); margin-bottom: 64px; }
 .still-ic svg { width: 54px; height: 54px; }
-.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 600; letter-spacing: -.045em; line-height: 1; color: #f2f8fd; }
-.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: #8fc7f2; }
+.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 600; letter-spacing: -.045em; line-height: 1; color: #f0f8fa; }
+.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: #86d2e3; }
 .still-line { margin: 56px 0 0; font-size: clamp(20px, 2vw, 26px); color: #eaf3fb; }
-.still-line b { font-weight: 600; color: #8fc7f2; }
+.still-line b { font-weight: 600; color: #86d2e3; }
 .still-from { margin: 14px auto 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: rgba(214, 230, 244, .62); }
 .still-from i { color: rgba(234, 243, 251, .85); }
 .root { position: relative; transition: background .9s ease; border-radius: 14px; }
@@ -1077,7 +1083,7 @@ footer .end { margin-left: auto; }
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="sky" aria-hidden="true"><b class="glow"></b></div>
+    <div class="sky" aria-hidden="true"><b class="glow"></b><b class="warm"></b></div>
     <div class="wrap hero-copy">
       <p class="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="atom-mark"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg><b>Sedi</b><i aria-hidden="true"></i><span>Your personal operating system</span></p>
       <h1 id="hero-title">Everything in its place.</h1>
