@@ -5387,3 +5387,16 @@ body.is-dragging .plan-edge { display: none; }
   border-radius: 20px 20px 0 0; padding: 6px 10px 6px 12px; gap: 6px; min-height: 42px; }
 .timely:not(.day-touch) .day-col .allday .allday-label { flex: none; width: 54px; padding-left: 1px; font-size: 11.5px; color: var(--muted); }
 .timely:not(.day-touch) .day-col .allday:not(.empty) + .day-scroll, body.is-dragging .timely:not(.day-touch) .day-col .allday + .day-scroll { margin-top: -10px; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+/* Round 2: Taskly cards, more professional. The same calm card as Boardly: crisp title, plain preview,
+   a finer circle, and a soft lift that deepens on hover. */
+.taskly .task-card { background: #fff; border: 0 !important; border-radius: 12px; min-height: 54px; padding: 9px 20px 9px 12px; gap: 10px;
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 1px 2px rgba(17, 17, 17, .04), 0 6px 14px -10px rgba(17, 17, 17, .18) !important; transform: none;
+  transition: box-shadow .18s, transform .18s var(--ease, ease); }
+.taskly .task-card:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(17, 17, 17, .11), 0 2px 4px rgba(17, 17, 17, .05), 0 12px 22px -12px rgba(17, 17, 17, .24) !important; }
+.taskly .task-card .task-title { font-size: 14px; font-weight: 500; letter-spacing: -.005em; color: var(--ink); }
+.taskly .task-card .card-snippet { font-style: normal !important; font-size: 12.5px; color: color-mix(in srgb, var(--ink) 50%, transparent); }
+.taskly .task-card .task-check { width: 20px; height: 20px; border-width: 1.5px; flex: none; }
+.taskly .task-card .task-check svg { width: 12px; height: 12px; }
+.taskly .task-card.due { box-shadow: 0 0 0 1.5px rgba(229, 72, 77, .5), 0 6px 14px -10px rgba(229, 72, 77, .4) !important; }
+.taskly .task-card.done .task-title { color: var(--muted); }
