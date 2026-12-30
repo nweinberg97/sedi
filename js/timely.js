@@ -326,6 +326,17 @@ function focusSwitch(key) {
     h('span', { class: 'bs-track' }, h('span', { class: 'bs-knob' })),
     h('span', { class: 'fs-text' }, h('b', {}, 'Focus'), h('small', {}, on ? (n ? `on · ${n} hidden` : 'on') : 'show only what matters')));
 }
+/** While Focus is on, one calm line says so: what's showing, how much is tucked away, and the way back. */
+function focusBanner(key) {
+  if (!focusOn()) return null;
+  const n = hiddenCount(key);
+  return h('div', { class: 'focus-banner', role: 'status' },
+    h('span', { class: 'fb-dot', 'aria-hidden': 'true' }),
+    h('span', { class: 'fb-text' }, h('b', {}, 'Focus is on. '),
+      'Showing meetings, appointments, focus time, reminders and anything starred.',
+      n ? h('span', { class: 'fb-more' }, ` ${n} other thing${n === 1 ? ' is' : 's are'} faded: hover one and press Keep to bring it back.`) : null),
+    h('button', { class: 'chip fb-off', type: 'button', onclick: toggleFocus }, 'Show everything'));
+}
 function focusButton(key, { compact = false } = {}) {
   const on = focusOn(), n = on ? hiddenCount(key) : 0;
   return h('button', { class: `chip ${compact ? '' : 'ghost'} focus-btn ${on ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Focus', title: on ? 'Show everything again (F)' : 'Focus: hide what can wait (F)', onclick: toggleFocus },
@@ -346,7 +357,7 @@ function toggleFocus() {
   render();
   if (on) {
     const hidden = hiddenCount(anchor());
-    toast(hidden ? `Focus: ${hidden} thing${hidden === 1 ? '' : 's'} tucked away. Star (☆) anything you want to keep.` : 'Focus is on. Everything here already matters.', { duration: 4200 });
+    if (!hidden) toast('Focus is on. Everything here already matters.', { duration: 3200 });
   }
 }
 /** Star / un-star: the one-tap way to say "this matters". On a meeting (which counts already), un-starring lets it fade. */
@@ -904,7 +915,7 @@ function renderDay() {
   body.replaceChildren(...[
     layout === 'desktop' ? actionRow(standardAdds(key), dayTools(key)) : null,
     h('div', { class: 'day-layout' },
-      h('div', { class: 'day-col' }, head, phoneActions, nudge, dayNotesStrip(key), allDay, scroll),
+      h('div', { class: 'day-col' }, head, focusBanner(key), phoneActions, nudge, dayNotesStrip(key), allDay, scroll),
       onPhone || (focusOn() && layout === 'desktop') ? null : sidePlan(key, { stack: layout === 'desktop' }))].filter(Boolean));
 
   // Size hours so 6am–8pm fills the visible window exactly.
@@ -1094,6 +1105,8 @@ function eventBlock(c, hourH, key, done, g = gridMin(c.meta.start)) {
   // Both edges stretch it: the top moves the start, the bottom moves the end. Tiny blocks are all grab.
   tiny ? null : h('div', { class: 'resize-handle top', 'aria-hidden': 'true' }),
   tiny ? null : h('div', { class: 'resize-handle', 'aria-hidden': 'true' }));
+  // In Focus, a faded block shows its name and one button to keep it in view.
+  if (focusOn() && !matters(c, done, key)) el.append(h('button', { class: 'keep-btn', type: 'button', title: 'Keep this in Focus (stars it)', onclick: e => { e.stopPropagation(); togglePriority(c.id); } }, icon('star'), 'Keep'));
   el.title = `${c.title} · ${fmtMinutes(m.start)}–${fmtMinutes(m.start + dur)}`;
   // Roomy blocks keep their hover tools; short ones stay clean so they're easy to grab.
   if (short) el.classList.add('bare');

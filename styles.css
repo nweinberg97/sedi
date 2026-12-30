@@ -5361,3 +5361,22 @@ body.is-dragging .plan-edge { display: none; }
 .wz-if-word { flex: none; width: 64px; padding-top: 10px; font-weight: 600; font-size: 14px; color: var(--ink-2); text-align: right; }
 .wz-if .wz-input { flex: 1; min-height: 40px; }
 .wz-now { margin-right: 2px; }
+
+/* Round 2: Focus, more intuitive. A banner says it's on, what shows and the way back; faded things keep their
+   names, and Keep brings any one back. */
+.focus-banner { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 10px 12px 10px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--timely, #c29a5b) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--timely, #c29a5b) 28%, transparent); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.focus-banner .fb-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--timely, #c29a5b); box-shadow: 0 0 0 4px color-mix(in srgb, var(--timely, #c29a5b) 22%, transparent); }
+.focus-banner .fb-text { flex: 1; }
+.focus-banner .fb-text b { color: var(--ink); }
+.focus-banner .fb-more { color: var(--muted); }
+.focus-banner .fb-off { flex: none; background: #fff; }
+.timely.focus-on .event-block.low { opacity: .55 !important; }
+.timely.focus-on .event-block.low > * { opacity: .75 !important; }
+.timely.focus-on .event-block.low:hover { opacity: .9 !important; }
+.keep-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: none; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: var(--ink); background: #fff; box-shadow: 0 0 0 1px rgba(17, 17, 17, .12), 0 2px 6px rgba(17, 17, 17, .1); z-index: 3; }
+.keep-btn svg { width: 12px; height: 12px; }
+.timely.focus-on .event-block.low:hover .keep-btn, .timely.focus-on .event-block.low:focus-within .keep-btn { display: inline-flex; opacity: 1 !important; }
+@media (hover: none) { .timely.focus-on .event-block.low .keep-btn { display: inline-flex; } }
+.timely.focus-on .allday .t-chip.low { display: inline-flex; opacity: .5; }

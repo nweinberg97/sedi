@@ -320,9 +320,9 @@ Also asked as: export to google calendar; add my schedule to my calendar; sync w
 ## How to use Focus in Timely
 
 1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
-2. Click **Focus** (or press F). It hides what can wait and keeps meetings, deep work, reminders and priorities. It shows how many are hidden.
-3. To keep something in view, open it and mark it as a priority.
-4. Click **Focus** again to show everything.
+2. Click **Focus** (or press F). A note at the top of the day says it's on and what's showing: meetings, appointments, focus time, reminders and anything you chose to keep. Everything else fades but keeps its name.
+3. To keep something in view, hover a faded item and click **Keep**.
+4. Click **Show everything** in that note, or **Focus** again, to bring it all back.
 
 Also asked as: focus mode; hide what can wait; only show priorities; hide low priority; show only what matters; declutter my calendar; set priorities; mark as priority
 
