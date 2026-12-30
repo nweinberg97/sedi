@@ -106,58 +106,68 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
-  // The name, felt: the deep ocean, in Sedi's blues. Like Temro's embers, soft glows drift slowly up and down,
-  // here as light in water. Gentle shafts of sunlight sway from the surface, and the surface itself ripples softly
-  // at the top, as if a breeze moves the water. Everything rides the same slow breath as the sky. Only runs while in view.
+  // The name, felt: clear water. At the top, sunlight comes through the surface as a shifting net of bright light
+  // (caustics), like crystal-clear shallows; below it the water deepens into Sedi blue, where the name rests.
+  // A subtle order runs through the deep: soft glows rise in evenly spaced columns, and one slow wave passes through
+  // them, so they keep their places and their turns. Everything rides the sky's breath. Only runs while in view.
   const mc = document.getElementById('still-motes');
   if (mc && mc.getContext) {
     const g = mc.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, glows = [], rays = [], on = false, last = 0, t = 0;
-    const glow = y => ({ x: Math.random() * W, y: y ?? H * (.3 + Math.random() * .52), r: 2 + Math.random() * 3.5, v: 5 + Math.random() * 9,
-      a: .25 + Math.random() * .45, ph: Math.random() * 6.28, sw: 8 + Math.random() * 18, tw: .3 + Math.random() * .5 });
+    const cv = document.createElement('canvas'), cg = cv.getContext('2d');
+    let W = 0, H = 0, on = false, last = 0, t = 0, img = null, cols = [], lastC = -1;
+    const CA = .04, CB = .4; // where the light net starts and fades out (share of the section's height)
     const size = () => {
       const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
-      glows = Array.from({ length: Math.max(14, Math.round(W * H / 38000)) }, () => glow());
-      rays = [-.3, -.14, .02, .16, .31].map((o, i) => ({ x: W * (.5 + o), w: W * (.06 + (i % 3) * .025), ph: i * 1.7, sp: .14 + (i % 2) * .06, a: .07 + (i % 3) * .02 }));
+      cv.width = 260; cv.height = Math.max(40, Math.round(260 * H * (CB - CA) / W)); img = cg.createImageData(cv.width, cv.height);
+      const n = Math.max(7, Math.round(W / 120)), gap = W / n;
+      cols = Array.from({ length: n }, (_, k) => ({ x: gap * (k + .5), k }));
+    };
+    // a classic water-caustic pattern, computed small and drawn large and soft
+    const caustics = time => {
+      const w = cv.width, h = cv.height, d = img.data, TAU = 6.2832;
+      for (let y = 0; y < h; y++) {
+        const fy = y / h, fade = Math.min(1, fy / .18) * (1 - fy) ** 1.6;
+        for (let x = 0; x < w; x++) {
+          const px = (x / w) * TAU * 4.6 - 250, py = (y / h) * TAU * 4.6 * (h / w) * 1.35 - 250;
+          let ix = px, iy = py, c = 1;
+          for (let n = 0; n < 4; n++) {
+            const tt = time * (1 - 3.5 / (n + 1));
+            const nx = px + Math.cos(tt - ix) + Math.sin(tt + iy), ny = py + Math.sin(tt - iy) + Math.cos(tt + ix);
+            ix = nx; iy = ny;
+            c += 1 / Math.hypot(px / (Math.sin(ix + tt) / .005), py / (Math.cos(iy + tt) / .005));
+          }
+          c /= 4; c = 1.17 - Math.pow(c, 1.4);
+          const v = Math.min(1, Math.pow(Math.abs(c), 5) * 1.25), o = (y * w + x) * 4;
+          d[o] = 235; d[o + 1] = 248; d[o + 2] = 255; d[o + 3] = Math.round(v * fade * 255);
+        }
+      }
+      cg.putImageData(img, 0, 0);
     };
     const frame = now => {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
       if (on) {
         if (!still) t += dt;
         const breath = (Math.sin(t * 6.2832 / 9.2) + 1) / 2;
+        const step = Math.floor(t * 24); // the light net changes 24 times a second: smooth, and light on the device
+        if (step !== lastC) { caustics(t * .32); lastC = step; }
         g.clearRect(0, 0, W, H);
+        // the light coming in: drawn large and soft, brightening a little on each in-breath
+        g.globalAlpha = .85 + breath * .15; g.imageSmoothingEnabled = true; g.filter = 'blur(1px)';
+        g.drawImage(cv, 0, H * CA, W, H * (CB - CA));
+        g.filter = 'blur(22px)'; g.globalAlpha = .5; g.drawImage(cv, 0, H * CA, W, H * (CB - CA)); // its glow
+        g.filter = 'none'; g.globalAlpha = 1;
+        // the order in the deep: one glow per column, all rising at one pace; a slow wave sets each one's turn
         g.globalCompositeOperation = 'lighter';
-        // the surface, seen from below: a soft band of light that ripples gently from side to side
-        g.filter = 'blur(10px)';
-        for (let k = 0; k < 3; k++) {
-          g.beginPath();
-          const base = H * (.2 + k * .035), amp = 6 + k * 3, len = W / (1.3 + k * .6), sp = .35 + k * .12;
-          for (let x = -20; x <= W + 20; x += 12) {
-            const y = base + Math.sin(x / len * 6.2832 + t * sp + k * 2.1) * amp + Math.sin(x / len * 14 - t * sp * .7) * amp * .3;
-            x < -10 ? g.moveTo(x, y) : g.lineTo(x, y);
+        const top = H * .42, bot = H * .8, span = bot - top;
+        for (const c of cols) {
+          for (let k = 0; k < 2; k++) {
+            const p = ((t * .045 + c.k * .06 + k * .5) % 1 + 1) % 1; // 0 at the bottom, 1 at the top
+            const y = bot - p * span, x = c.x + Math.sin(t * .4 + c.k * .7) * 4;
+            const a = Math.sin(p * Math.PI) ** 1.5 * .5, R = 16;
+            const grd = g.createRadialGradient(x, y, 0, x, y, R);
+            grd.addColorStop(0, `rgba(228, 245, 255, ${a})`); grd.addColorStop(.22, `rgba(160, 214, 250, ${a * .4})`); grd.addColorStop(1, 'rgba(120, 190, 240, 0)');
+            g.fillStyle = grd; g.beginPath(); g.arc(x, y, R, 0, 6.2832); g.fill();
           }
-          g.strokeStyle = `rgba(190, 228, 252, ${(.16 - k * .04) * (.7 + breath * .3)})`; g.lineWidth = 10 - k * 2; g.stroke();
-        }
-        // shafts of sunlight swaying down through the water
-        g.filter = 'blur(20px)';
-        for (const r of rays) {
-          const top = H * .18, sway = Math.sin(t * r.sp + r.ph) * W * .03, len = H * .62, lean = Math.sin(t * r.sp * .7 + r.ph) * .06;
-          const grd = g.createLinearGradient(0, top, 0, top + len);
-          grd.addColorStop(0, `rgba(170, 222, 250, ${r.a * (.75 + breath * .25)})`); grd.addColorStop(1, 'rgba(170, 222, 250, 0)');
-          g.fillStyle = grd; g.beginPath();
-          g.moveTo(r.x + sway - r.w * .35, top); g.lineTo(r.x + sway + r.w * .35, top);
-          g.lineTo(r.x + sway + r.w + lean * len, top + len); g.lineTo(r.x + sway - r.w + lean * len, top + len); g.closePath(); g.fill();
-        }
-        g.filter = 'none';
-        // soft glows of light, drifting slowly upward and swaying, like embers in water
-        for (const m of glows) {
-          if (!still) { m.y -= m.v * dt; m.ph += dt * m.tw; }
-          if (m.y < H * .24) Object.assign(m, glow(H * .84));
-          const x = m.x + Math.sin(m.ph) * m.sw, fadeIn = Math.max(0, Math.min(1, (H * .84 - m.y) / (H * .12))), fadeOut = Math.min(1, (m.y - H * .24) / (H * .12));
-          const a = m.a * fadeIn * fadeOut * (.6 + .4 * Math.sin(m.ph * 1.7) ** 2);
-          const R = m.r * 6, grd = g.createRadialGradient(x, m.y, 0, x, m.y, R);
-          grd.addColorStop(0, `rgba(225, 243, 255, ${a})`); grd.addColorStop(.25, `rgba(150, 210, 248, ${a * .45})`); grd.addColorStop(1, 'rgba(120, 190, 240, 0)');
-          g.fillStyle = grd; g.beginPath(); g.arc(x, m.y, R, 0, 6.2832); g.fill();
         }
         g.globalCompositeOperation = 'source-over';
       }
@@ -165,6 +175,7 @@
     };
     size(); addEventListener('resize', size);
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { on = es[0].isIntersecting; }).observe(mc); else on = true;
+    if (still) { caustics(3); }
     requestAnimationFrame(frame);
   }
   // A day with Sedi: each scene plays once, from its start, when it's well in view, then holds on how it ends.
