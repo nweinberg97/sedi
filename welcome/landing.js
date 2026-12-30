@@ -106,52 +106,60 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
-  // The name, felt: calm water. Soft swells roll slowly toward you, each a little deeper blue than the one behind it,
-  // with sunlight resting on their crests. They rise and fall on the same slow breath as the sky at the top.
-  // The nearest water fades back into the page, so there's no edge. Only runs while in view.
+  // The name, felt: the deep ocean, in Sedi's blues. Like Temro's embers, soft glows drift slowly up and down,
+  // here as light in water. Gentle shafts of sunlight sway from the surface, and the surface itself ripples softly
+  // at the top, as if a breeze moves the water. Everything rides the same slow breath as the sky. Only runs while in view.
   const mc = document.getElementById('still-motes');
   if (mc && mc.getContext) {
     const g = mc.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, on = false, last = 0, t = 0;
-    // back to front: where each swell rests (share of height), its colour, how tall and how fast
-    const LAYERS = [
-      { y: .68, c: [178, 220, 247], a: .55, amp: 5,  len: 1.4, sp: .10, ph: 0.0 },
-      { y: .735, c: [140, 202, 243], a: .6,  amp: 7,  len: 1.1, sp: .13, ph: 1.9 },
-      { y: .79, c: [104, 184, 238], a: .65, amp: 9,  len: .9,  sp: .16, ph: 3.7 },
-      { y: .85, c: [74, 164, 232],  a: .7,  amp: 11, len: .75, sp: .19, ph: 5.1 },
-      { y: .915, c: [52, 146, 224],  a: .75, amp: 13, len: .62, sp: .22, ph: 2.6 },
-    ];
-    const size = () => { const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); };
-    const crest = (L, x, breath) => {
-      const k = 6.2832 / (W * L.len);
-      return H * L.y - breath * (L.amp * .6)
-        + Math.sin(x * k + t * L.sp * 6.2832 * .25 + L.ph) * L.amp
-        + Math.sin(x * k * 2.3 - t * L.sp * 6.2832 * .18 + L.ph * 1.7) * L.amp * .35;
+    let W = 0, H = 0, glows = [], rays = [], on = false, last = 0, t = 0;
+    const glow = y => ({ x: Math.random() * W, y: y ?? H * (.3 + Math.random() * .52), r: 2 + Math.random() * 3.5, v: 5 + Math.random() * 9,
+      a: .25 + Math.random() * .45, ph: Math.random() * 6.28, sw: 8 + Math.random() * 18, tw: .3 + Math.random() * .5 });
+    const size = () => {
+      const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
+      glows = Array.from({ length: Math.max(14, Math.round(W * H / 38000)) }, () => glow());
+      rays = [-.3, -.14, .02, .16, .31].map((o, i) => ({ x: W * (.5 + o), w: W * (.06 + (i % 3) * .025), ph: i * 1.7, sp: .14 + (i % 2) * .06, a: .07 + (i % 3) * .02 }));
     };
     const frame = now => {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
       if (on) {
         if (!still) t += dt;
-        const breath = Math.sin(t * 6.2832 / 9.2); // the same breath as the sky
+        const breath = (Math.sin(t * 6.2832 / 9.2) + 1) / 2;
         g.clearRect(0, 0, W, H);
-        for (const L of LAYERS) {
-          const top = H * L.y - L.amp * 2;
-          const body = g.createLinearGradient(0, top, 0, H);
-          body.addColorStop(0, `rgba(${L.c}, ${L.a})`); body.addColorStop(1, `rgba(${L.c.map(v => v - 14)}, ${Math.min(1, L.a + .2)})`);
-          g.fillStyle = body; g.beginPath(); g.moveTo(0, H);
-          for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, crest(L, x, breath));
-          g.lineTo(W, H); g.closePath(); g.fill();
-          // sunlight resting on the crest: soft, brightest in the middle of the page
-          const shine = g.createLinearGradient(0, 0, W, 0);
-          shine.addColorStop(0, 'rgba(255, 255, 255, 0)'); shine.addColorStop(.5, `rgba(255, 255, 255, ${.28 + breath * .06})`); shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          g.strokeStyle = shine; g.lineWidth = 1.4; g.filter = 'blur(1.2px)'; g.beginPath();
-          for (let x = 0; x <= W + 8; x += 8) x ? g.lineTo(x, crest(L, x, breath) + 1) : g.moveTo(x, crest(L, x, breath) + 1);
-          g.stroke(); g.filter = 'none';
+        g.globalCompositeOperation = 'lighter';
+        // the surface, seen from below: a soft band of light that ripples gently from side to side
+        g.filter = 'blur(10px)';
+        for (let k = 0; k < 3; k++) {
+          g.beginPath();
+          const base = H * (.2 + k * .035), amp = 6 + k * 3, len = W / (1.3 + k * .6), sp = .35 + k * .12;
+          for (let x = -20; x <= W + 20; x += 12) {
+            const y = base + Math.sin(x / len * 6.2832 + t * sp + k * 2.1) * amp + Math.sin(x / len * 14 - t * sp * .7) * amp * .3;
+            x < -10 ? g.moveTo(x, y) : g.lineTo(x, y);
+          }
+          g.strokeStyle = `rgba(190, 228, 252, ${(.16 - k * .04) * (.7 + breath * .3)})`; g.lineWidth = 10 - k * 2; g.stroke();
         }
-        // the nearest water melts back into the page below
-        const fade = g.createLinearGradient(0, H * .8, 0, H);
-        fade.addColorStop(0, 'rgba(244, 248, 251, 0)'); fade.addColorStop(1, 'rgba(244, 248, 251, 1)');
-        g.fillStyle = fade; g.fillRect(0, H * .8, W, H * .2);
+        // shafts of sunlight swaying down through the water
+        g.filter = 'blur(20px)';
+        for (const r of rays) {
+          const top = H * .18, sway = Math.sin(t * r.sp + r.ph) * W * .03, len = H * .62, lean = Math.sin(t * r.sp * .7 + r.ph) * .06;
+          const grd = g.createLinearGradient(0, top, 0, top + len);
+          grd.addColorStop(0, `rgba(170, 222, 250, ${r.a * (.75 + breath * .25)})`); grd.addColorStop(1, 'rgba(170, 222, 250, 0)');
+          g.fillStyle = grd; g.beginPath();
+          g.moveTo(r.x + sway - r.w * .35, top); g.lineTo(r.x + sway + r.w * .35, top);
+          g.lineTo(r.x + sway + r.w + lean * len, top + len); g.lineTo(r.x + sway - r.w + lean * len, top + len); g.closePath(); g.fill();
+        }
+        g.filter = 'none';
+        // soft glows of light, drifting slowly upward and swaying, like embers in water
+        for (const m of glows) {
+          if (!still) { m.y -= m.v * dt; m.ph += dt * m.tw; }
+          if (m.y < H * .24) Object.assign(m, glow(H * .84));
+          const x = m.x + Math.sin(m.ph) * m.sw, fadeIn = Math.max(0, Math.min(1, (H * .84 - m.y) / (H * .12))), fadeOut = Math.min(1, (m.y - H * .24) / (H * .12));
+          const a = m.a * fadeIn * fadeOut * (.6 + .4 * Math.sin(m.ph * 1.7) ** 2);
+          const R = m.r * 6, grd = g.createRadialGradient(x, m.y, 0, x, m.y, R);
+          grd.addColorStop(0, `rgba(225, 243, 255, ${a})`); grd.addColorStop(.25, `rgba(150, 210, 248, ${a * .45})`); grd.addColorStop(1, 'rgba(120, 190, 240, 0)');
+          g.fillStyle = grd; g.beginPath(); g.arc(x, m.y, R, 0, 6.2832); g.fill();
+        }
+        g.globalCompositeOperation = 'source-over';
       }
       requestAnimationFrame(frame);
     };

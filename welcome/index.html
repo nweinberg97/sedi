@@ -180,9 +180,9 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes inhale { from { transform: scale(.94); opacity: .45; } to { transform: scale(1.06); opacity: 1; } }
 @keyframes lift { from { opacity: 0; } to { opacity: 1; } }
 .sky .sun { position: absolute; left: 50%; bottom: -55vh; width: 170vw; height: 110vh; translate: -50% 0; transform-origin: 50% 100%;
-  background: radial-gradient(closest-side, rgba(255, 214, 168, .7), rgba(255, 224, 190, .32) 40%, rgba(255, 236, 214, .1) 70%, rgba(255, 236, 214, 0) 100%);
+  background: radial-gradient(closest-side, rgba(255, 250, 238, .85), rgba(255, 240, 218, .38) 38%, rgba(255, 246, 232, .1) 70%, rgba(255, 246, 232, 0) 100%);
   animation: sunrise 4.6s ease-in-out infinite alternate; }
-@keyframes sunrise { from { opacity: .3; transform: scale(.94); } to { opacity: 1; transform: scale(1.04); } }
+@keyframes sunrise { from { opacity: .35; transform: scale(.95); } to { opacity: .9; transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .sky .breath, .sky::after, .sky .sun { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-copy { animation: none; } }
 @keyframes flow { from { background-position: 50% 0%; } to { background-position: 50% 100%; } }
@@ -300,20 +300,21 @@ p { margin: 0; text-wrap: pretty; }
 
 /* The name, felt: the deep ocean under the sky at the top of the page. Shafts of light sway as if moved by a breeze
    on the surface; tiny specks hang in the water and drift on a slow current. Calm, deep, settled. */
-.still { position: relative; isolation: isolate; overflow: hidden; min-height: 112vh; display: grid; place-items: center; text-align: center; color: rgba(10, 26, 50, .92);
-  /* Open sky over calm water: the page above turns softly to sky, and the swells (drawn in the canvas) roll in below. */
-  background: linear-gradient(180deg, var(--mist) 0%, #e8f4fc 18%, #d4ebfa 45%, #c2e3f8 62%, #b4ddf7 100%); }
+.still { position: relative; isolation: isolate; overflow: hidden; min-height: 140vh; display: grid; place-items: center; text-align: center; color: #f2f9ff;
+  /* Going under: the pale page turns to sky blue at the surface, then deepens slowly into Sedi's deepest blue. No hard edge. */
+  background: linear-gradient(180deg, var(--mist) 0%, #cfe8f9 9%, #8fcaf2 17%, #4ea6e6 25%, #2b84d2 34%, #1b67b4 46%, #13508f 60%, #1b67b4 72%, #3a95dc 82%, #8fcaf2 91%, #d7ecfa 96%, var(--mist) 100%); }
 .still-motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.still-in { max-width: 640px; padding: 110px 24px 42vh; display: grid; justify-items: center; }
-.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #12406e; background: rgba(255, 255, 255, .5);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .7) inset, 0 18px 40px -22px rgba(22, 82, 140, .55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); margin-bottom: 56px; }
+.still-in { max-width: 640px; padding: 28vh 24px 34vh; display: grid; justify-items: center; }
+.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #f2f9ff; background: rgba(255, 255, 255, .12);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .22) inset, 0 24px 50px -24px rgba(4, 22, 52, .6), 0 0 80px -6px rgba(170, 222, 250, .45);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); margin-bottom: 56px; }
 .still-ic svg { width: 54px; height: 54px; }
-.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 300; letter-spacing: -.045em; line-height: 1; color: rgba(10, 26, 50, .92); text-shadow: 0 1px 0 rgba(255, 255, 255, .3); }
-.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: rgba(10, 26, 50, .62); }
-.still-line { margin: 52px 0 0; font-size: clamp(20px, 2vw, 26px); color: rgba(10, 26, 50, .82); }
-.still-line b { font-weight: 600; color: #12497f; }
-.still-from { margin: 14px auto 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: rgba(10, 26, 50, .62); }
-.still-from i { color: rgba(10, 26, 50, .82); }
+.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 600; letter-spacing: -.045em; line-height: 1; color: #f7fbff; text-shadow: 0 0 40px rgba(170, 222, 250, .35); }
+.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: #aadefa; }
+.still-line { margin: 52px 0 0; font-size: clamp(20px, 2vw, 26px); color: #eaf5fe; }
+.still-line b { font-weight: 600; color: #aadefa; }
+.still-from { margin: 14px auto 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: rgba(226, 240, 252, .72); }
+.still-from i { color: rgba(242, 249, 255, .9); }
 .root { position: relative; transition: background .9s ease; border-radius: 14px; }
 .root::before { content: ""; position: absolute; left: -16px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px; background: #1f6fae; transform: scaleY(0); transform-origin: top; transition: transform 1.2s var(--ease); }
 .root.lit::before { transform: scaleY(1); }
