@@ -25,7 +25,7 @@
 :root {
   --sky-1: #59b2ec; --sky-2: #aadefa; --sky-3: #eaf6fc;
   --paper: #ffffff; --mist: #f4f8fb; --line: #e5ecf2;
-  --ink: #111111; --ink-2: #4a5461; --muted: #7c8793;
+  --ink: #0c1a2e; --ink-2: #44526a; --muted: #77849a;
   --accent: #2e8bd0;
   --taskly: #6e8fbf; --boardly: #86ae95; --timely: #c9a46e; --brainly: #a796cb;
   --f-sans: "Inter", -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
@@ -214,6 +214,11 @@ p { margin: 0; text-wrap: pretty; }
 .band { padding-block: clamp(84px, 11vw, 150px); }
 .head { display: grid; gap: 20px; max-width: 44rem; }
 .mist { background: var(--mist); }
+/* Soft joins: pale sections fade in from white and back out, so no section starts with a hard line.
+   Where a pale section meets the deep-water name section or the closing sky, it keeps its colour to the edge. */
+.band.mist { background: linear-gradient(to bottom, var(--paper) 0, var(--mist) 96px, var(--mist) calc(100% - 96px), var(--paper) 100%); }
+#features.band.mist, #questions.band.mist { background: linear-gradient(to bottom, var(--paper) 0, var(--mist) 96px, var(--mist) 100%); }
+#principles.band.mist { background: linear-gradient(to bottom, var(--mist) 0, var(--mist) calc(100% - 96px), var(--paper) 100%); }
 
 /* Problem: scattered, then in order */
 .problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; margin-top: 56px; }
@@ -1009,13 +1014,15 @@ p { margin: 0; text-wrap: pretty; }
 .qa details p { padding: 0 0 24px; color: var(--ink-2); max-width: 40em; }
 
 /* Closing: back into the sky */
-.close { background: linear-gradient(to top, var(--sky-1) 0%, var(--sky-2) 52%, var(--paper) 100%); overflow: hidden; position: relative; isolation: isolate; }
-.close::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: -55%; width: min(1100px, 140vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 62%); animation: breathe 9s ease-in-out infinite; }
+/* The close rises from the pale page into the sky the page began with, and the footer is that same sky:
+   no edge above (it starts in the Questions section's colour) and none below (the footer continues the last colour). */
+.close { background: linear-gradient(to bottom, var(--mist) 0%, #e7f3fc 22%, var(--sky-2) 62%, #7cc0ef 86%, var(--sky-1) 100%); overflow: hidden; position: relative; isolation: isolate; }
+.close::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 2%; width: min(1100px, 140vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 58%); animation: breathe 9s ease-in-out infinite; }
 .close .wrap { padding-block: clamp(100px, 13vw, 180px) clamp(80px, 10vw, 130px); display: grid; justify-items: center; text-align: center; gap: 24px; }
-.close h2 { font-size: clamp(44px, 6.6vw, 88px); line-height: 1.02; }
-.close p { color: #2b3542; font-size: 19px; }
+.close h2 { font-size: clamp(44px, 6.6vw, 88px); line-height: 1.02; font-weight: 300; letter-spacing: -.045em; color: rgba(10, 26, 50, .94); }
+.close p { color: rgba(10, 26, 50, .74); font-size: 19px; }
 footer { background: var(--sky-1); color: #14324d; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: center; padding-block: 24px 32px; border-top: 1px solid rgba(17, 40, 64, .14); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: center; padding-block: 8px 34px; font-size: 14px; }
 footer .brand { font-size: 16px; }
 footer nav { display: flex; gap: 22px; flex-wrap: wrap; }
 footer a { text-decoration: none; }
