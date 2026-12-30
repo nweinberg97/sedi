@@ -7,7 +7,7 @@ import {
   colorFor, smartEmoji, mostCommonEmoji, prettyUrl, EMOJI_CHOICES, debounce, hashStr, listMode, safeUrl,
 } from './util.js';
 import { registerDrop, onDragStart, onDragEnd } from './dnd.js';
-import { routeCard, reorder, byOrder, openEditor, typeIcon, TOOL_NAMES, flatten, cardChrome, openMoveDialog, trashCard, landed, withMic } from './cards.js';
+import { routeCard, reorder, byOrder, openEditor, typeIcon, TOOL_NAMES, flatten, cardChrome, openMoveDialog, trashCard, landed, withMic, dictateButton } from './cards.js';
 import { revealCard } from './shell.js';
 import { dictate as listen, canListen } from './speech.js'; // card mics: instant browser dictation
 import { crunch } from './sound.js';
@@ -618,6 +618,8 @@ function noteEl(c) {
     h('span', { class: 'b-note-snip' }, snip), h('span', { class: 'b-note-when' }, relTime(c.updatedAt)));
   // Duplicate on hover: the quickest way to start a new note from an old one.
   cardChrome(el, c, () => openNote(c.id), { onDuplicate: nid => { hidePeek(); duplicateNote(nid); } });
+  // Speak into a note without opening it: a mic shows on hover, at the start of the card's bottom line.
+  el.append(h('span', { class: 'b-note-mic' }, dictateButton(c.id)));
   el.removeAttribute('title');
   el.addEventListener('click', e => { if (e.sediOpened) return; if (!e.target.closest('button')) { hidePeek(); openNote(c.id); } });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openNote(c.id); });
@@ -1044,11 +1046,11 @@ export function openNote(id, isNew = false) {
     });
   }
   const toolbar = h('div', { class: 'rich-toolbar' },
+    mic, micStatus, h('span', { class: 'tool-sep' }), // voice comes first on the line
     h('button', { class: 'tool-btn', 'aria-label': 'Bold', onmousedown: e => e.preventDefault(), onclick: () => cmd('bold') }, icon('bold')),
     h('button', { class: 'tool-btn', 'aria-label': 'Italic', onmousedown: e => e.preventDefault(), onclick: () => cmd('italic') }, icon('italic')),
     h('button', { class: 'tool-btn', 'aria-label': 'Heading', onmousedown: e => e.preventDefault(), onclick: () => cmd('formatBlock', 'H3') }, icon('heading')),
     h('button', { class: 'tool-btn', 'aria-label': 'Bulleted list', onmousedown: e => e.preventDefault(), onclick: () => cmd('insertUnorderedList') }, icon('list')),
-    h('span', { class: 'tool-sep' }), mic, micStatus,
     h('button', { class: 'tool-btn sum-btn', type: 'button', 'aria-label': 'Summarize this note', title: 'Summarize this note (only this note is read)', onclick: () => { const n = store.getCard(id); if (n) openSummary([n]); } }, icon('sparkle'), h('span', {}, 'Summarize')));
 
   // SD-V2: the note's colour.

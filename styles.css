@@ -5263,3 +5263,18 @@ body.is-dragging .plan-edge { display: none; }
 
 /* A folder inside a folder shows as a small solid rounded square in its own colour, so it reads on any tint. */
 .b-folder .fd-folder, .fv-folder .fd-folder, .lf-tile .fd-folder { background: var(--dot, #A796CB); border-radius: 2.5px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+
+/* Brainly notes: a mic on hover, bottom left, to speak words straight into the note. */
+.b-note .b-note-mic { position: absolute; left: 8px; bottom: 8px; opacity: 0; transition: opacity .15s; z-index: 2; }
+.b-note:hover .b-note-mic, .b-note:focus-within .b-note-mic, .b-note .b-note-mic:has(.on) { opacity: 1; }
+.b-note .b-note-mic .card-mic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .85);
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, .08), 0 2px 6px rgba(17, 17, 17, .1); color: var(--ink-2); }
+.b-note .b-note-mic .card-mic:hover { color: var(--ink); background: #fff; }
+.b-note .b-note-mic .card-mic.on { color: #fff; background: var(--danger); }
+.b-note .b-note-mic svg { width: 14px; height: 14px; }
+@media (hover: none) { .b-note .b-note-mic { display: none; } }
+.b-note .b-note-mic .card-tool { opacity: 1; transform: none; }
+.brain-canvas > .b-note .b-note-snip { transition: padding .15s; }
+.brain-canvas > .b-note:hover .b-note-snip, .brain-canvas > .b-note:focus-within .b-note-snip { padding-left: 28px; }
+.b-note .b-note-mic { left: 7px; bottom: 9px; }
+.b-note .b-note-mic .card-mic { width: 24px; height: 24px; }
