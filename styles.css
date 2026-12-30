@@ -5353,3 +5353,11 @@ body.is-dragging .plan-edge { display: none; }
 .gw-row p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
 .goal-ct .step .pc-title { font-weight: 500; }
 .goal-ct .step-action .pc-title { color: var(--ink-2); font-weight: 400; }
+
+/* Round 2: setting a goal, faster. Quick date chips, an if/then sentence to finish, and Create goal now. */
+.wz-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.wz-chips .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.wz-if { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
+.wz-if-word { flex: none; width: 64px; padding-top: 10px; font-weight: 600; font-size: 14px; color: var(--ink-2); text-align: right; }
+.wz-if .wz-input { flex: 1; min-height: 40px; }
+.wz-now { margin-right: 2px; }

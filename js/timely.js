@@ -2895,22 +2895,33 @@ export function openGoalWizard(ctId) {
     ms: [0, 1, 2].map(i => input(['e.g. Run 5K without stopping', 'e.g. Run 8K', 'e.g. Sign up for the race'][i], '', { 'aria-label': `Milestone ${i + 1}` })),
     next: input('e.g. Put my running shoes by the door', '', { 'aria-label': 'Next action' }),
   };
-  // If-then: start the plan off with their own obstacle, so they only finish the sentence.
-  f.obstacle.addEventListener('change', () => { if (f.obstacle.value.trim() && !f.plan.value.trim()) f.plan.value = 'If that happens, I’ll '; });
-  const obstacleQuote = () => { const ob = f.obstacle.value.trim().replace(/[.!]$/, ''); return ob ? h('blockquote', { class: 'wz-quote' }, ob) : null; };
+  // Quick dates: one tap for the usual horizons; the date field is still there for anything else.
+  const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const yearEnd = () => `${new Date().getFullYear()}-12-31`;
+  const dueChips = h('div', { class: 'wz-chips' }, ...[['In a month', () => plusDays(30)], ['In 3 months', () => plusDays(91)], ['By year end', yearEnd]].map(([l, fn]) =>
+    h('button', { class: 'chip', type: 'button', onclick: e => { f.due.value = fn(); dueChips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === e.currentTarget)); } }, l)));
+  // The if-then plan, as one easy sentence to finish: "If … then I'll …".
+  const ifRow = h('div', { class: 'wz-if' }, h('span', { class: 'wz-if-word' }, 'If'), f.obstacle);
+  const thenRow = h('div', { class: 'wz-if' }, h('span', { class: 'wz-if-word' }, 'then I’ll'), f.plan);
+  f.obstacle.placeholder = 'e.g. I’m tired after work'; f.plan.placeholder = 'e.g. still run 15 easy minutes';
+  f.obstacle.rows = 1; f.plan.rows = 1;
+  // Editing a plan saved as one sentence: split it back into its two halves.
+  const split = /^if\s+(.+?),\s*then\s+i(?:’|')ll\s+(.+)$/i.exec(f.plan.value.trim());
+  if (split) { f.obstacle.value = split[1]; f.plan.value = split[2]; }
   const STEPS = [
-    { key: 'goal', q: 'What do you want to achieve?', tip: 'Make it specific and a bit of a stretch. Say what done looks like.', body: () => [f.name, h('label', { class: 'wz-sub' }, 'By when', h('span', { class: 'muted' }, ' (optional)')), f.due], focus: () => f.name },
-    { key: 'outcome', q: 'Picture the best result.', tip: 'How will it feel? What changes for you?', body: () => [f.outcome], focus: () => f.outcome },
-    { key: 'obstacle', q: 'What in you could get in the way?', tip: 'Be honest: the habit, feeling or excuse most likely to stop you.', body: () => [f.obstacle], focus: () => f.obstacle },
-    { key: 'plan', q: 'When that happens, what will you do?', tip: 'One small, concrete move. Plans written as “if …, I’ll …” are far more likely to stick.', body: () => [obstacleQuote(), f.plan].filter(Boolean), focus: () => f.plan },
-    ...(existing ? [] : [{ key: 'steps', q: 'Break it into steps.', tip: 'A few checkpoints you can see, then the smallest first move, something you could start in five minutes.', body: () => [
-      h('label', { class: 'wz-sub' }, 'Milestones'), ...f.ms, h('label', { class: 'wz-sub' }, 'Your first move'), f.next], focus: () => f.ms[0] }]),
+    { key: 'goal', q: 'What’s your goal?', tip: 'Say what done looks like.', body: () => [f.name, h('label', { class: 'wz-sub' }, 'By when', h('span', { class: 'muted' }, ' (optional)')), dueChips, f.due], focus: () => f.name },
+    { key: 'outcome', q: 'Why does it matter to you?', tip: 'One line about what changes when you get there.', body: () => [f.outcome], focus: () => f.outcome },
+    { key: 'plan', q: 'What could get in the way, and what will you do then?', tip: 'Think of the moment you’d most likely give up. A plan for it makes you far more likely to keep going.', body: () => [ifRow, thenRow], focus: () => f.obstacle },
+    ...(existing ? [] : [{ key: 'steps', q: 'What are the first steps?', tip: 'A few checkpoints, then one small move you could start today.', body: () => [
+      h('label', { class: 'wz-sub' }, 'Checkpoints'), ...f.ms, h('label', { class: 'wz-sub' }, 'Your first move'), f.next], focus: () => f.ms[0] }]),
   ];
   let i = 0;
   const dots = h('div', { class: 'wz-dots', role: 'tablist' });
   const stage = h('div', { class: 'wz-stage' });
   const back = h('button', { class: 'btn ghost', type: 'button', onclick: () => go(-1) }, 'Back');
   const nextBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => go(1) });
+  // Everything after the goal itself is optional: create it now and come back to the rest any time.
+  const nowBtn = h('button', { class: 'btn ghost wz-now', type: 'button', onclick: () => { if (!f.name.value.trim()) { i = 0; show(); return go(1); } finish(); m?.close(); } }, existing ? 'Save now' : 'Create goal now');
   const show = (dir = 0) => {
     const st = STEPS[i];
     dots.replaceChildren(...STEPS.map((x, k) => h('button', { class: `wz-dot ${k === i ? 'on' : ''} ${k < i ? 'done' : ''}`, type: 'button', 'aria-label': `Step ${k + 1}`, onclick: () => { i = k; show(); } })));
@@ -2918,6 +2929,7 @@ export function openGoalWizard(ctId) {
       h('span', { class: 'wz-count' }, `${i + 1} of ${STEPS.length}`),
       h('h3', { class: 'wz-q' }, st.q), h('p', { class: 'wz-tip' }, st.tip), ...st.body()));
     back.style.visibility = i ? 'visible' : 'hidden';
+    nowBtn.hidden = !i || i === STEPS.length - 1;
     nextBtn.textContent = i < STEPS.length - 1 ? 'Next' : existing ? 'Save' : 'Create goal';
     setTimeout(() => st.focus()?.focus(), 60);
   };
@@ -2927,8 +2939,14 @@ export function openGoalWizard(ctId) {
     if (d > 0 && i === STEPS.length - 1) { finish(); m?.close(); return; }
     i = clamp(i + d, 0, STEPS.length - 1); show(d);
   };
+  const planSentence = () => {
+    const ob = f.obstacle.value.trim().replace(/[.!]$/, ''), p = f.plan.value.trim().replace(/[.]$/, '');
+    if (!p) return '';
+    if (/^if\b/i.test(p) || !ob) return p; // an older plan already written as a full sentence
+    return `If ${ob.replace(/^([A-Z])(?=[a-z])/, c => c.toLowerCase())}, then I’ll ${p.replace(/^(then\s+)?i(’|')?ll\s+/i, '')}`;
+  };
   const finish = () => {
-    const woop = { wish: f.name.value.trim(), outcome: f.outcome.value.trim(), obstacle: f.obstacle.value.trim(), plan: f.plan.value.trim().replace(/^If that happens, I’ll\s*$/, '').trim() };
+    const woop = { wish: f.name.value.trim(), outcome: f.outcome.value.trim(), obstacle: f.obstacle.value.trim(), plan: planSentence() };
     const name = f.name.value.trim() || 'New goal';
     if (existing) { saveContainers('goals', boardContainers('goals').map(x => (x.id === ctId ? { ...x, name, woop, due: f.due.value || null } : x))); return; }
     const ct = { id: uuid(), name, woop, due: f.due.value || null };
@@ -2944,7 +2962,7 @@ export function openGoalWizard(ctId) {
     title: existing ? 'Goal plan' : 'New goal', className: 'goal-wizard-modal',
     body: h('div', { class: 'goal-wizard wz' }, dots, stage, h('div', { class: 'wz-foot' },
       h('button', { class: 'chip ghost wz-why', type: 'button', onclick: () => setTimeout(openGoalGuide, 150) }, 'Why this works'),
-      h('span', { class: 'head-spacer' }), back, nextBtn)),
+      h('span', { class: 'head-spacer' }), back, nowBtn, nextBtn)),
     actions: [],
   });
   show();

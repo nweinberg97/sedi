@@ -488,8 +488,8 @@ Also asked as: add a project; new project; create a project
 1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
 2. Click **Planning**, then **Goals**.
 3. Click **New goal**.
-4. Fill in the Wish, Outcome, Obstacle and if-then Plan, a Deadline and up to three milestones and a next action.
-5. Click **Create goal**.
+4. Type your goal and, if you like, tap a date (In a month, In 3 months, By year end). The next questions are optional: why it matters, an "If … then I'll …" plan, and your first steps.
+5. Click **Create goal**, or **Create goal now** at any point to skip the rest.
 
 Also asked as: set a goal in timely; goal with a deadline
 
