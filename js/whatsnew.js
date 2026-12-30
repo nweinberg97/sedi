@@ -78,6 +78,8 @@ const DEC29 = [
     body: 'New goal now asks four plain questions. Tap a date like In 3 months, finish one “If … then I’ll …” sentence, and press Create goal now whenever you’ve said enough.' },
   { id: '2026-12-29-focus-clear', where: 'timely', target: '.focus-switch', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Focus that explains itself',
     body: 'Turn on Focus and a note says what’s showing and how much is tucked away. Faded things keep their names: hover one and press Keep to bring it back, or Show everything.' },
+  { id: '2026-12-29-anytime-line', where: 'timely', target: '.allday', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Any time, lined up',
+    body: 'The Any time row is now the top of the day itself, lined up with the hours and the blocks below it.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
