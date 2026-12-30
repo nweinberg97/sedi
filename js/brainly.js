@@ -644,7 +644,7 @@ function folderEl(f) {
     name,
     notes.length || subs.length ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: s.color })), ...notes]) : null,
     h('span', { class: 'bf-count' }, count)),
-  h('button', { class: 'bf-color', 'aria-label': 'Folder color', style: { background: f.color || '#A796CB' }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
+  h('button', { class: 'bf-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': f.color || '#A796CB' }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
   el.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openFolder(f.id); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openFolder(f.id); });
   return el;
@@ -964,6 +964,9 @@ function openFolder(fid) {
       h('div', { class: 'fv-head' },
         h('button', { class: 'fv-emoji', type: 'button', title: 'Change icon', 'aria-label': 'Change folder icon', onclick: e => pickEmoji(e.currentTarget, v => saveFolder(fid, { emoji: v })) }, folderEmoji(f)),
         name,
+        // The folder's colour, right by its name: click to change it.
+        h('button', { class: 'fv-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': f.color || '#A796CB' },
+          onclick: e => pickFolderColor(e.currentTarget, f, col => { saveFolder(fid, { color: col }); e.currentTarget.style.setProperty('--sw', col); }) }),
         h('span', { class: 'head-spacer' }),
         // Summarize the notes in this folder (locked ones are never read), in the same sheet as everywhere else.
         notes.some(n => !n.meta?.locked) ? h('button', { class: 'chip fv-sum', type: 'button', title: 'Summarize the notes in this folder', onclick: () => openSummary(notes, { heading: f.name }) }, icon('sparkle'), 'Summarize') : null,

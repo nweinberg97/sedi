@@ -55,6 +55,9 @@ const DEC29 = [
   { id: '2026-12-29-folder-sum', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Summarize a whole folder',
     body: 'Open a folder and press Summarize at the top. Its notes come back as one briefing, with what’s coming up. Inside a note, Summarize now stands out too.',
     show: () => { const f = [...document.querySelectorAll('.b-folder')].find(x => /Life admin/.test(x.textContent)) || document.querySelector('.b-folder'); f?.click(); setTimeout(() => document.querySelector('.fv-sum')?.click(), 700); } },
+  { id: '2026-12-29-folder-color', where: 'brainly', target: '.b-folder .bf-color', go: view('brainly'), title: 'Folder colours you can see',
+    body: 'Each folder’s colour is now a clear swatch in its corner. Click it to pick a new one. It’s also right by the name when the folder is open, and the dots for what’s inside are easier to read.',
+    show: () => document.querySelector('.b-folder .bf-color')?.click() },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
@@ -93,7 +96,7 @@ export function initWhatsNew({ fresh = false } = {}) {
   if (window.SEDI_SANDBOX) {
     const pill = document.querySelector('.sandbox-pill');
     if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
-    if (!store.pref('tourDec29d')) setTimeout(() => { store.setPref('tourDec29d', true); playTour({ fromNew: true }); }, 1600);
+    if (!store.pref('tourDec29e')) setTimeout(() => { store.setPref('tourDec29e', true); playTour({ fromNew: true }); }, 1600);
   }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
