@@ -1014,7 +1014,7 @@ function sanitize(html) {
 const DOC_KINDS = { gdoc: { label: 'Google Doc', test: /docs\.google\.com\/document/ }, gdrive: { label: 'Google Drive', test: /drive\.google\.com/ }, applenotes: { label: 'Apple Notes', test: /icloud\.com\/notes|^applenotes:|^mobilenotes:/ } };
 const docKind = url => Object.entries(DOC_KINDS).find(([, v]) => v.test.test(url))?.[0] || 'link';
 
-export function openNote(id, isNew = false) {
+export function openNote(id, isNew = false, { expanded = false } = {}) {
   const c = store.getCard(id);
   if (!c) return;
   const title = h('input', { class: 'field-input title-input', value: isNew ? '' : c.title, placeholder: 'Title', 'aria-label': 'Note title', 'data-navoro-id': 'note.title' });
@@ -1045,13 +1045,31 @@ export function openNote(id, isNew = false) {
       onEnd: () => { session = null; mic.classList.remove('on'); micStatus.hidden = true; interim.textContent = ''; },
     });
   }
+  // Formatting tools appear only when wanted: select some text and they show up, or press Aa to keep them out.
+  const fmtBtn = (label, ic, fn) => h('button', { class: 'tool-btn', type: 'button', 'aria-label': label, title: label, onmousedown: e => e.preventDefault(), onclick: fn }, icon(ic));
+  const fmt = h('span', { class: 'fmt-group' },
+    fmtBtn('Bold', 'bold', () => cmd('bold')), fmtBtn('Italic', 'italic', () => cmd('italic')),
+    fmtBtn('Heading', 'heading', () => cmd('formatBlock', 'H3')), fmtBtn('Bulleted list', 'list', () => cmd('insertUnorderedList')));
+  const aa = h('button', { class: 'tool-btn aa-btn', type: 'button', 'aria-label': 'Formatting', title: 'Formatting: bold, italic, heading, list', 'aria-pressed': 'false', onmousedown: e => e.preventDefault(),
+    onclick: () => { const on = !toolbar.classList.contains('fmt-pinned'); toolbar.classList.toggle('fmt-pinned', on); aa.setAttribute('aria-pressed', String(on)); } }, h('span', { class: 'aa' }, 'Aa'));
   const toolbar = h('div', { class: 'rich-toolbar' },
     mic, micStatus, h('span', { class: 'tool-sep' }), // voice comes first on the line
-    h('button', { class: 'tool-btn', 'aria-label': 'Bold', onmousedown: e => e.preventDefault(), onclick: () => cmd('bold') }, icon('bold')),
-    h('button', { class: 'tool-btn', 'aria-label': 'Italic', onmousedown: e => e.preventDefault(), onclick: () => cmd('italic') }, icon('italic')),
-    h('button', { class: 'tool-btn', 'aria-label': 'Heading', onmousedown: e => e.preventDefault(), onclick: () => cmd('formatBlock', 'H3') }, icon('heading')),
-    h('button', { class: 'tool-btn', 'aria-label': 'Bulleted list', onmousedown: e => e.preventDefault(), onclick: () => cmd('insertUnorderedList') }, icon('list')),
+    aa, fmt,
     h('button', { class: 'tool-btn sum-btn', type: 'button', 'aria-label': 'Summarize this note', title: 'Summarize this note (only this note is read)', onclick: () => { const n = store.getCard(id); if (n) openSummary([n]); } }, icon('sparkle'), h('span', {}, 'Summarize')));
+  const onSel = () => {
+    if (!editor.isConnected) { document.removeEventListener('selectionchange', onSel); return; }
+    const sel = document.getSelection();
+    toolbar.classList.toggle('fmt-live', !!sel && !sel.isCollapsed && editor.contains(sel.anchorNode));
+  };
+  document.addEventListener('selectionchange', onSel);
+  // Expanded mode: the note fills the screen, for writing at length. The same button brings it back.
+  const expandBtn = h('button', { class: 'icon-btn sm note-expand', type: 'button', 'aria-label': 'Expand note', title: 'Expand', onclick: () => setExpanded(!noteModal.box.classList.contains('expanded')) }, icon('expand'));
+  const setExpanded = on => {
+    noteModal.box.classList.toggle('expanded', on);
+    noteModal.box.closest('.modal-backdrop')?.classList.toggle('note-expanded', on);
+    expandBtn.replaceChildren(icon(on ? 'minimize' : 'expand'));
+    expandBtn.title = on ? 'Back to normal size' : 'Expand'; expandBtn.setAttribute('aria-label', on ? 'Back to normal size' : 'Expand note');
+  };
 
   // SD-V2: the note's colour.
   // One swatch shows the note's color; tap it for the whole palette.
@@ -1139,7 +1157,7 @@ export function openNote(id, isNew = false) {
   title.addEventListener('keydown', e => e.stopPropagation());
   const noteModal = modal({
     title: '', wide: true, className: 'note-modal',
-    body: h('div', { class: 'note-editor' }, h('div', { class: 'note-title-row' }, emojiBtn, title, colors), toolbar, editor, docs),
+    body: h('div', { class: 'note-editor' }, h('div', { class: 'note-title-row' }, emojiBtn, title, c.tool === 'brainly' ? colors : null, expandBtn), toolbar, editor, docs),
     actions: [
       { label: 'Duplicate', kind: 'ghost', onClick: () => { save(); duplicateNote(id); } },
       { label: 'Move to…', kind: 'ghost', onClick: () => { save(); setTimeout(() => openMoveDialog(id), 200); } },
@@ -1154,6 +1172,7 @@ export function openNote(id, isNew = false) {
       if (isNew && c && (!c.title || c.title === 'Untitled note') && !stripHtml(c.description || '').trim()) store.deleteCard(id);
     },
   });
+  if (expanded) setExpanded(true);
   noteModal.box.setAttribute('aria-label', `Note: ${store.getCard(id)?.title || 'Untitled'}`);
   if (isNew) setTimeout(() => title.focus(), 80);
 }

@@ -5295,3 +5295,48 @@ body.is-dragging .plan-edge { display: none; }
 .assistant-tray[data-view="type"] .as-modes-row { order: -2; }
 .assistant-tray .as-form .as-input:focus, .assistant-tray .as-form .as-input:focus-visible { outline: none; box-shadow: none; }
 .assistant-tray[data-view="type"] .as-mode-desc { display: none; }
+
+/* Round 2: the note view. Formatting tools stay out of the way until you select text or press Aa;
+   the expand button makes the note fill the screen for longer writing. */
+.rich-toolbar .fmt-group { display: none; align-items: center; gap: 2px; }
+.rich-toolbar.fmt-live .fmt-group, .rich-toolbar.fmt-pinned .fmt-group { display: inline-flex; animation: fmtIn .16s var(--ease, ease); }
+@keyframes fmtIn { from { opacity: 0; transform: translateX(-4px); } }
+.aa-btn .aa { font: 600 13px/1 var(--font); letter-spacing: -.02em; }
+.rich-toolbar.fmt-pinned .aa-btn { background: var(--ink); color: #fff; }
+.note-title-row .note-expand { margin-left: 4px; flex: none; }
+.modal.note-modal { transition: width .28s var(--ease, ease), max-width .28s var(--ease, ease), height .28s var(--ease, ease); }
+.modal.note-modal.expanded { width: min(1100px, calc(100vw - 48px)); max-width: none; height: calc(100vh - 48px); height: calc(100dvh - 48px); max-height: none; display: flex; flex-direction: column; }
+.modal.note-modal.expanded .note-editor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.modal.note-modal.expanded .rich-editor { flex: 1; min-height: 0; max-height: none; overflow-y: auto; font-size: 17px; line-height: 1.7; padding: 18px max(4%, 24px); }
+.modal.note-modal.expanded .note-docs { display: none; }
+@media (max-width: 700px) { .modal.note-modal.expanded { width: 100vw; height: 100dvh; border-radius: 0; } }
+/* Boardly's note card: no inline editor, just a calm preview */
+.boardly .tile.note-card .note-preview { display: block; }
+.modal.note-modal.expanded .modal-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.modal.note-modal.expanded .modal-head, .modal.note-modal.expanded .modal-foot { flex: none; }
+.note-title-row .title-input { flex: 1; }
+
+/* Round 2: Boardly cards, clean not clunky. One calm card shape for goals, tasks and notes:
+   white, softly lifted, the type told by a small tinted icon; previews in plain muted type. */
+.boardly .board-canvas > .tile {
+  background: #fff !important; border: 0 !important; border-radius: 14px !important; padding: 11px 26px 11px 12px !important; gap: 10px;
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 1px 2px rgba(17, 17, 17, .04), 0 8px 18px -10px rgba(17, 17, 17, .16) !important;
+  transition: box-shadow .18s, transform .18s var(--ease, ease);
+}
+.boardly .board-canvas > .tile:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(17, 17, 17, .1), 0 2px 4px rgba(17, 17, 17, .05), 0 14px 26px -12px rgba(17, 17, 17, .22) !important; }
+.boardly .board-canvas > .tile .tile-title { font-size: 14px; font-weight: 600; letter-spacing: -.005em; color: var(--ink); }
+.boardly .board-canvas > .tile .card-snippet, .boardly .board-canvas > .tile .note-preview { font-style: normal !important; font-size: 12.5px; color: color-mix(in srgb, var(--ink) 52%, transparent) !important; }
+.boardly .board-canvas > .tile .tile-ic { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; }
+.boardly .board-canvas > .tile .tile-ic svg { width: 16px; height: 16px; }
+.boardly .board-canvas > .goal-card .tile-ic { color: var(--tab-color, var(--boardly)); background: color-mix(in srgb, var(--tab-color, var(--boardly)) 14%, white); }
+.boardly .board-canvas > .goal-card .tile-ic .type-icon { color: inherit !important; }
+.boardly .board-canvas > .tile .tile-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+.boardly .board-canvas > .tile .card-snippet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boardly .board-canvas > .note-card { background: linear-gradient(180deg, #fffaf0, #fff 70%) !important; }
+.boardly .board-canvas > .note-card .note-ic { color: #b8862f; background: #fbefd5; }
+.boardly .board-canvas > .note-card .note-ic .type-icon { color: inherit !important; }
+.boardly .board-canvas > .note-card .note-preview { padding-left: 38px; }
+.boardly .board-canvas > .note-card .note-toggle { opacity: 0; transition: opacity .15s; }
+.boardly .board-canvas > .note-card:hover .note-toggle, .boardly .board-canvas > .note-card:focus-within .note-toggle { opacity: 1; }
+.boardly .board-canvas > .task-card .check { width: 22px; height: 22px; }
+.boardly .board-canvas > .tile.done { opacity: .7; }

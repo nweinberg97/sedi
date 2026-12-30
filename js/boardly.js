@@ -2,7 +2,8 @@
 
 import * as store from './store.js';
 import { attachDots } from './dotfield.js';
-import { h, icon, uuid, clamp, toast, modal, popover, closePopovers, editInline, confirmModal, SOFT_COLORS, listMode } from './util.js';
+import { h, icon, uuid, clamp, toast, modal, popover, closePopovers, editInline, confirmModal, SOFT_COLORS, listMode, stripHtml } from './util.js';
+import { openNote } from './brainly.js';
 import { registerDrop, onDragStart, onDragEnd, onDragMove } from './dnd.js';
 import { routeCard, openEditor, cardChrome, openMoveDialog, notesSnippet, duplicateCard, withMic, trashCard } from './cards.js';
 import { crunch } from './sound.js';
@@ -515,55 +516,30 @@ function titleSpan(c, { fit = true } = {}) {
 
 function tileEl(c) {
   const isGoal = c.type === 'goal';
-  const lead = isGoal ? icon('target', 'type-icon')
+  const lead = isGoal ? h('span', { class: 'tile-ic goal-ic' }, icon('target', 'type-icon'))
     : h('button', {
       class: `check ${c.meta?.done ? 'on' : ''}`, 'aria-label': c.meta?.done ? 'Mark not done' : 'Mark done', 'aria-pressed': String(!!c.meta?.done),
       onclick: e => { e.stopPropagation(); store.updateCard(c.id, { meta: { done: !c.meta?.done } }, { log: true, logLabel: c.meta?.done ? 'Reopened' : 'Completed' }); },
     }, icon('check'));
   const el = h('article', { class: `tile ${c.type}-card ${c.meta?.done ? 'done' : ''}`, dataset: { drag: 'card', id: c.id } },
-    lead, h('div', { class: 'tile-main' }, titleSpan(c), notesSnippet(c)));
+    lead, h('div', { class: 'tile-main' }, titleSpan(c, { fit: false }), notesSnippet(c)));
   cardChrome(el, c, () => (isGoal ? openSmart(c.id) : openEditor(c.id, { title: 'Task' })));
   return el;
 }
 
-// ---------- Notes: compact until opened, auto-minimize on click-away ----------
+// ---------- Notes: a clean card; open it to write, or expand it to fill the screen ----------
+// Notes open in the same note view as Brainly: rich text, formatting tools only when wanted, and an expanded mode.
 function noteEl(c) {
-  const ta = h('textarea', { class: 'note-text', rows: 1, placeholder: 'Write…', 'aria-label': 'Note text' });
-  ta.value = c.description || '';
+  const first = stripHtml(c.description || '').replace(/\s+/g, ' ').trim();
   const el = h('article', { class: 'tile note-card', dataset: { drag: 'card', id: c.id } },
     h('div', { class: 'note-head' },
-      icon('pencil', 'type-icon'), titleSpan(c, { fit: false }),
-      h('button', { class: 'icon-btn sm note-toggle', 'aria-label': 'Expand note', onclick: e => { e.stopPropagation(); el.classList.contains('open') ? collapseNote(el) : expandNote(el); } }, icon('expand'))),
-    h('div', { class: 'note-preview' }, (c.description || '').split('\n')[0] || ' '),
-    ta);
-  cardChrome(el, c, () => openEditor(c.id, { title: 'Note' }));
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, parseFloat(getComputedStyle(ta).lineHeight) * 10 + 8) + 'px'; };
-  ta.addEventListener('input', () => { grow(); store.updateCard(c.id, { description: ta.value }, { silent: true }); });
-  ta.addEventListener('keydown', e => e.stopPropagation());
-  el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) setTimeout(() => { if (!el.contains(document.activeElement)) collapseNote(el); }, 0); });
-  el._grow = grow;
+      h('span', { class: 'tile-ic note-ic' }, icon('pencil', 'type-icon')), titleSpan(c, { fit: false }),
+      h('button', { class: 'icon-btn sm note-toggle', type: 'button', 'aria-label': 'Open note full screen', title: 'Open full screen', onclick: e => { e.stopPropagation(); openNote(c.id, false, { expanded: true }); } }, icon('expand'))),
+    h('div', { class: 'note-preview' }, first || ' '));
+  cardChrome(el, c, () => openNote(c.id));
   return el;
 }
-function expandNote(el) {
-  el.classList.add('open');
-  el.querySelector('.note-toggle')?.replaceChildren(icon('minimize'));
-  const ta = el.querySelector('textarea');
-  el._grow?.();
-  ta.focus();
-  // Keep the expanded note inside the canvas.
-  const r = el.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
-  if (r.bottom > cr.bottom - 8) el.style.top = Math.max(8, cr.height - r.height - 8) + 'px';
-}
-function collapseNote(el) {
-  if (!el.classList.contains('open')) return;
-  el.classList.remove('open');
-  el.querySelector('.note-toggle')?.replaceChildren(icon('expand'));
-  const id = el.dataset.id;
-  const ta = el.querySelector('textarea');
-  const c = store.getCard(id);
-  if (c && ta.value !== c.description) store.updateCard(id, { description: ta.value }, { log: true });
-  else store.notify({ reason: 'collapse' });
-}
+function collapseNote() {} // notes no longer open inline on the board
 
 // ---------- SMART goal modal ----------
 const SMART = [
