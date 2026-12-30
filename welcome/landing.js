@@ -106,43 +106,52 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
-  // The name, felt: the deep ocean. Shafts of light from the surface sway as if a breeze moves the water above;
-  // tiny specks hang in the water and drift on a slow current, bobbing gently. Only runs while in view.
+  // The name, felt: calm water. Soft swells roll slowly toward you, each a little deeper blue than the one behind it,
+  // with sunlight resting on their crests. They rise and fall on the same slow breath as the sky at the top.
+  // The nearest water fades back into the page, so there's no edge. Only runs while in view.
   const mc = document.getElementById('still-motes');
   if (mc && mc.getContext) {
     const g = mc.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, motes = [], rays = [], on = false, last = 0, t = 0;
-    const mote = x => ({ x: x ?? Math.random() * W, y: H * (.08 + Math.random() * .9), r: .5 + Math.random() * 1.3, v: 4 + Math.random() * 7, a: .18 + Math.random() * .42, ph: Math.random() * 6.28, bob: 3 + Math.random() * 7 });
-    const size = () => {
-      const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
-      motes = Array.from({ length: Math.round(W * H / 15000) }, () => mote());
-      rays = [-.32, -.17, -.04, .09, .21, .35].map((o, i) => ({ x: W * (.5 + o), w: W * (.05 + (i % 3) * .025), ph: i * 1.7, sp: .16 + (i % 2) * .07, a: .08 + (i % 3) * .025 }));
+    let W = 0, H = 0, on = false, last = 0, t = 0;
+    // back to front: where each swell rests (share of height), its colour, how tall and how fast
+    const LAYERS = [
+      { y: .68, c: [178, 220, 247], a: .55, amp: 5,  len: 1.4, sp: .10, ph: 0.0 },
+      { y: .735, c: [140, 202, 243], a: .6,  amp: 7,  len: 1.1, sp: .13, ph: 1.9 },
+      { y: .79, c: [104, 184, 238], a: .65, amp: 9,  len: .9,  sp: .16, ph: 3.7 },
+      { y: .85, c: [74, 164, 232],  a: .7,  amp: 11, len: .75, sp: .19, ph: 5.1 },
+      { y: .915, c: [52, 146, 224],  a: .75, amp: 13, len: .62, sp: .22, ph: 2.6 },
+    ];
+    const size = () => { const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); };
+    const crest = (L, x, breath) => {
+      const k = 6.2832 / (W * L.len);
+      return H * L.y - breath * (L.amp * .6)
+        + Math.sin(x * k + t * L.sp * 6.2832 * .25 + L.ph) * L.amp
+        + Math.sin(x * k * 2.3 - t * L.sp * 6.2832 * .18 + L.ph * 1.7) * L.amp * .35;
     };
     const frame = now => {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
       if (on) {
         if (!still) t += dt;
+        const breath = Math.sin(t * 6.2832 / 9.2); // the same breath as the sky
         g.clearRect(0, 0, W, H);
-        g.globalCompositeOperation = 'lighter';
-        g.filter = 'blur(18px)'; // soft-edged light, not beams
-        for (const r of rays) { // long, faint shafts of light, swaying slowly from the surface
-          const sway = Math.sin(t * r.sp + r.ph) * W * .035, len = H * .95, lean = Math.sin(t * r.sp * .7 + r.ph) * .06;
-          const grd = g.createLinearGradient(0, 0, 0, len);
-          grd.addColorStop(0, `rgba(255, 255, 255, ${r.a * 1.6})`); grd.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          g.fillStyle = grd; g.beginPath();
-          g.moveTo(r.x + sway - r.w * .35, 0); g.lineTo(r.x + sway + r.w * .35, 0);
-          g.lineTo(r.x + sway + r.w + lean * len, len); g.lineTo(r.x + sway - r.w + lean * len, len); g.closePath(); g.fill();
+        for (const L of LAYERS) {
+          const top = H * L.y - L.amp * 2;
+          const body = g.createLinearGradient(0, top, 0, H);
+          body.addColorStop(0, `rgba(${L.c}, ${L.a})`); body.addColorStop(1, `rgba(${L.c.map(v => v - 14)}, ${Math.min(1, L.a + .2)})`);
+          g.fillStyle = body; g.beginPath(); g.moveTo(0, H);
+          for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, crest(L, x, breath));
+          g.lineTo(W, H); g.closePath(); g.fill();
+          // sunlight resting on the crest: soft, brightest in the middle of the page
+          const shine = g.createLinearGradient(0, 0, W, 0);
+          shine.addColorStop(0, 'rgba(255, 255, 255, 0)'); shine.addColorStop(.5, `rgba(255, 255, 255, ${.28 + breath * .06})`); shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          g.strokeStyle = shine; g.lineWidth = 1.4; g.filter = 'blur(1.2px)'; g.beginPath();
+          for (let x = 0; x <= W + 8; x += 8) x ? g.lineTo(x, crest(L, x, breath) + 1) : g.moveTo(x, crest(L, x, breath) + 1);
+          g.stroke(); g.filter = 'none';
         }
-        g.filter = 'none';
-        for (const m of motes) { // specks suspended in the water, carried by a slow current
-          if (!still) { m.x += m.v * dt; m.ph += dt * .6; }
-          if (m.x > W + 6) Object.assign(m, mote(-6));
-          const y = m.y + Math.sin(m.ph) * m.bob, depth = 1 - y / H * .45;
-          const grd = g.createRadialGradient(m.x, y, 0, m.x, y, m.r * 4);
-          grd.addColorStop(0, `rgba(255, 255, 255, ${m.a * depth})`); grd.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          g.fillStyle = grd; g.beginPath(); g.arc(m.x, y, m.r * 4, 0, 6.2832); g.fill();
-        }
-        g.globalCompositeOperation = 'source-over';
+        // the nearest water melts back into the page below
+        const fade = g.createLinearGradient(0, H * .8, 0, H);
+        fade.addColorStop(0, 'rgba(244, 248, 251, 0)'); fade.addColorStop(1, 'rgba(244, 248, 251, 1)');
+        g.fillStyle = fade; g.fillRect(0, H * .8, W, H * .2);
       }
       requestAnimationFrame(frame);
     };
