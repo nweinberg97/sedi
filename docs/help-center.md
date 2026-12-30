@@ -539,7 +539,8 @@ Also asked as: make a folder; create a folder; organize notes into folders; grou
 ## How to save a link
 
 1. Choose **Brainly** in the tool buttons (right edge, or the bottom bar on phones).
-2. Paste the address into **Paste a link** in the My links column and press Enter.
+2. Paste the address into **Paste a link** in the My links column and press Enter. You can also just press ⌘V (Ctrl V) anywhere in Brainly, or drag a link from your browser onto a folder.
+3. Sedi names it from the address on your device: the site, a readable title and an emoji. Double-click the name to change it.
 
 Also asked as: save a link; bookmark a website; save a website; save a url; add a link
 

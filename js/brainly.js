@@ -134,15 +134,13 @@ function favicon(c) {
     }).catch(() => {});
     return badge;
   }
-  const letter = h('span', { class: 'link-badge', style: { background: colorFor(m.host || c.title) } }, (m.host || c.title || '?')[0].toUpperCase());
-  // An icon picked from the link's own words (recipes → 🍳, flights → ✈️, GitHub → 💻…); the site icon only when nothing fits.
-  const word = smartEmoji(`${c.title} ${m.host || ''} ${(m.url || '').replace(/[/._-]+/g, ' ')}`, null);
+  const letter = h('span', { class: 'link-badge', style: { background: colorFor(m.host || c.title) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
+  // Worked out on this device from the address: the kind of site's emoji (news 📰, video 🎬, code 💻…), or one from the
+  // link's own words (recipes 🍳, flights ✈️), or the site's first letter. Nothing is ever fetched from the site itself.
+  const fromAddress = m.url ? prettyUrl(m.url).emoji : '';
+  const word = fromAddress || smartEmoji(`${c.title} ${m.host || ''} ${(m.url || '').replace(/[/._-]+/g, ' ')}`, null);
   if (word) return h('span', { class: 'link-badge word-badge', style: { '--tint': colorFor(m.host || c.title) } }, word);
-  if (!m.host) return letter;
-  // SD-L3: the site's own icon, straight from the site (no third-party lookup). Falls back to a letter.
-  const img = h('img', { class: 'link-fav', alt: '', src: `https://${m.host}/favicon.ico`, loading: 'lazy', referrerpolicy: 'no-referrer' });
-  img.addEventListener('error', () => img.replaceWith(letter));
-  return h('span', { class: 'link-badge fav-wrap' }, img);
+  return letter;
 }
 
 function renderDash() {
@@ -181,7 +179,7 @@ function linkEl(c) {
   const el = h('div', { class: `link-card kind-${kind}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: m.url || m.pdf?.name || c.title },
     badge,
     h('span', { class: 'link-text' }, h('span', { class: 'link-title' }, c.title),
-      h('span', { class: 'link-host' }, kind === 'link' ? icon('link', 'lh-ic') : null, kind === 'pdf' ? `PDF · ${fmtSize(m.pdf.size || 0)}` : kind === 'upload' ? `${(m.upload.name.split('.').pop() || 'File').toUpperCase()} · ${fmtSize(m.upload.size || 0)}` : kind === 'text' ? 'Text file' : m.host || 'Link',
+      h('span', { class: 'link-host' }, kind === 'link' ? icon('link', 'lh-ic') : null, kind === 'pdf' ? `PDF · ${fmtSize(m.pdf.size || 0)}` : kind === 'upload' ? `${(m.upload.name.split('.').pop() || 'File').toUpperCase()} · ${fmtSize(m.upload.size || 0)}` : kind === 'text' ? 'Text file' : m.site || (m.url ? prettyUrl(m.url).site : '') || m.host || 'Link',
         kind === 'link' ? h('span', { class: 'lh-go', 'aria-hidden': 'true' }, '↗') : null)));
   // SD-F4 / SD-L3: a click previews; the preview has the Open button.
   el.addEventListener('click', e => { if (!e.target.closest('button')) previewItem(el, c.id); });
@@ -426,9 +424,8 @@ function addLink(raw, lfid = null) {
   let ok = false;
   try { const u = new URL(url); ok = !/\s/.test(raw.trim()) && /^https?:$/.test(u.protocol) && (u.hostname.includes('.') || u.hostname === 'localhost'); } catch {}
   if (!ok) { toast('That doesn’t look like a link. To save a thought, add a note instead.'); return false; }
-  const { host, title } = prettyUrl(url);
-  store.createCard({ type: 'link', tool: 'brainly', title, description: url, meta: { url, host, linkFolderId: lfid, order: links(lfid).length } });
-  return true;
+  const { host, title, site, emoji } = prettyUrl(url);
+  return store.createCard({ type: 'link', tool: 'brainly', title, description: url, meta: { url, host, site, ...(emoji ? { icon: { emoji } } : {}), linkFolderId: lfid, order: links(lfid).length } }) || true;
 }
 async function addTextFile(file, lfid = null) {
   const text = await file.text();
@@ -477,9 +474,23 @@ function setupFileDrop() {
     const all = [...e.dataTransfer.files];
     all.forEach(f => addUpload(f, target));
     const uri = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
-    if (!all.length && /^https?:\/\//i.test(uri?.trim() || '')) addLink(uri.trim().split('\n')[0]);
+    if (!all.length && /^https?:\/\//i.test(uri?.trim() || '')) {
+      const name = target ? linkFolders().find(x => x.id === target)?.name : null;
+      if (addLink(uri.trim().split('\n')[0], target)) toast(name ? `Added to ${name}` : 'Added to My links');
+    }
   });
 }
+// Paste a link anywhere in Brainly (not into a field) and it's saved to My links, with Undo.
+document.addEventListener('paste', e => {
+  if (!dash?.isConnected || document.querySelector('.modal-backdrop')) return;
+  const t = e.target;
+  if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  const text = (e.clipboardData?.getData('text/plain') || '').trim();
+  if (!/^https?:\/\/\S+$/i.test(text)) return;
+  e.preventDefault();
+  const card = addLink(text);
+  if (card) toast(`Added “${card.title || 'link'}” to My links`, { action: 'Undo', onAction: () => card.id && store.deleteCard(card.id) });
+});
 function saveLinkFolder(id, patch) { store.set('linkFolders', linkFolders().map(x => (x.id === id ? { ...x, ...patch } : x))); }
 function addLinkFolder(parentId = null) {
   const f = { id: uuid(), name: 'New folder', ...(parentId ? { parentId } : {}) };

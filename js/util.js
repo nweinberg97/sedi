@@ -165,16 +165,51 @@ export function mostCommonEmoji(texts, fallback) {
 }
 export const EMOJI_CHOICES = ['📝', '💡', '📚', '💼', '🌿', '🏠', '🤝', '✈️', '💳', '🎬', '🎵', '💻', '🍳', '🎯', '⭐', '🧭'];
 
+// Links get a clear label from their address alone, on this device: nothing is fetched from the site.
+// The site's own name, a readable title from the path (or the search, video or article it points to),
+// and an emoji for the kind of site. All of it can be edited afterwards.
+const SITES = {
+  'youtube.com': ['YouTube', '🎬'], 'youtu.be': ['YouTube', '🎬'], 'vimeo.com': ['Vimeo', '🎬'], 'netflix.com': ['Netflix', '🎬'], 'tiktok.com': ['TikTok', '🎬'],
+  'nytimes.com': ['The New York Times', '📰'], 'theguardian.com': ['The Guardian', '📰'], 'bbc.com': ['BBC', '📰'], 'bbc.co.uk': ['BBC', '📰'], 'cbc.ca': ['CBC', '📰'],
+  'washingtonpost.com': ['The Washington Post', '📰'], 'theatlantic.com': ['The Atlantic', '📰'], 'newyorker.com': ['The New Yorker', '📰'], 'economist.com': ['The Economist', '📰'],
+  'reuters.com': ['Reuters', '📰'], 'apnews.com': ['AP News', '📰'], 'bloomberg.com': ['Bloomberg', '📰'], 'wsj.com': ['The Wall Street Journal', '📰'], 'cnn.com': ['CNN', '📰'],
+  'medium.com': ['Medium', '✍️'], 'substack.com': ['Substack', '✍️'], 'wikipedia.org': ['Wikipedia', '📚'], 'arxiv.org': ['arXiv', '🔬'], 'nature.com': ['Nature', '🔬'], 'pubmed.ncbi.nlm.nih.gov': ['PubMed', '🔬'],
+  'github.com': ['GitHub', '💻'], 'gitlab.com': ['GitLab', '💻'], 'stackoverflow.com': ['Stack Overflow', '💻'], 'developer.mozilla.org': ['MDN', '💻'], 'npmjs.com': ['npm', '💻'],
+  'docs.google.com': ['Google Docs', '📄'], 'drive.google.com': ['Google Drive', '📁'], 'notion.so': ['Notion', '📄'], 'notion.site': ['Notion', '📄'], 'dropbox.com': ['Dropbox', '📁'], 'figma.com': ['Figma', '🎨'], 'canva.com': ['Canva', '🎨'],
+  'amazon.com': ['Amazon', '🛒'], 'amazon.ca': ['Amazon', '🛒'], 'etsy.com': ['Etsy', '🛒'], 'ebay.com': ['eBay', '🛒'], 'ikea.com': ['IKEA', '🛒'],
+  'spotify.com': ['Spotify', '🎵'], 'music.apple.com': ['Apple Music', '🎵'], 'soundcloud.com': ['SoundCloud', '🎵'], 'podcasts.apple.com': ['Apple Podcasts', '🎙️'],
+  'reddit.com': ['Reddit', '💬'], 'x.com': ['X', '💬'], 'twitter.com': ['X', '💬'], 'linkedin.com': ['LinkedIn', '💼'], 'instagram.com': ['Instagram', '📷'], 'facebook.com': ['Facebook', '💬'], 'threads.net': ['Threads', '💬'],
+  'maps.google.com': ['Google Maps', '🗺️'], 'airbnb.com': ['Airbnb', '✈️'], 'booking.com': ['Booking.com', '✈️'], 'tripadvisor.com': ['Tripadvisor', '✈️'],
+  'goodreads.com': ['Goodreads', '📚'], 'imdb.com': ['IMDb', '🎬'], 'allrecipes.com': ['Allrecipes', '🍳'], 'bonappetit.com': ['Bon Appétit', '🍳'], 'seriouseats.com': ['Serious Eats', '🍳'],
+  'coursera.org': ['Coursera', '🎓'], 'udemy.com': ['Udemy', '🎓'], 'khanacademy.org': ['Khan Academy', '🎓'], 'calendar.google.com': ['Google Calendar', '📅'], 'mail.google.com': ['Gmail', '✉️'],
+};
+const KIND_WORDS = [[/recipe|cook|bake|kitchen|food/i, '🍳'], [/workout|fitness|exercise|yoga|run(ning)?\b/i, '💪'], [/podcast|episode/i, '🎙️'], [/video|watch/i, '🎬'],
+  [/course|lesson|learn|tutorial|guide/i, '🎓'], [/shop|product|store|cart|buy/i, '🛒'], [/news|article|story|opinion/i, '📰'], [/travel|hotel|flight|trip/i, '✈️'], [/docs?|documentation|manual/i, '📄'], [/blog|post/i, '✍️']];
+const JUNK = /^(watch|index|home|video|videos|post|posts|article|articles|p|status|view|item|items|en|en-us|en_us|wiki|amp|s|r|story|stories|news|blog|edit|share|d|u|c|channel|user|search|results|dp|gp|product|products)$/i;
+const words = seg => decodeURIComponent(seg).replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[-_+]+/g, ' ').replace(/\s+(?=[a-z0-9]*\d)[a-z0-9]{8,}$/i, '').replace(/\s+/g, ' ').trim();
+const meaningful = w => w.length >= 3 && !JUNK.test(w) && !/^[0-9a-f]{8,}$/i.test(w.replace(/\s/g, '')) && !/^\d+$/.test(w.replace(/\s/g, '')) && /[a-z]{3}/i.test(w);
 export function prettyUrl(url) {
   try {
     const u = new URL(url);
-    const host = u.hostname.replace(/^www\./, '');
-    const seg = u.pathname.split('/').filter(Boolean).pop();
-    let title = seg ? decodeURIComponent(seg).replace(/\.[a-z0-9]+$/i, '').replace(/[-_+]+/g, ' ').trim() : '';
-    if (!title || /^[0-9a-f]{8,}$/i.test(title) || title.length < 3 || /^(watch|index|home|video|videos|post|posts|article|p|status|view|item|en|en us)$/i.test(title)) title = host.split('.').slice(-2, -1)[0] || host;
-    title = title.charAt(0).toUpperCase() + title.slice(1);
-    return { host, title };
-  } catch { return { host: '', title: url }; }
+    const host = u.hostname.replace(/^www\.|^m\./, '');
+    const known = SITES[host] || SITES[Object.keys(SITES).find(k => host.endsWith('.' + k)) || ''];
+    const base = host.split('.').slice(-2, -1)[0] || host;
+    let site = known ? known[0] : base.charAt(0).toUpperCase() + base.slice(1);
+    if (/\.substack\.com$/.test(host)) site = `${host.split('.')[0].replace(/^\w/, c => c.toUpperCase())} on Substack`;
+    const q = u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('search_query') || u.searchParams.get('k');
+    const segs = u.pathname.split('/').filter(Boolean).map(words);
+    let title = '';
+    if (/github\.com|gitlab\.com/.test(host) && segs.length >= 2) title = `${segs[0]}/${segs[1]}`;
+    else if (/wikipedia\.org$/.test(host) && segs[1]) title = segs[1];
+    else if (host === 'docs.google.com') title = { document: 'A Google Doc', spreadsheets: 'A Google Sheet', presentation: 'A Google Slides deck', forms: 'A Google Form' }[u.pathname.split('/')[1]] || 'A Google Doc';
+    else if (q) title = `Search: ${q}`;
+    else title = [...segs].reverse().find(meaningful) || '';
+    if (/youtube\.com|youtu\.be/.test(host) && !q && !segs.some(s => /^@|playlist/i.test(s))) title = title && meaningful(title) && !/^[\w-]{11}$/.test(title.replace(/ /g, '-')) ? title : 'YouTube video';
+    title = !title ? site : title.includes('/') ? title : title.charAt(0).toUpperCase() + title.slice(1);
+    if (title.length > 80) title = title.slice(0, 78).replace(/\s+\S*$/, '') + '…';
+    const emoji = known?.[1] || KIND_WORDS.find(([re]) => re.test(u.pathname + ' ' + host))?.[1] || '';
+    return { host, title, site, emoji };
+  } catch { return { host: '', title: url, site: '', emoji: '' }; }
 }
 
 // ---------- Download ----------
