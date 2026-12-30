@@ -175,7 +175,7 @@ p { margin: 0; text-wrap: pretty; }
 .sky .breath { position: absolute; left: 50%; top: -60%; width: 220vw; height: 160%; translate: -50% 0;
   background: radial-gradient(closest-side, rgba(200, 232, 255, .22), rgba(200, 232, 255, .07) 45%, rgba(225, 242, 255, 0) 100%);
   animation: inhale 4.6s ease-in-out infinite alternate; transform-origin: 50% 40%; }
-.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, 0) 100%);
+.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .13) 55%, rgba(255, 255, 255, 0) 100%);
   animation: lift 4.6s ease-in-out infinite alternate; }
 @keyframes inhale { from { transform: scale(.94); opacity: .45; } to { transform: scale(1.06); opacity: 1; } }
 @keyframes lift { from { opacity: 0; } to { opacity: 1; } }
@@ -296,18 +296,20 @@ p { margin: 0; text-wrap: pretty; }
 
 /* The name, felt: the deep ocean under the sky at the top of the page. Shafts of light sway as if moved by a breeze
    on the surface; tiny specks hang in the water and drift on a slow current. Calm, deep, settled. */
-.still { position: relative; isolation: isolate; overflow: hidden; min-height: 92vh; display: grid; place-items: center; text-align: center; color: #eef7fe;
-  background: radial-gradient(80% 45% at 50% -6%, rgba(89, 178, 236, .45), transparent 70%), linear-gradient(180deg, #1a6fc8 0%, #12569f 34%, #0b3d78 68%, #072a56 100%); }
+.still { position: relative; isolation: isolate; overflow: hidden; min-height: 96vh; display: grid; place-items: center; text-align: center; color: rgba(10, 26, 50, .92);
+  /* Shallow daylight water: the page above turns slowly to clear blue, deepens a little behind the name, then rises back to the page below. No edges. */
+  background: linear-gradient(180deg, var(--mist) 0%, #e3f1fb 14%, #c4e3f8 32%, #a3d3f4 50%, #93cbf2 62%, #a9d6f5 78%, #d9edfa 91%, var(--mist) 100%); }
 .still-motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.still-in { max-width: 640px; padding: 96px 24px; display: grid; justify-items: center; }
-.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #e4f3fd; background: linear-gradient(180deg, #2a7fd0, #135aa6); box-shadow: 0 0 0 1px rgba(170, 222, 250, .22), 0 30px 60px -30px rgba(0, 0, 0, .8), 0 0 90px -10px rgba(89, 178, 236, .4); margin-bottom: 64px; }
+.still-in { max-width: 640px; padding: 120px 24px; display: grid; justify-items: center; }
+.still-ic { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #12406e; background: rgba(255, 255, 255, .5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .7) inset, 0 18px 40px -22px rgba(22, 82, 140, .55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); margin-bottom: 56px; }
 .still-ic svg { width: 54px; height: 54px; }
-.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 600; letter-spacing: -.045em; line-height: 1; color: #f5fbff; }
-.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: #aadefa; }
-.still-line { margin: 56px 0 0; font-size: clamp(20px, 2vw, 26px); color: #eaf3fb; }
-.still-line b { font-weight: 600; color: #aadefa; }
-.still-from { margin: 14px auto 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: rgba(226, 240, 252, .7); }
-.still-from i { color: rgba(234, 243, 251, .85); }
+.still h2 { margin: 0; font-size: clamp(64px, 9vw, 112px); font-weight: 300; letter-spacing: -.045em; line-height: 1; color: rgba(10, 26, 50, .92); text-shadow: 0 1px 0 rgba(255, 255, 255, .3); }
+.still-tag { margin: 14px 0 0; font-size: clamp(18px, 1.6vw, 22px); color: rgba(10, 26, 50, .62); }
+.still-line { margin: 52px 0 0; font-size: clamp(20px, 2vw, 26px); color: rgba(10, 26, 50, .82); }
+.still-line b { font-weight: 600; color: #12497f; }
+.still-from { margin: 14px auto 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: rgba(10, 26, 50, .62); }
+.still-from i { color: rgba(10, 26, 50, .82); }
 .root { position: relative; transition: background .9s ease; border-radius: 14px; }
 .root::before { content: ""; position: absolute; left: -16px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px; background: #1f6fae; transform: scaleY(0); transform-origin: top; transition: transform 1.2s var(--ease); }
 .root.lit::before { transform: scaleY(1); }

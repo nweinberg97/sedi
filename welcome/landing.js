@@ -128,7 +128,7 @@
         for (const r of rays) { // long, faint shafts of light, swaying slowly from the surface
           const sway = Math.sin(t * r.sp + r.ph) * W * .035, len = H * .95, lean = Math.sin(t * r.sp * .7 + r.ph) * .06;
           const grd = g.createLinearGradient(0, 0, 0, len);
-          grd.addColorStop(0, `rgba(190, 228, 252, ${r.a})`); grd.addColorStop(1, 'rgba(190, 228, 252, 0)');
+          grd.addColorStop(0, `rgba(255, 255, 255, ${r.a * 1.6})`); grd.addColorStop(1, 'rgba(255, 255, 255, 0)');
           g.fillStyle = grd; g.beginPath();
           g.moveTo(r.x + sway - r.w * .35, 0); g.lineTo(r.x + sway + r.w * .35, 0);
           g.lineTo(r.x + sway + r.w + lean * len, len); g.lineTo(r.x + sway - r.w + lean * len, len); g.closePath(); g.fill();
@@ -139,7 +139,7 @@
           if (m.x > W + 6) Object.assign(m, mote(-6));
           const y = m.y + Math.sin(m.ph) * m.bob, depth = 1 - y / H * .45;
           const grd = g.createRadialGradient(m.x, y, 0, m.x, y, m.r * 4);
-          grd.addColorStop(0, `rgba(214, 238, 255, ${m.a * depth})`); grd.addColorStop(1, 'rgba(214, 238, 255, 0)');
+          grd.addColorStop(0, `rgba(255, 255, 255, ${m.a * depth})`); grd.addColorStop(1, 'rgba(255, 255, 255, 0)');
           g.fillStyle = grd; g.beginPath(); g.arc(m.x, y, m.r * 4, 0, 6.2832); g.fill();
         }
         g.globalCompositeOperation = 'source-over';
