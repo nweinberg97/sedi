@@ -106,21 +106,31 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && navwrap.classList.contains('open')) { set(false); btn.focus(); } });
   }
 
-  // The name, felt: the places are set in turn (Seder), then you sit and it settles (Sedēre). Once, when in view.
-  const scene = document.getElementById('name-scene');
-  if (scene) {
-    const roots = [...document.querySelectorAll('#name .root')];
-    const lit = name => roots.forEach(r => r.classList.toggle('lit', r.dataset.root === name));
-    let timers = [];
-    const start = () => {
-      timers.forEach(clearTimeout); scene.classList.remove('play', 'settled'); void scene.offsetWidth;
-      scene.classList.add('play'); lit('seder');
-      timers = [setTimeout(() => { scene.classList.add('settled'); lit('sedere'); }, 6600)];
+  // The name, felt: specks of light drift slowly down and settle, like sediment in still water. Only while in view.
+  const mc = document.getElementById('still-motes');
+  if (mc && mc.getContext) {
+    const g = mc.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W = 0, H = 0, motes = [], on = false, last = 0;
+    const make = (y) => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: .4 + Math.random() * 1.2, v: 5 + Math.random() * 8, a: .2 + Math.random() * .5, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 });
+    const size = () => { const r = devicePixelRatio || 1, b = mc.getBoundingClientRect(); W = b.width; H = b.height; mc.width = W * r; mc.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); motes = Array.from({ length: Math.round(W * H / 13000) }, () => make()); };
+    const frame = now => {
+      const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+      if (on) {
+        g.clearRect(0, 0, W, H);
+        for (const m of motes) {
+          if (!still) { m.y += m.v * dt * (1 - Math.max(0, (m.y - H * .82) / (H * .18)) * .85); m.ph += dt * .5; } // slower as it nears the floor: settling
+          if (m.y > H + 4) Object.assign(m, make(-4));
+          const x = m.x + Math.sin(m.ph) * m.sw, fade = Math.min(1, m.y / (H * .15)) * Math.min(1, (H - m.y) / (H * .12) + .15);
+          const grd = g.createRadialGradient(x, m.y, 0, x, m.y, m.r * 4);
+          grd.addColorStop(0, `rgba(190, 225, 252, ${m.a * fade})`); grd.addColorStop(1, 'rgba(190, 225, 252, 0)');
+          g.fillStyle = grd; g.beginPath(); g.arc(x, m.y, m.r * 4, 0, 6.2832); g.fill();
+        }
+      }
+      requestAnimationFrame(frame);
     };
-    if ('IntersectionObserver' in window) {
-      let shown = false;
-      new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !shown) { shown = true; start(); } if (!v && es[0].intersectionRatio === 0) shown = false; }, { threshold: [0, .5] }).observe(scene);
-    } else start();
+    size(); addEventListener('resize', size);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { on = es[0].isIntersecting; }).observe(mc); else on = true;
+    requestAnimationFrame(frame);
   }
   // A day with Sedi: each scene plays once, from its start, when it's well in view, then holds on how it ends.
   const story = document.getElementById('story');
