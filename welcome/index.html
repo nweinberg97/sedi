@@ -169,11 +169,7 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes swell { from { transform: translateY(6px); } to { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .waves, .waves svg { animation: none; } }
 .hero-copy { animation: bob-text 4.6s ease-in-out infinite alternate; }
-@keyframes bob-text { from { transform: translateY(9px); } to { transform: translateY(-9px); } }
-/* The whole sky breathes: its colours rise a little on each in-breath and settle back on each out-breath. */
-.hero { background-size: 100% 118%; animation: horizon 4.6s ease-in-out infinite alternate; }
-@keyframes horizon { from { background-position: 50% 100%; } to { background-position: 50% 0%; } }
-@media (prefers-reduced-motion: reduce) { .hero { animation: none; } }
+@keyframes bob-text { from { transform: translateY(6px); } to { transform: translateY(-6px); } }
 /* One slow breath, about 9 seconds in and out, shared by everything in the sky.
    Every light fades to nothing well inside its own box, so no edge ever shows. */
 .sky .breath { position: absolute; left: 50%; top: -60%; width: 220vw; height: 160%; translate: -50% 0;
@@ -181,12 +177,12 @@ p { margin: 0; text-wrap: pretty; }
   animation: inhale 4.6s ease-in-out infinite alternate; transform-origin: 50% 40%; }
 .sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .13) 55%, rgba(255, 255, 255, 0) 100%);
   animation: lift 4.6s ease-in-out infinite alternate; }
-@keyframes inhale { from { transform: scale(.9); opacity: .35; } to { transform: scale(1.1); opacity: 1; } }
+@keyframes inhale { from { transform: scale(.94); opacity: .45; } to { transform: scale(1.06); opacity: 1; } }
 @keyframes lift { from { opacity: 0; } to { opacity: 1; } }
 .sky .sun { position: absolute; left: 50%; bottom: -55vh; width: 170vw; height: 110vh; translate: -50% 0; transform-origin: 50% 100%;
   background: radial-gradient(closest-side, rgba(255, 250, 238, .85), rgba(255, 240, 218, .38) 38%, rgba(255, 246, 232, .1) 70%, rgba(255, 246, 232, 0) 100%);
   animation: sunrise 4.6s ease-in-out infinite alternate; }
-@keyframes sunrise { from { opacity: .25; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
+@keyframes sunrise { from { opacity: .35; transform: scale(.95); } to { opacity: .9; transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .sky .breath, .sky::after, .sky .sun { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-copy { animation: none; } }
 @keyframes flow { from { background-position: 50% 0%; } to { background-position: 50% 100%; } }
@@ -218,20 +214,11 @@ p { margin: 0; text-wrap: pretty; }
 .band { padding-block: clamp(84px, 11vw, 150px); }
 .head { display: grid; gap: 20px; max-width: 44rem; }
 .mist { background: var(--mist); }
-/* One continuous page. Every section is a gentle gradient from the colour of the section above to the colour
-   of the section below, so there is never a flat band or a hard line: sky at the top, down through soft whites and
-   pale sky into the deep water of the name section, back up, and into the sky again at the close. */
-:root { --haze: #eef6fc; }
-#problem    { background: linear-gradient(to bottom, var(--paper), var(--mist)); }
-#idea       { background: linear-gradient(to bottom, var(--mist), var(--haze) 55%, var(--paper)); }
-#tour       { background: linear-gradient(to bottom, var(--paper), var(--mist)); }
-#features   { background: linear-gradient(to bottom, var(--mist), var(--haze) 60%, var(--mist)); }
-#principles { background: linear-gradient(to bottom, var(--mist), var(--paper)); }
-#private    { background: linear-gradient(to bottom, var(--paper), var(--haze)); }
-#pricing    { background: linear-gradient(to bottom, var(--haze), var(--paper)); }
-#purpose    { background: linear-gradient(to bottom, var(--paper), var(--mist)); }
-#guides     { background: linear-gradient(to bottom, var(--mist), var(--paper)); }
-#questions  { background: linear-gradient(to bottom, var(--paper), var(--mist)); }
+/* Soft joins: pale sections fade in from white and back out, so no section starts with a hard line.
+   Where a pale section meets the deep-water name section or the closing sky, it keeps its colour to the edge. */
+.band.mist { background: linear-gradient(to bottom, var(--paper) 0, var(--mist) 96px, var(--mist) calc(100% - 96px), var(--paper) 100%); }
+#features.band.mist, #questions.band.mist { background: linear-gradient(to bottom, var(--paper) 0, var(--mist) 96px, var(--mist) 100%); }
+#principles.band.mist { background: linear-gradient(to bottom, var(--mist) 0, var(--mist) calc(100% - 96px), var(--paper) 100%); }
 
 /* Problem: scattered, then in order */
 .problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; margin-top: 56px; }
