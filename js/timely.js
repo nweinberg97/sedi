@@ -2853,14 +2853,16 @@ function goalEl(ct) {
     h('p', {}, 'No steps yet.'),
     h('button', { class: 'btn sm primary', onclick: () => openGoalWizard(ct.id) }, icon('breakDown'), 'Break it down')));
   return h('section', { class: 'ct goal-ct', dataset: { drag: 'ctcol', id: ct.id } },
-    listHead(b, ct, [h('span', { class: 'col-count' }, steps.length ? `${done}/${steps.length}` : '')]),
+    listHead(b, ct, []), // progress is said once, in words, just below
     h('div', { class: 'goal-meta' },
       h('div', { class: 'goal-progress', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, title: `${done} of ${steps.length} steps done` }, h('span', { style: { width: `${pct}%` } })),
       h('div', { class: 'goal-stats' },
-        h('span', {}, steps.length ? `${done}/${steps.length} steps` : 'Not broken down yet'),
-        daysLeft != null ? h('span', { class: `goal-due ${daysLeft < 0 ? 'late' : ''}` }, icon('flag'), daysLeft < 0 ? `${-daysLeft}d past due` : daysLeft === 0 ? 'Due today' : `${daysLeft}d left`) : null),
-      w.outcome ? h('p', { class: 'goal-line' }, h('b', {}, 'Outcome '), w.outcome) : null,
-      w.plan ? h('p', { class: 'goal-line ifthen' }, h('b', {}, 'If-then '), w.plan) : null,
+        h('span', {}, steps.length ? `${done} of ${steps.length} steps done` : 'Not broken down yet'),
+        daysLeft != null ? h('span', { class: `goal-due ${daysLeft < 0 ? 'late' : ''}` }, icon('flag'), daysLeft < 0 ? `${-daysLeft} days past due` : daysLeft === 0 ? 'Due today' : daysLeft === 1 ? '1 day left' : `${daysLeft} days left`) : null),
+      // The why, then the plan for the hard moment, each in plain words with a quiet label above.
+      w.outcome || w.plan ? h('div', { class: 'goal-why' },
+        w.outcome ? h('div', { class: 'gw-row' }, h('span', { class: 'gw-label' }, 'Why it matters'), h('p', {}, w.outcome)) : null,
+        w.plan ? h('div', { class: 'gw-row' }, h('span', { class: 'gw-label' }, 'When it gets hard'), h('p', {}, w.plan)) : null) : null,
       h('button', { class: 'chip ghost goal-frame-btn', onclick: () => openGoalWizard(ct.id) }, icon('frameGoal'), w.wish || w.outcome ? 'Edit the plan' : 'Frame this goal')),
     listEl);
 }

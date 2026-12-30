@@ -5340,3 +5340,16 @@ body.is-dragging .plan-edge { display: none; }
 .boardly .board-canvas > .note-card:hover .note-toggle, .boardly .board-canvas > .note-card:focus-within .note-toggle { opacity: 1; }
 .boardly .board-canvas > .task-card .check { width: 22px; height: 22px; }
 .boardly .board-canvas > .tile.done { opacity: .7; }
+
+/* Round 2: Timely's goal view, easier to read. The whole goal name, progress said once in words,
+   the why and the if-then plan under quiet labels, and steps in a lighter weight. */
+.goal-ct .ct-head .ct-name { white-space: normal; overflow: visible; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  font-size: 15.5px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.goal-ct .ct-head { align-items: flex-start; }
+.goal-ct .goal-stats { font-size: 12.5px; color: var(--ink-2); }
+.goal-ct .goal-stats .goal-due { font-weight: 500; }
+.goal-why { display: grid; gap: 8px; margin: 6px 0 2px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .06); }
+.gw-label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .01em; margin-bottom: 1px; }
+.gw-row p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+.goal-ct .step .pc-title { font-weight: 500; }
+.goal-ct .step-action .pc-title { color: var(--ink-2); font-weight: 400; }

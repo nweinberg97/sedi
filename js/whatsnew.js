@@ -72,6 +72,8 @@ const DEC29 = [
   { id: '2026-12-29-board-note', where: 'boardly', target: '.board-canvas > .note-card', go: view('boardly'), title: 'A real note view',
     body: 'Click a note to write in it, with the same editor as Brainly. Select words and the formatting tools appear, or press Aa to keep them out. The expand button fills the screen.',
     show: () => document.querySelector('.board-canvas > .note-card .note-toggle')?.click() },
+  { id: '2026-12-29-goal-read', where: 'timely', target: '.goal-ct', go: view('timely', { timelyMode: 'plan', timelyPlan: 'goals' }), title: 'Goals, easier to read',
+    body: 'Each goal shows its whole name, how far along it is in plain words, and its plan under two simple labels: why it matters, and what you’ll do when it gets hard.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
