@@ -5227,3 +5227,36 @@ body.is-dragging .plan-edge { display: none; }
 .fd { width: 8px; height: 8px; }
 .b-folder .fd, .fv-folder .fd { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
 .b-folder .fd-folder, .fv-folder .fd-folder { box-shadow: inset 0 0 0 1.75px var(--dot, #A796CB), 0 0 0 1.5px rgba(255, 255, 255, .85); }
+
+/* Round 2: Brainly's notes and folders, premium and distinct.
+   A note is a clean sheet of paper: a soft sheen, a neat turned corner, no lines through the words.
+   A folder is an object you could pick up: tab and body in one, a gentle gradient, a sheet of paper peeking out. */
+.brain-canvas > .b-note, .b-note.in-folder:not(.fv-new-note) {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%);
+  background-position: 0 0; background-size: 100% 100%;
+  background-color: color-mix(in srgb, var(--note, #fff) 48%, white);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  filter: drop-shadow(0 0 .5px rgba(17, 17, 17, .18)) drop-shadow(0 2px 3px rgba(17, 17, 17, .06)) drop-shadow(0 10px 18px rgba(17, 17, 17, .07));
+  padding: 12px 12px 14px;
+}
+.brain-canvas > .b-note::after, .b-note.in-folder:not(.fv-new-note)::after {
+  width: 14px; height: 14px; border-top-left-radius: 3px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--note, #ddd) 70%, white) 50%, transparent 50%);
+  box-shadow: -1px -1px 2px rgba(17, 17, 17, .08);
+}
+.brain-canvas > .b-note:hover, .b-note.in-folder:not(.fv-new-note):hover {
+  filter: drop-shadow(0 0 .5px rgba(17, 17, 17, .2)) drop-shadow(0 4px 6px rgba(17, 17, 17, .08)) drop-shadow(0 16px 28px rgba(17, 17, 17, .1)); }
+.brain-canvas > .b-note .b-note-title { font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; color: var(--ink); }
+@media (min-width: 701px) { .brain-canvas > .b-note .b-note-snip { font-style: normal; font-size: 12px; color: color-mix(in srgb, var(--ink) 55%, transparent); } }
+
+.b-folder .bf-tab { top: -9px; width: 58px; height: 16px; border-radius: 6px 8px 0 0;
+  background: color-mix(in srgb, var(--folder) 62%, white); }
+.b-folder::before { content: ""; position: absolute; left: 40px; right: 12px; top: -5px; height: 14px; border-radius: 4px 4px 0 0;
+  background: #fff; box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 -1px 2px rgba(17, 17, 17, .04); transform: rotate(-1.2deg); }
+.b-folder .bf-body { border: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--folder) 58%, white) 0%, color-mix(in srgb, var(--folder) 34%, white) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px color-mix(in srgb, var(--folder) 45%, transparent), 0 1px 2px rgba(17, 17, 17, .06), 0 10px 22px -8px color-mix(in srgb, var(--folder) 70%, rgba(17, 17, 17, .5)); }
+.b-folder:hover .bf-body { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px color-mix(in srgb, var(--folder) 45%, transparent), 0 2px 4px rgba(17, 17, 17, .07), 0 16px 30px -10px color-mix(in srgb, var(--folder) 75%, rgba(17, 17, 17, .55)); }
+.b-folder .bf-name { font-size: 14.5px; letter-spacing: -.01em; }
+.b-folder .bf-count { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; }
+@media (max-width: 700px) { .brainly .brain-canvas > .b-folder::before { display: none; } }
