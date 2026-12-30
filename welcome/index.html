@@ -98,11 +98,13 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes turn { to { transform: rotate(360deg); } }
 
 /* Hero: the morning sky from Sedi's Home, breathing slowly */
-.hero { position: relative; margin-top: -68px; padding-top: 68px; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(to bottom, #2f8fdd 0%, #4aa6ea 22%, #6bb9f0 44%, #93cdf4 64%, #c4e4f8 84%, var(--paper) 100%); overflow: hidden; isolation: isolate; }
+.hero { position: relative; margin-top: -68px; padding-top: 68px; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(to bottom, var(--sky-1) 0%, var(--sky-2) 48%, var(--sky-3) 82%, var(--paper) 100%); overflow: hidden; isolation: isolate; }
 .hero::before { display: none; content: ""; position: absolute; z-index: -1; left: 50%; top: 4%; width: min(1100px, 140vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .18) 38%, rgba(255, 255, 255, 0) 64%); animation: breathe 9s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
 .hero-copy { display: grid; justify-items: center; text-align: center; padding-block: 48px 96px; }
-.hero h1 { max-width: 13em; }
+.hero h1 { max-width: 13em; font-weight: 300; letter-spacing: -0.04em; color: rgba(14, 32, 58, .9); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+.hero .lede { color: rgba(14, 32, 58, .66); }
+.hero .facts span { color: rgba(14, 32, 58, .62); }
 .hero h1 em { font-style: normal; font-weight: 400; }
 .hero .lede { margin-top: 26px; color: #2b3542; max-width: 30em; }
 .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
@@ -155,7 +157,7 @@ p { margin: 0; text-wrap: pretty; }
 .sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .sky::before { display: none; content: ""; position: absolute; left: -10%; right: -10%; top: 40%; height: 46%; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .22) 60%, rgba(255, 255, 255, 0)); animation: horizon 12s ease-in-out infinite alternate; }
 .sky .glow { position: absolute; left: 50%; top: 10%; width: min(820px, 120vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .1) 42%, rgba(255, 255, 255, 0) 68%); animation: bob 5.5s ease-in-out infinite alternate; }
+  background: radial-gradient(circle, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .1) 42%, rgba(255, 255, 255, 0) 68%); animation: bob 4.6s ease-in-out infinite alternate; }
 /* Calm water at the horizon: three soft waves drift sideways at different slow speeds and rise and fall together */
 .waves { position: absolute; left: 0; right: 0; bottom: 0; height: 40vh; min-height: 220px; animation: swell 9s ease-in-out infinite alternate; }
 .waves svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; animation: drift linear infinite; }
@@ -166,14 +168,18 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes swell { from { transform: translateY(6px); } to { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .waves, .waves svg { animation: none; } }
-.hero-copy { animation: bob-text 5.5s ease-in-out infinite alternate; }
-@keyframes bob-text { from { transform: translateY(5px); } to { transform: translateY(-5px); } }
-/* A warm summer breeze: golden air that breathes in and out with the words, and drifts a little, like moving air */
-.sky .warm { position: absolute; inset: -10% -20% 20% 10%; background: radial-gradient(45% 55% at 80% 14%, rgba(255, 222, 182, .5), rgba(255, 222, 182, 0) 70%), radial-gradient(42% 42% at 18% 72%, rgba(255, 238, 214, .28), rgba(255, 238, 214, 0) 70%);
-  animation: breathe-warm 5.5s ease-in-out infinite alternate, breeze 19s ease-in-out infinite alternate; }
-@keyframes breathe-warm { from { opacity: .6; } to { opacity: 1; } }
-@keyframes breeze { from { translate: -2.5% 0; } to { translate: 2.5% -1%; } }
-@media (prefers-reduced-motion: reduce) { .sky .warm { animation: none; } }
+.hero-copy { animation: bob-text 4.6s ease-in-out infinite alternate; }
+@keyframes bob-text { from { transform: translateY(6px); } to { transform: translateY(-6px); } }
+/* One slow breath, about 9 seconds in and out, shared by everything in the sky.
+   Every light fades to nothing well inside its own box, so no edge ever shows. */
+.sky .breath { position: absolute; left: 50%; top: -60%; width: 220vw; height: 160%; translate: -50% 0;
+  background: radial-gradient(closest-side, rgba(255, 250, 240, .55), rgba(255, 250, 240, .18) 45%, rgba(255, 250, 240, 0) 100%);
+  animation: inhale 4.6s ease-in-out infinite alternate; transform-origin: 50% 40%; }
+.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .16) 55%, rgba(255, 255, 255, 0) 100%);
+  animation: lift 4.6s ease-in-out infinite alternate; }
+@keyframes inhale { from { transform: scale(.94); opacity: .45; } to { transform: scale(1.06); opacity: 1; } }
+@keyframes lift { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sky .breath, .sky::after { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-copy { animation: none; } }
 @keyframes flow { from { background-position: 50% 0%; } to { background-position: 50% 100%; } }
 @keyframes sway { from { transform: translate3d(-3px, -2px, 0) rotate(-.25deg); } to { transform: translate3d(3px, 3px, 0) rotate(.25deg); } }
@@ -1083,7 +1089,7 @@ footer .end { margin-left: auto; }
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="sky" aria-hidden="true"><b class="glow"></b><b class="warm"></b></div>
+    <div class="sky" aria-hidden="true"><b class="glow"></b><b class="breath"></b></div>
     <div class="wrap hero-copy">
       <p class="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true" class="atom-mark"><path d="M1.81 14.92A10.6 3.4 -16 0 1 22.19 9.08" opacity="0.38"/><path d="M8.15 13.10A4.0 9.8 -16 0 1 15.85 10.90" opacity="0.38"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M22.19 9.08A10.6 3.4 -16 0 1 1.81 14.92" /><circle cx="19.01" cy="12.78" r="1.4" fill="currentColor" stroke="none"/><path d="M15.85 10.90A4.0 9.8 -16 0 1 8.15 13.10" /><circle cx="12.58" cy="20.84" r="1.15" fill="currentColor" stroke="none"/></svg><b>Sedi</b><i aria-hidden="true"></i><span>Your personal operating system</span></p>
       <h1 id="hero-title">Everything in its place.</h1>
