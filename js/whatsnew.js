@@ -60,6 +60,8 @@ const DEC29 = [
     show: () => document.querySelector('.b-folder .bf-color')?.click() },
   { id: '2026-12-29-brainly-look', where: 'brainly', target: '.brain-canvas > .b-folder', go: view('brainly'), title: 'A calmer, richer Brainly',
     body: 'Notes are clean sheets of paper now, with nothing running through the words. Folders look like real folders, with a page peeking out, so you can tell them apart at a glance.' },
+  { id: '2026-12-29-folder-dots', where: 'brainly', target: '.brain-canvas > .b-folder .f-dots', go: view('brainly'), title: 'Dots that match what’s inside',
+    body: 'The dots on a folder now follow the same order you see when you open it, newest first. A folder inside shows as a small square in its own colour.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

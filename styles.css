@@ -5260,3 +5260,6 @@ body.is-dragging .plan-edge { display: none; }
 .b-folder .bf-name { font-size: 14.5px; letter-spacing: -.01em; }
 .b-folder .bf-count { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; }
 @media (max-width: 700px) { .brainly .brain-canvas > .b-folder::before { display: none; } }
+
+/* A folder inside a folder shows as a small solid rounded square in its own colour, so it reads on any tint. */
+.b-folder .fd-folder, .fv-folder .fd-folder, .lf-tile .fd-folder { background: var(--dot, #A796CB); border-radius: 2.5px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }

@@ -628,7 +628,7 @@ function noteEl(c) {
 
 const folderEmoji = f => f.emoji || mostCommonEmoji(folderNotes(f.id).map(n => `${n.title} ${stripHtml(n.description)}`), '🗂️');
 function folderEl(f) {
-  const notes = folderNotes(f.id);
+  const notes = folderNotes(f.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)); // same order as inside the folder
   const subs = childFolders(f.id);
   const emoji = folderEmoji(f);
   const name = h('span', { class: 'bf-name' }, f.name);
