@@ -753,6 +753,46 @@ p { margin: 0; text-wrap: pretty; }
 .sc-sum .sm-who { margin: auto .95em 0; padding-top: .45em; border-top: 1px solid rgba(17, 17, 17, .06); }
 @keyframes smP1 { 0%, 33% { opacity: 0; } 36%, 100% { opacity: 1; } } @keyframes smP2 { 0%, 37% { opacity: 0; } 40%, 100% { opacity: 1; } } @keyframes smP3 { 0%, 41% { opacity: 0; } 44%, 100% { opacity: 1; } }
 
+
+/* Get help, redrawn calm: a question, two steps that each point at one thing with a soft ring, then Focus turns on and
+   what can wait fades. One clean scene, finished and still by the end. */
+.sc-guide { --T: 12s; position: absolute; inset: 0; background: linear-gradient(180deg, #eaf5fd, #f7fbfe); font-size: 1.32cqw; color: #0c1a2e; }
+.sc-guide .g-app { position: absolute; left: 5%; top: 9%; width: 52%; bottom: 9%; background: #fff; border-radius: 1.6em; box-shadow: 0 0 0 1px rgba(12,26,46,.07), 0 1.4em 3em -1.6em rgba(12,40,80,.28); padding: 1.6em 1.7em; }
+.sc-guide .g-top { display: flex; align-items: center; gap: .9em; font-size: 1.15em; }
+.sc-guide .g-top b { font-weight: 600; letter-spacing: -.01em; } .sc-guide .g-day { color: #77849a; font-size: .85em; flex: 1; }
+.sc-guide .g-sw { width: 2.6em; height: 1.5em; border-radius: 1em; background: #e3e8ee; position: relative; animation: gSw var(--T) ease-in-out infinite; }
+.sc-guide .g-sw i { position: absolute; left: .2em; top: .2em; width: 1.1em; height: 1.1em; border-radius: 50%; background: #fff; box-shadow: 0 .1em .3em rgba(0,0,0,.2); animation: gKnob var(--T) ease-in-out infinite; }
+.sc-guide .g-swl { font-size: .8em; color: #44526a; }
+.sc-guide .g-list { margin-top: 1.2em; display: grid; gap: .55em; }
+.sc-guide .g-it { display: flex; align-items: center; gap: .8em; padding: .62em .9em; border-radius: .8em; background: #f6f8fb; font-size: .95em; }
+.sc-guide .g-it .d { width: .6em; height: .6em; border-radius: 50%; background: var(--c); } .sc-guide .g-it em { margin-left: auto; font-style: normal; color: #77849a; font-size: .85em; }
+.sc-guide .g-it.wait { animation: gWait var(--T) ease-in-out infinite; }
+.sc-guide .g-note { position: absolute; left: 1.7em; right: 1.7em; bottom: 1.4em; text-align: center; font-size: .85em; color: #2e6fb0; background: #eef6fd; border-radius: .8em; padding: .6em; opacity: 0; animation: gNote var(--T) ease-in-out infinite; }
+.sc-guide .g-rail { position: absolute; left: 60.5%; top: 9%; display: grid; gap: .9em; }
+.sc-guide .g-rail i { width: 2.4em; height: 2.4em; border-radius: .8em; background: #fff; box-shadow: 0 0 0 1px rgba(12,26,46,.08); }
+.sc-guide .g-rail i.tim { position: relative; animation: gTim var(--T) ease-in-out infinite; }
+.sc-guide .g-rail i.tim::after, .sc-guide .g-sw::after { content: ""; position: absolute; inset: -.45em; border-radius: 1em; border: .18em solid #2e8bd0; box-shadow: 0 0 0 .5em rgba(46,139,208,.15); opacity: 0; }
+.sc-guide .g-rail i.tim::after { animation: gR1 var(--T) ease-in-out infinite; }
+.sc-guide .g-sw::after { animation: gR2 var(--T) ease-in-out infinite; }
+.sc-guide .g-ring { position: absolute; border-radius: 1em; border: .18em solid #2e8bd0; box-shadow: 0 0 0 .5em rgba(46,139,208,.15); opacity: 0; }
+.sc-guide .r1 { left: calc(67% - .45em); top: calc(9% + 3.3em - .45em); width: 3.3em; height: 3.3em; animation: gR1 var(--T) ease-in-out infinite; }
+.sc-guide .r2 { left: 45.4%; top: calc(9% + 1.2em); width: 3.9em; height: 2.7em; animation: gR2 var(--T) ease-in-out infinite; }
+.sc-guide .g-q { position: absolute; right: 4%; top: 9%; width: 27%; background: #0c1a2e; color: #fff; font-size: .95em; line-height: 1.4; padding: .9em 1.1em; border-radius: 1.1em 1.1em .3em 1.1em; opacity: 0; animation: gQ var(--T) ease-in-out infinite; }
+.sc-guide .g-card { position: absolute; right: 4%; width: 27%; background: #fff; border-radius: 1.1em; padding: 1em 1.1em; box-shadow: 0 0 0 1px rgba(12,26,46,.07), 0 1em 2.4em -1.2em rgba(12,40,80,.3); display: grid; gap: .25em; opacity: 0; }
+.sc-guide .g-card small { color: #2e8bd0; font-weight: 600; font-size: .75em; letter-spacing: .02em; } .sc-guide .g-card b { font-weight: 600; } .sc-guide .g-card span { color: #44526a; font-size: .85em; line-height: 1.4; }
+.sc-guide .c1 { top: 29%; animation: gC1 var(--T) ease-in-out infinite; }
+.sc-guide .c2 { top: 58%; animation: gC2 var(--T) ease-in-out infinite; }
+@keyframes gQ   { 0%, 3% { opacity: 0; transform: translateY(.6em); } 8%, 100% { opacity: 1; transform: none; } }
+@keyframes gC1  { 0%, 14% { opacity: 0; transform: translateY(.6em); } 20%, 100% { opacity: 1; transform: none; } }
+@keyframes gR1  { 0%, 18% { opacity: 0; transform: scale(1.25); } 23%, 36% { opacity: 1; transform: none; } 40%, 100% { opacity: 0; } }
+@keyframes gTim { 0%, 32% { background: #fff; } 35%, 100% { background: #0c1a2e; } }
+@keyframes gC2  { 0%, 40% { opacity: 0; transform: translateY(.6em); } 46%, 100% { opacity: 1; transform: none; } }
+@keyframes gR2  { 0%, 44% { opacity: 0; transform: scale(1.25); } 49%, 60% { opacity: 1; transform: none; } 64%, 100% { opacity: 0; } }
+@keyframes gSw  { 0%, 58% { background: #e3e8ee; } 62%, 100% { background: #c9a46e; } }
+@keyframes gKnob{ 0%, 58% { transform: none; } 62%, 100% { transform: translateX(1.1em); } }
+@keyframes gWait{ 0%, 62% { opacity: 1; } 70%, 100% { opacity: .28; } }
+@keyframes gNote{ 0%, 68% { opacity: 0; transform: translateY(.4em); } 74%, 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sc-guide *, .sc-guide { animation: none !important; } .sc-guide .g-q, .sc-guide .g-card, .sc-guide .g-note { opacity: 1; } }
 /* Help that shows you: Navoro, drawn with its own styles. Ask a question; it rings the button to press and explains it.
    Here: "How do I hide what can wait?" → Choose Timely → Click Focus, and the day thins out to what matters. */
 .sc-help { --T: 16s; background: linear-gradient(#6cbf9a, #b4e3cb 60%, #ecf8f1); --np: #FAF8F3; --nl: #E3E2DB; --nl2: #C7C8C1; --nk: #111210; --nk2: #2b2c28; --ns: #6F716A; }
@@ -1366,12 +1406,23 @@ footer .end { margin-left: auto; }
           <p>Turn a long note into one line and its key points, privately, on your own computer.</p>
         </li>
         <li class="step" data-k="navoro">
-          <div class="step-stage"><span class="stage-tag">Navoro · Help</span><div class="stage" data-k="navoro" role="img" aria-label="Sedi's real help guide, Navoro: asked “How do I hide what can wait?”, it rings the Timely button and explains step 1, then rings the Focus switch for step 2. Focus turns on and three tasks that can wait are tucked away."><div class="fx sc-nvr">
-  <img class="f1" src="img/navoro/1-ask.webp" width="1600" height="1200" alt="" loading="lazy" decoding="async">
-  <img class="f2" src="img/navoro/2-step1.webp" width="1600" height="1200" alt="" loading="lazy" decoding="async">
-  <img class="f3" src="img/navoro/3-step2.webp" width="1600" height="1200" alt="" loading="lazy" decoding="async">
-  <img class="f4" src="img/navoro/4-focus-on.webp" width="1600" height="1200" alt="" loading="lazy" decoding="async">
-</div></div></div>
+          <div class="step-stage"><span class="stage-tag">Navoro · Help</span><div class="stage" data-k="navoro" role="img" aria-label="Sedi's help guide, Navoro: asked “How do I hide what can wait?”, it points to the Timely button for step 1, then to the Focus switch for step 2. Focus turns on and the two things that can wait fade away."><div class="fx sc-guide">
+  <div class="g-app">
+    <div class="g-top"><b>Timely</b><span class="g-day">Today</span><span class="g-sw"><i></i></span><span class="g-swl">Focus</span></div>
+    <div class="g-list">
+      <div class="g-it keep"><span class="d" style="--c:#6e8fbf"></span>Team standup<em>9:00</em></div>
+      <div class="g-it wait"><span class="d" style="--c:#c9a46e"></span>Reply to newsletters<em>9:30</em></div>
+      <div class="g-it keep"><span class="d" style="--c:#86ae95"></span>Pitch deck<em>10:00</em></div>
+      <div class="g-it wait"><span class="d" style="--c:#c9a46e"></span>Browse sofa ideas<em>11:30</em></div>
+      <div class="g-it keep"><span class="d" style="--c:#a796cb"></span>Sync with Sam<em>1:00</em></div>
+    </div>
+    <div class="g-note">Focus is on · 2 things can wait</div>
+  </div>
+  <div class="g-rail"><i></i><i class="tim"></i><i></i><i></i></div>
+  <div class="g-q">How do I hide what can wait?</div>
+  <div class="g-card c1"><small>Step 1 of 2</small><b>Open Timely</b><span>In the tool buttons on the right.</span></div>
+  <div class="g-card c2"><small>Step 2 of 2</small><b>Turn on Focus</b><span>It keeps what matters and fades the rest.</span></div>
+</div></div></div></div>
           <span class="kicker"><b>07</b>Get help</span>
           <h3>Help that shows you.</h3>
           <p>Stuck on something? Ask Navoro, Sedi’s built-in guide. It points to each button in turn and explains the step, right where you are.</p>
