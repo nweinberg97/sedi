@@ -84,6 +84,8 @@ const DEC29 = [
     body: 'Task cards now match the rest of Sedi: a crisp title, a plain preview line, a finer circle and a soft lift when you hover.' },
   { id: '2026-12-29-tool-icons', where: '*', target: '.view-title, .assistant-token', title: 'One icon per tool',
     body: 'Each tool now wears the same icon everywhere: in the side rail, at the top of its page, in Move to… and in search results.' },
+  { id: '2026-12-29-one-look', where: '*', target: '.view-title', title: 'One look across Sedi',
+    body: 'Cards in every tool now share one style: white, softly lifted, with the same type and spacing. Moving between tools feels like one app.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

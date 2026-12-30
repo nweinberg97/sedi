@@ -5410,3 +5410,21 @@ body.is-dragging .plan-edge { display: none; }
 @media (max-width: 700px) { .view-title .vt-icon { width: 28px; height: 28px; border-radius: 8px; } .view-title .vt-icon svg { width: 16px; height: 16px; } }
 .sr-group h4 { display: flex; align-items: center; gap: 6px; }
 .sr-group h4 .sr-tool-ic { width: 13px; height: 13px; opacity: .8; }
+
+/* Round 2: one clear, consistent look. Every card in every tool shares these tokens: white, 12px corners,
+   a hairline edge and a soft lift that deepens on hover. Titles 14px medium, previews plain and muted. */
+:root {
+  --card-radius: 12px;
+  --card-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 1px 2px rgba(17, 17, 17, .04), 0 6px 14px -10px rgba(17, 17, 17, .18);
+  --card-shadow-hover: 0 0 0 1px rgba(17, 17, 17, .11), 0 2px 4px rgba(17, 17, 17, .05), 0 12px 22px -12px rgba(17, 17, 17, .24);
+  --card-snippet: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.plan-card, .plan-item, .step-card { background: #fff; border: 0 !important; border-radius: var(--card-radius); box-shadow: var(--card-shadow) !important; }
+.plan-card:hover, .plan-item:hover, .step-card:hover { transform: translateY(-1px); box-shadow: var(--card-shadow-hover) !important; }
+.plan-card .pc-title, .plan-item .pc-title { font-size: 14px; letter-spacing: -.005em; }
+.plan-card .card-snippet, .plan-item .card-snippet, .step-card .card-snippet { font-style: normal !important; font-size: 12.5px; color: var(--card-snippet); }
+.taskly .task-card { border-radius: var(--card-radius); box-shadow: var(--card-shadow) !important; }
+.taskly .task-card:hover { box-shadow: var(--card-shadow-hover) !important; }
+.boardly .board-canvas > .tile { box-shadow: var(--card-shadow) !important; }
+.boardly .board-canvas > .tile:hover { box-shadow: var(--card-shadow-hover) !important; }
+.card-snippet { font-style: normal; }
