@@ -5770,3 +5770,30 @@ body.is-dragging .plan-edge { display: none; }
 .glass-folder .glass-head .glass-title { text-align: center; max-width: 100%; font-size: 1.7rem; field-sizing: content; min-width: 120px; }
 .glass-folder .glass-emoji { font-size: 2rem; background: none; border: 0; box-shadow: none; }
 .fv2-name.fv-name:focus { background: rgba(255,255,255,.45); }
+/* Weekly, round 5: the dashed free slot is back, routines fold into one chip */
+.wk2-free { all: unset; box-sizing: border-box; margin-top: auto; align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 4px 8px; border-radius: 8px; border: 1.5px dashed color-mix(in srgb, #4F9BD6 30%, transparent); font-size: .72rem; color: var(--muted); cursor: pointer; }
+.wk2-free small { font-variant-numeric: tabular-nums; }
+.wk2-free:hover, .wk2-free.drop-over, .wk2-free.is-over { background: color-mix(in srgb, #4F9BD6 9%, transparent); color: #1F5C9C; border-color: color-mix(in srgb, #4F9BD6 55%, transparent); }
+.wk2-routines { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; max-width: 100%; border: 0; background: none; padding: 1px 4px; font: inherit; font-size: .7rem; color: var(--muted); cursor: pointer; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk2-routines svg { width: 11px; height: 11px; flex: none; }
+.wk2-routines:hover { background: rgba(0,0,0,.04); color: var(--ink, #222); }
+.wk2-cell.week-cell { min-height: 76px; }
+.m-routines { display: flex; align-items: center; gap: 3px; font-size: .66rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-routines svg { width: 10px; height: 10px; flex: none; }
+.m-line.is-starred span::before { content: '★ '; color: #C9A046; }
+.wk2 .wk-more { position: static; transform: none; margin: 0; background: none; border: 0; padding: 1px 4px; font-size: .7rem; color: var(--muted); }
+.wk2-label { flex-direction: column; gap: 4px; }
+.wk2-now-tag { font-size: .6rem; font-weight: 700; letter-spacing: .04em; color: #fff; background: #2F7BBF; border-radius: 999px; padding: 1px 7px; }
+.wk2-cell > * { flex-shrink: 0; }
+.wk2-cell.week-cell { height: auto; max-height: none; overflow: visible; }
+.wk2-cell.week-cell { display: grid; grid-auto-rows: max-content; align-content: start; gap: 3px; min-height: max-content; }
+.wk2-cell.week-cell > .wk2-free { margin-top: 2px; }
+.wk2-cell.week-cell > .wk-chip, .wk2-cell.week-cell > .wk2-free { justify-self: stretch; width: auto; }
+.wk2-cell.week-cell > .wk-more, .wk2-cell.week-cell > .wk2-routines { justify-self: start; }
+.wk2-cell.week-cell { justify-items: stretch !important; text-align: left; }
+.wk2-cell.week-cell > .wk-chip, .wk2-cell.week-cell > .wk2-free { justify-self: stretch !important; width: auto !important; box-sizing: border-box; }
+.wk2-cell.week-cell > .wk-more, .wk2-cell.week-cell > .wk2-routines { justify-self: start !important; }
+.wk2-cell.week-cell { grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+.wk2-cell.today { background: rgba(79,155,214,.05) !important; }
+.wk2-cell.now { background: rgba(79,155,214,.12) !important; }
+.wk2-cell.any:not(.today) { background: var(--surface-2, rgba(0,0,0,.02)) !important; }

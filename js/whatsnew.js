@@ -329,7 +329,7 @@ async function seedDemo() {
   const t = tomorrow();
   add({ type: 'event', tool: 'timely', title: 'Morning walk', meta: { date: t, start: 7 * 60 + 30, dur: 30, recurrence: 'daily', itemType: 'task' } });
   ['Reply to Priya', 'Book the movers', 'Pay the phone bill', 'Call the bank', 'Order oat milk', 'Water the plants'].forEach((title, i) => add({ type: 'event', tool: 'timely', title, meta: { date: t, start: 9 * 60 + i * 15, dur: 15, itemType: 'task' } }));
-  ['Finish the pricing page', 'Onboarding one-pager', 'Pick a beta list', 'Clean the inbox', 'Plan the weekend', 'Gym three times', 'Call Mom', 'Fix the bike', 'Read 50 pages', 'Back up the laptop', 'Sort receipts', 'Buy a birthday gift', 'Book a haircut', 'Update the portfolio']
+  ['Finish the pricing page', 'Onboarding one-pager', 'Pick a beta list', 'Clean the inbox', 'Plan the weekend', 'Book a gym class', 'Call Mom', 'Fix the bike', 'Read 50 pages', 'Back up the laptop', 'Sort receipts', 'Buy a birthday gift', 'Book a haircut', 'Update the portfolio']
     .forEach((title, i) => add({ type: 'task', tool: 'timely', title, meta: { board: 'weekplan', planKey: null, order: i, done: false } }));
   const plan = store.get('planContainers', { projects: [], goals: [] });
   const more = ['Launch', 'Move apartments', 'Taxes', 'Garden', 'Website', 'Reading list'].map((name, i) => ({ id: `demo-p${i}`, name }));

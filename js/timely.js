@@ -1429,12 +1429,16 @@ const cellTitle = list => list.map(o => `${o.done ? '✓ ' : ''}${o.card.meta.st
 /** A month day, readable at a glance: the first two things by time, in words, then how many more. */
 function monthLines(list) {
   if (!list.length) return null;
-  const sorted = [...list].sort((x, y) => (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
+  // Same order as the week: starred, then meetings and appointments, then the rest by time. Routines fold into one line.
+  const routines = list.filter(o => isRoutine(o.card));
+  const rank = o => (starred(o.card) ? 0 : ['meeting', 'appointment'].includes(itemTypeOf(o.card)) ? 1 : 2);
+  const sorted = list.filter(o => !isRoutine(o.card)).sort((x, y) => rank(x) - rank(y) || (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
   const MAX = 2;
   return h('div', { class: 'm-lines' },
-    sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''}` },
+    sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''} ${starred(o.card) ? 'is-starred' : ''}` },
       o.card.meta.start != null ? h('b', {}, fmtMinutes(o.card.meta.start).replace(':00', '')) : null, h('span', {}, o.card.title)), o.card)),
-    sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null);
+    sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null,
+    routines.length ? h('span', { class: 'm-routines' }, icon('repeat'), routines.length === 1 ? routines[0].card.title : `${routines.length} routines`) : null);
 }
 function cellDots(list, { compact = false } = {}) {
   if (!list.length) return null;
@@ -1652,9 +1656,18 @@ function glanceGrid(days, byDay) {
     grid.append(h('button', { class: `wk2-head ${isToday ? 'today' : ''} ${past ? 'past' : ''}`, type: 'button', disabled: past, title: past ? '' : `See all of ${DAY_NAMES[d.getDay()]}, with times`, onclick: e => openZoom('week', k, null, e.currentTarget) },
       h('span', { class: 'wk2-name' }, isToday ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', {}, d.getDate()), h('span', { class: 'wk2-hol' }, holidayTag(k) || '')));
   }
+  // What a busy cell shows first: starred things, then fixed times with other people (meetings, appointments),
+  // then tasks. Routines fold into one quiet chip, and the rest wait behind "+N more".
+  const rank = o => (starred(o.card) ? 0 : ['meeting', 'appointment'].includes(itemTypeOf(o.card)) ? 1 : 2);
   const chipsFor = (items, k, max, more) => {
-    const shown = items.length > max ? items.slice(0, max - 1) : items;
-    return [...shown.map(o => glanceChip(o, k)), items.length > max ? h('button', { class: 'wk-more', type: 'button', onclick: e => { e.stopPropagation(); more(); } }, `+${items.length - shown.length} more`) : null];
+    const routines = items.filter(o => isRoutine(o.card));
+    const rest = items.filter(o => !isRoutine(o.card)).sort((a, b) => rank(a) - rank(b) || (a.card.meta.start ?? 9999) - (b.card.meta.start ?? 9999));
+    const room = max - (routines.length ? 1 : 0);
+    const shown = rest.length > room ? rest.slice(0, Math.max(1, room - 1)) : rest;
+    const hidden = rest.length - shown.length;
+    return [...shown.map(o => glanceChip(o, k)),
+      routines.length ? h('button', { class: 'wk2-routines', type: 'button', title: routines.map(o => o.card.title).join(', '), onclick: e => { e.stopPropagation(); more(); } }, icon('repeat'), routines.length === 1 ? routines[0].card.title : `${routines.length} routines`) : null,
+      hidden ? h('button', { class: 'wk-more', type: 'button', onclick: e => { e.stopPropagation(); more(); } }, `+${hidden} more`) : null];
   };
   grid.append(h('div', { class: 'wk2-label any' }, 'Any time'));
   for (const d of days) {
@@ -1668,7 +1681,7 @@ function glanceGrid(days, byDay) {
   for (const slot of SLOTS) {
     const [h0, h1] = SLOT_HOURS[slot];
     const nowRow = showsToday && slot === curSlot;
-    grid.append(h('div', { class: `wk2-label ${nowRow ? 'now' : ''}` }, SLOT_LABELS[slot]));
+    grid.append(h('div', { class: `wk2-label ${nowRow ? 'now' : ''}` }, SLOT_LABELS[slot], nowRow ? h('span', { class: 'wk2-now-tag' }, 'Now') : null));
     for (const d of days) {
       const k = dateKey(d), past = k < today, isToday = k === today;
       const items = byDay[k].filter(o => partOf(o.card) === slot).sort((a, b) => (a.card.meta.start ?? 9999) - (b.card.meta.start ?? 9999));
@@ -1691,11 +1704,10 @@ function glanceGrid(days, byDay) {
       const isNow = isToday && slot === curSlot;
       const cell = h('div', { class: `week-cell wk2-cell ${isToday ? 'today' : ''} ${isNow ? 'now' : ''} ${past ? 'past' : ''} ${items.length ? 'has-items' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
         title: past ? '' : `${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot].toLowerCase()} · click to see the times` },
-        isNow ? h('span', { class: 'wk2-now' }, 'Now') : null,
-        ...chipsFor(items, k, 2, () => openZoom('week', k, slot, cell)),
+        ...chipsFor(items, k, 3, () => openZoom('week', k, slot, cell)),
         !past && free >= 30 && firstGap != null ? h('button', { class: 'wk2-free', type: 'button', title: `Add something at ${fmtMinutes(firstGap)}, or drop a plan item here`,
           dataset: { drop: 'timely-free', accept: 'card', date: k, start: firstGap },
-          onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, start: firstGap }); } }, `${hrs(free)} free`) : null);
+          onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, start: firstGap }); } }, h('span', {}, 'Free'), h('small', {}, hrs(free))) : null);
       if (!past) cell.addEventListener('click', e => { if (!e.target.closest('.wk-chip, button')) openZoom('week', k, slot, cell); });
       grid.append(cell);
     }
