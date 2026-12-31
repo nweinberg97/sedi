@@ -846,107 +846,76 @@ Resolution: Click **Open menu**, then **Other AI services**, add your key and cl
 
 ## Glossary
 
-Plain definitions of the planning ideas Sedi is built on, and where each one lives in Sedi.
+Ideas you can practise in Sedi. Ask Atom or Help “What is time blocking?” and it shows you how.
 
 ### Time blocking
 
-Giving a task its own block of time on your calendar, so the plan for your day is also the plan for your hours. In Sedi: drag a task from Taskly or Today's plan onto a time in Timely's Daily view.
+Giving each piece of work its own slot on the clock, so your day is a set of blocks instead of a loose list. A task with a time is far more likely to happen than one that’s just on a list.
 
-### Timeboxing
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Daily.
+3. Click Add something right now on the now-line, or hover an empty half hour and click the “Add at…” pill.
+4. Type what the block is for. Drag its bottom edge to set how long it runs.
 
-Deciding in advance how long you'll spend on something, then stopping when the time is up. It keeps open-ended work from spreading. In Sedi: give a block a length (5, 10, 20 minutes or more) in Timely, and stop when it ends.
+### Daily plan
 
-### Eisenhower matrix
+A short list of what you’ll do today, made before the day gets busy, then given times. Deciding once in the morning saves deciding again every hour.
 
-Sorting tasks by two questions: is it urgent, and is it important? Do what's both, schedule what's important but not urgent, hand off or shrink what's only urgent, and drop what's neither. In Sedi: star what's important; use Focus in Timely to hide what can wait.
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Daily.
+3. Type into Add to today’s plan and press Enter. Three to five things is plenty.
+4. Click Schedule it today on an item, or drag it onto a time on the day.
 
-### If-then plan
+### Priorities
 
-A plan written as “If this happens, then I'll do that”, also called an implementation intention. Research by psychologist Peter Gollwitzer found that if-then plans make people more likely to follow through. In Sedi: Timely's goal setup asks for one: “If … then I'll …”.
+The few things that matter most right now. Choosing them first makes everything else easier to place. When everything looks equal, the urgent beats the important. Marking a few keeps them in front of you.
 
-### WOOP
-
-Wish, Outcome, Obstacle, Plan: a four-step way to set a goal, from psychologist Gabriele Oettingen. Name the wish, picture the best outcome, name the inner obstacle, and make an if-then plan for it. In Sedi: New goal in Timely follows these steps.
-
-### SMART goal
-
-A goal that's Specific, Measurable, Achievable, Relevant and Time-bound. It turns a wish like “get fit” into something you can check off. In Sedi: open a goal in Boardly and click Shape it with SMART.
+1. Choose Boardly in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Quick view, next to the categories.
+3. Tap the star on the one to three cards that matter most. They move to Priorities.
+4. Under Needs a look, finish, move or delete anything that’s just a title or hasn’t changed in two weeks.
 
 ### Brain dump
 
-Getting everything on your mind out in one go, without sorting it yet. Sorting comes after, which is easier once it's all in one place. In Sedi: open Atom and choose Unload, then talk or type.
+Getting everything on your mind out of your head and written down, before you sort any of it. Your head is for having ideas, not holding them. Once it’s all out, it’s easier to see what matters.
+
+1. Click Atom (⌘K to type).
+2. Click Unload.
+3. Say everything on your mind. Pause between thoughts; Atom writes each one down while you keep going.
+4. Click Add on the cards you want, then click Done.
 
 ### Weekly review
 
-A short, regular look back and ahead: clear what's done, catch what slipped, and choose what matters next week. It comes from David Allen's Getting Things Done. In Sedi: try the Weekly review practice in this guide.
+A short, regular look back at the week and ahead at the next, so nothing slips through. Fifteen minutes once a week keeps your lists honest and your week realistic.
 
-### Two-minute rule
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Weekly. Look over what happened and what’s still open.
+3. Type into This week’s plan and press Enter for each thing you want to get to.
+4. Drag plan items onto days to give them a home.
 
-If something takes less than two minutes, do it now instead of writing it down. Also from Getting Things Done. In Sedi: tick it off in Taskly straight away.
+### SMART goal
 
-### Pomodoro technique
+A goal that’s Specific, Measurable, Achievable, Relevant and Time-bound, so you’ll know when you’ve reached it. “Get fit” is a wish. “Run 5K without stopping by June” is a goal you can plan for.
 
-Working in focused stretches, classically 25 minutes, with a short break after each, from Francesco Cirillo. In Sedi: block 25 minutes in Timely, then a 5-minute break.
+1. Choose Boardly in the tool buttons (right edge, or the bottom bar on phones).
+2. Click the ⋯ Details button on a goal.
+3. Click Shape it with SMART and fill in each line.
+4. Click Save goal.
 
-### Habit stacking
+### Habit
 
-Attaching a new habit to one you already do: “After I pour my coffee, I'll write tomorrow's top three.” Popularised by James Clear. In Sedi: add it to a routine in Timely, right after the habit it follows.
+Something you do on a steady rhythm until it no longer takes willpower. A habit with a set time and a visible tick is easier to keep than one you have to remember.
 
-### Tiny habits
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Daily.
+3. Click Routine. Fill in What, choose how it Repeats and an optional Time, then click Add.
+4. Each day, click Done for this day on the routine.
 
-Starting a new habit so small it's hard to skip, then letting it grow. From behaviour scientist BJ Fogg. In Sedi: make the routine a 5-minute block in Timely.
+### Focus time
 
-### Deep work
+A stretch of time protected for one thing, with everything else out of sight. Switching between tasks costs more than it feels like. One thing at a time gets more done.
 
-Focused, undistracted work on something demanding, a term from author Cal Newport. In Sedi: add a Focus block in Timely and turn on Focus to hide the rest.
-
-### Single-tasking
-
-Doing one thing at a time instead of switching between several. Switching has a cost: it takes time to get back into each task. In Sedi: keep one task at the top of To do, and work that one.
-
-## Practices
-
-Short practices you can do in Sedi.
-
-### Weekly review in 15 minutes
-
-1. Open Taskly and clear Completed.
-2. Look at Doing: move anything stuck back to To do, or delete it.
-3. Open Timely's Weekly view and look at next week.
-4. Pick your top three for the week and star them.
-5. Check one goal in Planning and choose its next step.
-
-### Plan tomorrow in 5 minutes
-
-1. Open Timely and go to tomorrow.
-2. Choose the one thing that matters most and give it a time.
-3. Add the fixed things: meetings, appointments, reminders.
-4. Leave some space empty. Plans need room to move.
-
-### Clear your head
-
-1. Open Atom and choose Unload.
-2. Say or type everything on your mind, without sorting.
-3. Review the cards Sedi suggests and send each where it belongs.
-4. Delete anything that doesn't need doing.
-
-### Write an if-then plan
-
-1. Pick one goal.
-2. Name the moment you're most likely to slip: “If I'm tired after work…”.
-3. Decide the small thing you'll do then: “…then I'll still walk for 10 minutes.”
-4. Save it with the goal in Timely, so you see it.
-
-### Find a goal's first move
-
-1. Open the goal in Timely's Planning.
-2. Ask: what's the smallest step I could start today?
-3. Add it as the goal's next action.
-4. Give it a time in your day.
-
-### Close the day
-
-1. Tick off what you finished in Taskly.
-2. Move anything unfinished to tomorrow, or let it go.
-3. Glance at tomorrow in Timely.
-4. Write one line in a note about what went well.
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Focus (or press F). Everything that can wait fades.
+3. Hover a faded item and click Keep to leave it in view.
+4. Click Focus again, or Show everything, when you’re done.

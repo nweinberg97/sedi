@@ -5484,3 +5484,9 @@ body.is-dragging .plan-edge { display: none; }
 .qv-why { font-size: .74rem; color: #A3742B; background: color-mix(in srgb, #C9A046 14%, transparent); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .qv-foot { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); margin: 6px 0 0; }
 @media (max-width: 640px) { .qv-stats { grid-template-columns: repeat(2, 1fr); } .tab-quick { padding: 6px 9px; } .tab-quick > :not(svg) { display: none; } }
+
+/* Atom glossary answers (round 3) */
+.as-gloss p { margin: 0 0 6px; }
+.as-gloss .muted { color: var(--muted); font-size: .92em; }
+.as-gloss-how { font-size: .86em; color: var(--muted); }
+.as-gloss-go { margin-top: 4px; }
