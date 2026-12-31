@@ -27,11 +27,11 @@ export interface PanelCallbacks {
   onToggle?(open: boolean): void;
   /** Mic pressed: start or stop a spoken question. */
   onVoice?(): void;
-  /** Clicky Lite: hand off to the full Clicky with only what the sheet shows. May return a note to show. */
+  /** Navoro: hand off to more help with only what the sheet shows. May return a note to show. */
   onStuck?(handoff: StuckHandoff): StuckResult | void;
-  /** Clicky Lite: the user chose to send this exact text to the app's maker. */
+  /** Navoro: the user chose to send this exact text to the app's maker. */
   onShare?(text: string): void;
-  /** Clicky Lite: where "open the full clicky" goes (a real link, so it works even in sandboxed pages). */
+  /** Navoro: where "open more help" goes (a real link, so it works even in sandboxed pages). */
   stuckUrl?: string;
 }
 
@@ -327,7 +327,7 @@ export class Panel {
     return this.#config.applicationName || 'this app';
   }
 
-  /** Clicky Lite: what a hand-off to the full Clicky carries: the question, the app, the step. */
+  /** Navoro: what a hand-off to more help carries: the question, the app, the step. */
   #handoffOf(state: SessionState | null): StuckHandoff {
     let step: string | null = null;
     if (state?.result && state.stepIndex !== null && state.result.steps[state.stepIndex]) {
@@ -336,7 +336,7 @@ export class Panel {
     return { question: (state?.question ?? this.#input.value).trim(), app: this.#app, step };
   }
 
-  /** Clicky Lite: hand off now, then show what was (or in a real version would be) passed on. */
+  /** Navoro: hand off now, then show what was (or in a real version would be) passed on. */
   handOff(state: SessionState | null): void {
     const handoff = this.#handoffOf(state);
     const res = this.#cb.onStuck?.(handoff);
@@ -349,13 +349,13 @@ export class Panel {
     this.handOff(state);
   }
 
-  /** "ask the full clicky": a real link when there's a URL (works in sandboxed pages), else a button. */
+  /** "get more help": a real link when there's a URL (works in sandboxed pages), else a button. */
   #stuckAction(cls: string, getState: () => SessionState | null): HTMLElement {
     const url = this.#cb.stuckUrl;
     if (url && safeHttpUrl(url)) {
-      return h('a', { class: cls, href: url, title: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(() => this.handOff(getState()), 0) }, 'get the full clicky ↗');
+      return h('a', { class: cls, href: url, title: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(() => this.handOff(getState()), 0) }, 'get more help ↗');
     }
-    return btn(cls, 'get the full clicky', () => this.handOff(getState()));
+    return btn(cls, 'get more help', () => this.handOff(getState()));
   }
 
 
@@ -384,12 +384,12 @@ export class Panel {
         return [
           h('div', { class: 'sheet' },
             h('h3', {}, 'Opened in a new tab'),
-            h('p', {}, `The full Clicky is an app for your computer. It can help with anything, not just ${app}.`),
+            h('p', {}, `More help can answer questions beyond ${app}.`),
             h('div', { class: 'actions' }, btn('btn primary', '← back to ' + app, () => this.#closeSheet())),
           ),
         ];
       }
-      const q = h('textarea', { rows: 2, maxlength: 500, 'aria-label': 'Your question for Clicky', placeholder: 'What do you need help with?' });
+      const q = h('textarea', { rows: 2, maxlength: 500, 'aria-label': 'Your question', placeholder: 'What do you need help with?' });
       q.value = sheet.question;
       const go = () => {
         const handoff: StuckHandoff = { question: q.value.trim(), app, step: sheet.step };
@@ -399,8 +399,8 @@ export class Panel {
       };
       return [
         h('div', { class: 'sheet' },
-          h('h3', {}, 'ask the full clicky'),
-          h('p', {}, `Clicky Lite only knows ${app}. The full Clicky runs on your computer and can help with anything.`),
+          h('h3', {}, 'get more help'),
+          h('p', {}, `This help only knows ${app}.`),
           h('div', { class: 'passes' },
             h('b', {}, 'It gets only this:'),
             h('label', {}, h('span', {}, 'your question (edit it if you like)'), q),
@@ -410,8 +410,8 @@ export class Panel {
           h('p', { class: 'small' }, `Nothing else from ${app}: not your cards, notes, or anything you’ve typed there.`),
           h('div', { class: 'actions' },
             this.#cb.stuckUrl && safeHttpUrl(this.#cb.stuckUrl)
-              ? h('a', { class: 'btn primary', href: this.#cb.stuckUrl, target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(go, 0) }, 'open the full clicky ↗')
-              : btn('btn primary', 'open the full clicky', go),
+              ? h('a', { class: 'btn primary', href: this.#cb.stuckUrl, target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(go, 0) }, 'open more help ↗')
+              : btn('btn primary', 'open more help', go),
             btn('btn ghost', 'back', () => this.#closeSheet())),
         ),
       ];
@@ -613,7 +613,7 @@ export class Panel {
       );
     }
     if (result.suggestions?.length && state.status !== 'completed') {
-      // Clicky Lite: never a dead end. Offer the closest things as tappable questions.
+      // Navoro: never a dead end. Offer the closest things as tappable questions.
       out.push(
         h(
           'div',
@@ -638,7 +638,7 @@ export class Panel {
             : 'Support can take it from here:';
       out.push(h('div', { class: 'handoff' }, h('p', {}, lead), url ? this.#extLink(result.fallback.label, url) : h('div', { class: 'note' }, result.fallback.label)));
     }
-    // Clicky Lite: never a dead end. Tell the app's maker it's missing (opt-in) or ask the full Clicky.
+    // Navoro: never a dead end. Tell the app's maker it's missing (opt-in) or offer more help.
     const missing = result.kind === 'unresolved' || extras.feedbackGiven === 'not_helpful';
     const canShare = this.#cb.onShare && missing && state.question;
     if (state.status !== 'completed' && handoff && (canShare || this.#cb.onStuck)) {

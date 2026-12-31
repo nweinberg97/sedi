@@ -66,9 +66,9 @@ export const packConfigSchema = v.object({
   supportEmail: v.optional(v.nullable(v.string({ max: 254, pattern: /^[^\s@<>()"]+@[^\s@<>()"]+\.[^\s@<>()"]+$/, patternMessage: 'Must be an email address' }))),
   /** Output path relative to the config. Default: navoro-pack.json next to the config. */
   out: v.optional(v.string({ min: 1, max: 500 })),
-  /** Clicky Lite: word synonyms applied to questions, e.g. { "customer": "client" }. */
+  /** Navoro: word synonyms applied to questions, e.g. { "customer": "client" }. */
   synonyms: v.optional(v.refine(v.object({}, { allowUnknown: true }), () => null)),
-  /** Clicky Lite: places the finder can route to when they aren't on screen. */
+  /** Navoro: places the finder can route to when they aren't on screen. */
   places: v.optional(v.array(v.object({ label: v.string({ min: 1, max: 120 }), via: v.array(v.string({ min: 1, max: 100 }), { max: 4 }), find: v.optional(v.string({ max: 120 })), region: v.optional(v.string({ max: 100 })), keywords: v.optional(v.array(v.string({ max: 60 }), { max: 20 })), private: v.optional(v.boolean()) }), { max: 200 })),
 });
 
@@ -133,10 +133,7 @@ function loadElements(config: PackConfig, baseDir: string): Array<Infer<typeof e
     throw new PackConfigError(`elements: "${config.elements}" is not valid JSON`);
   }
   const raw = Array.isArray(data) ? data : (data as { elements?: unknown })?.elements;
-  // Clicky Lite: element files use `clickyId`; the engine's field is `navoroId`.
-  const list = Array.isArray(raw)
-    ? raw.map((entry) => (entry && typeof entry === 'object' && 'clickyId' in entry ? { ...Object.fromEntries(Object.entries(entry).filter(([k]) => k !== 'clickyId')), navoroId: (entry as { clickyId: unknown }).clickyId } : entry))
-    : raw;
+  const list = raw;
   const parsed = v.array(elementSchema, { max: 5000 }).parse(list);
   if (!parsed.ok) throw new PackConfigError(`elements: ${formatIssues(parsed.issues)}`);
   return parsed.value;

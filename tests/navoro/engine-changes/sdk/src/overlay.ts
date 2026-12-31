@@ -90,13 +90,13 @@ export interface StepView {
   relocate(): Element | null;
   /** Optional context line, e.g. "You're already past step 2 — picking up here." */
   note?: string | null;
-  /** Clicky Lite: the target exists but is tucked away; point at what reveals it first. */
+  /** Navoro: the target exists but is tucked away; point at what reveals it first. */
   reveal?: Reveal | null;
-  /** Clicky Lite: the highlighted control went away (the user navigated); re-plan instead of stopping. */
+  /** Navoro: the highlighted control went away (the user navigated); re-plan instead of stopping. */
   onLost?: () => void;
-  /** Clicky Lite: "stuck?" hands this off to the full Clicky. */
+  /** Navoro: "stuck?" hands this off to more help. */
   onStuck?: () => void;
-  /** Where "stuck?" links to (the full Clicky). */
+  /** Where "stuck?" links to (more help). */
   stuckUrl?: string | null;
 }
 
@@ -144,7 +144,7 @@ export class Overlay {
   #mutationObs: MutationObserver | null = null;
   #listening = false;
   #pulsed = new WeakSet<Element>();
-  /** Clicky Lite: the cursor buddy that flies to each control and points at it. */
+  /** Navoro: the cursor buddy that flies to each control and points at it. */
   readonly #buddy: HTMLDivElement;
   readonly #onFrame = () => this.#schedule();
 
@@ -156,7 +156,7 @@ export class Overlay {
     this.#goHome();
   }
 
-  /** Parks the buddy on the app's Clicky button (or the floating launcher), hidden, ready to fly out. */
+  /** Parks the buddy on the app's help button (or the floating launcher), hidden, ready to fly out. */
   #goHome(): void {
     const b = this.#buddy;
     b.classList.add('home');
@@ -199,7 +199,7 @@ export class Overlay {
     b.style.setProperty('--nub', `${angle}deg`);
   }
 
-  /** The step being shown (Clicky Lite: used to re-plan after the target goes away). */
+  /** The step being shown (Navoro: used to re-plan after the target goes away). */
   get view(): StepView | null {
     return this.#view;
   }
@@ -232,7 +232,7 @@ export class Overlay {
     if (focusCard) this.#focusPrimary();
   }
 
-  /** Clicky Lite: while a step's control is missing, update where we point to reveal it. */
+  /** Navoro: while a step's control is missing, update where we point to reveal it. */
   updateReveal(reveal: Reveal | null): void {
     const view = this.#view;
     if (!view || view.element) return;
@@ -279,7 +279,7 @@ export class Overlay {
     const rect = element.getBoundingClientRect();
     const offscreen = rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth;
     const partially = rect.top < 0 || rect.bottom > innerHeight;
-    // Clicky Lite: on screen but under something else (a fixed bottom bar, a header)? A click there
+    // Navoro: on screen but under something else (a fixed bottom bar, a header)? A click there
     // would land on the bar, so bring it to the middle first.
     let covered = false;
     if (!offscreen && !partially) {
@@ -300,7 +300,7 @@ export class Overlay {
       this.#pulsed.add(element);
       this.#ring.classList.add('pulse');
       // The "Found it." tag rides on the ring, so it needs no positioning of its own.
-      // Clicky Lite: the buddy itself says "here"; no text tag on the ring.
+      // Navoro: the buddy itself says "here"; no text tag on the ring.
     }
     this.#startTracking(element);
     this.#position();
@@ -346,8 +346,8 @@ export class Overlay {
       view.onStuck
         ? h('div', { class: 'stuckrow' }, 'need extra help? ',
             view.stuckUrl
-              ? h('a', { class: 'link stuck', href: view.stuckUrl, title: view.stuckUrl, target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(() => view.onStuck!(), 0) }, 'get the full clicky ↗')
-              : btn('link stuck', 'get the full clicky', () => view.onStuck!()))
+              ? h('a', { class: 'link stuck', href: view.stuckUrl, title: view.stuckUrl, target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(() => view.onStuck!(), 0) }, 'get more help ↗')
+              : btn('link stuck', 'get more help', () => view.onStuck!()))
         : null,
       h(
         'div',

@@ -54,16 +54,16 @@ export interface ControllerOptions {
   /** Local mode: knowledge pack URL or object. Null → hosted mode. */
   pack: string | KnowledgePack | null;
   voice: VoiceMode;
-  /** Clicky Lite: optional model that picks one documented entry when the matcher isn't sure. */
+  /** Navoro: optional model that picks one documented entry when the matcher isn't sure. */
   chooser?: ((question: string, options: Array<{ id: string; title: string; kind: string }>) => Promise<string | null>) | null;
-  /** Clicky Lite: privacy-safe usage events for the app's maker (ids and doc titles only, never the user's words). */
+  /** Navoro: privacy-safe usage events for the app's maker (ids and doc titles only, never the user's words). */
   insights?: ((event: SdkEvent) => void) | null;
-  /** Clicky Lite: "stuck? ask the full clicky". Gets only what the user saw in the hand-off sheet. */
-  fullClicky?: ((handoff: { question: string; app: string; step: string | null }) => { note: string; linkLabel?: string; linkUrl?: string } | void) | null;
-  /** Clicky Lite: the user chose to send this exact text to the app's maker. */
+  /** Navoro: "stuck? get more help". Gets only what the user saw in the hand-off sheet. */
+  moreHelp?: ((handoff: { question: string; app: string; step: string | null }) => { note: string; linkLabel?: string; linkUrl?: string } | void) | null;
+  /** Navoro: the user chose to send this exact text to the app's maker. */
   shareQuestion?: ((text: string) => void) | null;
-  /** Clicky Lite: where "open the full clicky" links to. */
-  fullClickyUrl?: string | null;
+  /** Navoro: where "open more help" links to. */
+  moreHelpUrl?: string | null;
 }
 
 export type StateListener = (state: SessionState) => void;
@@ -187,8 +187,8 @@ export class NavoroController {
         this.#emitPanel(open);
       },
       onVoice: () => void this.#toggleVoice(),
-      onStuck: this.options.fullClicky ? (h) => { this.#track('handed_to_clicky'); return this.options.fullClicky!(h) ?? undefined; } : undefined,
-      ...(this.options.fullClickyUrl ? { stuckUrl: this.options.fullClickyUrl } : {}),
+      onStuck: this.options.moreHelp ? (h) => { this.#track('handed_off'); return this.options.moreHelp!(h) ?? undefined; } : undefined,
+      ...(this.options.moreHelpUrl ? { stuckUrl: this.options.moreHelpUrl } : {}),
       onShare: this.options.shareQuestion ? (t) => { this.#track('question_shared'); this.options.shareQuestion!(t); } : undefined,
     });
     this.#m.subscribe((state, event) => this.#onState(state, event));
@@ -303,7 +303,7 @@ export class NavoroController {
     await this.#run(requestId, q);
   }
 
-  /** Clicky Lite: the host app tells the finder about things that live on other pages. */
+  /** Navoro: the host app tells the finder about things that live on other pages. */
   setPlaces(places: PackPlace[]): void {
     this.#places = Array.isArray(places) ? places.filter((p) => p && typeof p.label === 'string' && Array.isArray(p.via)).slice(0, 500) : [];
   }
@@ -402,7 +402,7 @@ export class NavoroController {
       try {
         const ask = (q: string) => this.#local!.answer({ question: q, context, requestId, ...(this.#m.state.sessionId ? { sessionId: this.#m.state.sessionId } : {}) });
         let local = ask(question);
-        // Clicky Lite: not sure what they mean? Let the optional chooser pick a documented entry.
+        // Navoro: not sure what they mean? Let the optional chooser pick a documented entry.
         const unsure =
           local.match === 'none' || local.match === 'chunk' || local.match === 'concept' ||
           (local.match === 'workflow' && local.coverage < 0.85 && !(local.result as { phrase?: boolean }).phrase) ||
@@ -478,7 +478,7 @@ export class NavoroController {
   }
 
   #handleResult(requestId: string, result: GuidanceResult): void {
-    // Clicky Lite: a single "here it is" pointer (an error fix or a term) is only offered when
+    // Navoro: a single "here it is" pointer (an error fix or a term) is only offered when
     // that control is on this screen right now. Otherwise the answer stands on its own text.
     if (result.kind !== 'workflow' && result.steps.length > 0 && result.steps.every((step) => !step.target || resolveTarget(step.target).element === null)) {
       result = { ...result, steps: this.#routeTo(result.steps[0]?.target?.key ?? null) };
@@ -490,7 +490,7 @@ export class NavoroController {
     // begin at the step the user has already reached. Read-only, local.
     let startAt = 0;
     if (result.kind === 'workflow') {
-      // Clicky Lite: always start at step 1 so nothing seems skipped; if they're already there, one click moves on.
+      // Navoro: always start at step 1 so nothing seems skipped; if they're already there, one click moves on.
       startAt = 0;
     }
     this.#resume = startAt > 0 ? { requestId, index: startAt } : null;
@@ -500,7 +500,7 @@ export class NavoroController {
   }
 
   /**
-   * Clicky Lite: a step's control isn't usable right now. Find the way to it:
+   * Navoro: a step's control isn't usable right now. Find the way to it:
    *  1. it's on screen but tucked away (folded menu, hover toolbar) → what reveals it;
    *  2. it's on another screen → the help docs know the route: any walkthrough that reaches
    *     this control, and the step before it whose control IS on screen now (e.g. "Choose
@@ -538,7 +538,7 @@ export class NavoroController {
   }
 
   /**
-   * Clicky Lite: a step about the user's own things ("Double-click the card", "Hover the item")
+   * Navoro: a step about the user's own things ("Double-click the card", "Hover the item")
    * has no button to point at. Point at the area that holds them (never reading inside it);
    * if there's none on this screen, point at the way to a screen that has them.
    */
@@ -571,7 +571,7 @@ export class NavoroController {
   }
 
   /**
-   * Clicky Lite: the control a fix needs isn't on this screen. If a documented workflow
+   * Navoro: the control a fix needs isn't on this screen. If a documented workflow
    * reaches that control, walk the user there (its steps up to and including that control).
    */
   #routeTo(key: string | null): GuidanceStep[] {
@@ -587,7 +587,7 @@ export class NavoroController {
   }
 
   /**
-   * Clicky Lite: decide between the help-doc answer and the on-screen finder.
+   * Navoro: decide between the help-doc answer and the on-screen finder.
    *  - "where is / find / show me / take me to …" → the finder first.
    *  - a bare noun ("invoice 1045", "settings") → an exact help term or task wins, else the finder.
    *  - a how-to the docs don't cover → the finder, then 2-3 close suggestions.
@@ -727,16 +727,16 @@ export class NavoroController {
     const step = result.steps[index];
     if (!step) return;
     // The panel gives way to the step card so it never covers the target.
-    // Clicky Lite: the input is disabled while answering, so focus may have dropped to <body>;
-    // if the panel was open, the user was talking to Clicky: carry focus to the step card.
+    // Navoro: the input is disabled while answering, so focus may have dropped to <body>;
+    // if the panel was open, the user was talking to the helper: carry focus to the step card.
     const panelHadFocus = panel.hasFocus() || (panel.isOpen && (document.activeElement === document.body || document.activeElement === this.#root?.host));
     if (panel.isOpen) panel.hide(false);
     const resolve = () => resolveTarget(step.target).element;
     const element = resolve();
-    // Clicky Lite: if the control is there but tucked away, show how to reveal it first.
+    // Navoro: if the control is there but tucked away, show how to reveal it first.
     const reveal = element ? null : this.#revealFor(step);
     let alreadyNote: string | null = null;
-    // Clicky Lite: "Show tool buttons" when they're already showing (the button now says "Hide …") is done.
+    // Navoro: "Show tool buttons" when they're already showing (the button now says "Hide …") is done.
     const name = this.#lookingFor(step);
     if (!element && name && /^show\s/i.test(name)) {
       const inverse = name.replace(/^show\s/i, 'hide ').toLowerCase();
@@ -758,8 +758,8 @@ export class NavoroController {
         onClose: () => this.#dismissSteps(),
         onHome: () => this.home(),
         homeLabel: this.#panel?.homeLabel,
-        onStuck: this.options.fullClicky ? () => { this.#panel?.show(false); this.#panel?.handOff(this.#m.state); } : undefined,
-        stuckUrl: this.options.fullClickyUrl ?? null,
+        onStuck: this.options.moreHelp ? () => { this.#panel?.show(false); this.#panel?.handOff(this.#m.state); } : undefined,
+        stuckUrl: this.options.moreHelpUrl ?? null,
         relocate: resolve,
         note: alreadyNote ?? this.#resumeNote(state.requestId, index),
         lookingFor: alreadyNote ? null : this.#lookingFor(step),
@@ -777,7 +777,7 @@ export class NavoroController {
       panelHadFocus || undefined,
     );
     this.#track('step_viewed', index, step);
-    // Clicky Lite: never move on by itself; every step waits for the user's own click.
+    // Navoro: never move on by itself; every step waits for the user's own click.
     if (element) this.#follow(key, element);
     else this.#awaitTarget(key, index, step, resolve);
   }
@@ -799,7 +799,7 @@ export class NavoroController {
   #follow(key: string, element: Element): void {
     const isField = element.matches('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]), select, textarea, fieldset, [role=radiogroup], [role=combobox], [role=textbox]');
     let timer: ReturnType<typeof setTimeout> | null = null;
-    // Clicky Lite: once they've pressed the control, the step is done, even if the app redraws
+    // Navoro: once they've pressed the control, the step is done, even if the app redraws
     // the control in the next instant (which tears down this listener). So a press is never cancelled.
     let pressed = false;
     const advance = (final = !isField) => {
@@ -810,7 +810,7 @@ export class NavoroController {
     const type = isField ? 'change' : 'click';
     const onDone = () => advance(true); // a click, or a committed change, completes the step
     element.addEventListener(type, onDone, { passive: true });
-    // Clicky Lite: apps often redraw a button the moment it's pressed (a tab that's already
+    // Navoro: apps often redraw a button the moment it's pressed (a tab that's already
     // selected, a nav that re-renders), so the click never lands on the element we're watching.
     // Also count a press on this element, or on its redrawn twin (same tag and label).
     const label = (el: Element) => (el.getAttribute('aria-label') || (el as HTMLElement).innerText || '').trim().toLowerCase();
@@ -858,7 +858,7 @@ export class NavoroController {
         this.#overlay?.relocate();
         this.#follow(key, element);
       } else {
-        // Clicky Lite: keep showing the way while it's not there yet (the route can change as they click).
+        // Navoro: keep showing the way while it's not there yet (the route can change as they click).
         if (++ticks % 3 === 0) this.#overlay?.updateReveal(this.#revealFor(step));
       }
       if (!element && Date.now() - started > 2500) {
@@ -934,7 +934,7 @@ export class NavoroController {
     if (typeof stepIndex === 'number') event.stepIndex = stepIndex;
     if (step?.target) event.mappingKey = step.target.key;
     if (type === 'guidance_shown' && s.result) {
-      // Clicky Lite insights: did the docs have it, and which documented entry (its title, from the docs).
+      // Navoro insights: did the docs have it, and which documented entry (its title, from the docs).
       event.answered = s.result.kind !== 'unresolved' && s.result.confidence >= 0.5;
       const topic = s.result.workflow?.title ?? s.result.citations[0]?.sourceTitle;
       if (topic && event.answered) event.topic = topic;
