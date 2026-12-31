@@ -96,6 +96,8 @@ const DEC29 = [
     show: () => document.querySelector('.brain-canvas > .b-folder .bf-color')?.click() },
   { id: '2026-12-31-glossary', where: '*', target: '.help-btn, [data-navoro-help], .top-help', title: 'Glossary & practices',
     body: 'Open Help and choose Glossary & practices: plain definitions of ideas like time blocking, WOOP and the weekly review, each with where it lives in Sedi, plus short practices like Plan tomorrow in 5 minutes.' },
+  { id: '2026-12-31-quick-view', where: 'boardly', target: '.tab-quick', go: view('boardly'), title: 'Quick view for a board',
+    body: 'Tap Quick view to see a board at a glance: what you starred as a priority, what needs a look (just a title, or untouched for two weeks), and a one-line summary of every card.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
