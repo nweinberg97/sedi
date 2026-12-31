@@ -5721,3 +5721,4 @@ body.is-dragging .plan-edge { display: none; }
 .wk2-cell.today { background: color-mix(in srgb, #4F9BD6 5%, transparent); }
 .wk2-cell.now { background: color-mix(in srgb, #4F9BD6 14%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, #4F9BD6 50%, transparent); }
 .wk2-cell:not(.past):hover { background: color-mix(in srgb, #4F9BD6 7%, transparent); }
+.pal-pop { max-height: min(72vh, 620px); overflow-y: auto; }

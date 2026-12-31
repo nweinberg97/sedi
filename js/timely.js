@@ -3242,7 +3242,7 @@ registerDrop('plan-track', ({ kind, id, index, data }) => {
 });
 
 function saveContainers(b, list) { store.set('planContainers', { ...containers(), [b]: list }); }
-function addContainer(b) {
+export function addContainer(b) {
   const ct = { id: uuid(), name: b === 'goals' ? 'New outcome' : 'New list' };
   const list = [...boardContainers(b), ct];
   store.setPref('planOffset', { ...store.pref('planOffset', {}), [b]: list.length });

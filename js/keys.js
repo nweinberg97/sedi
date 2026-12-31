@@ -1,8 +1,7 @@
-// Sedi — keyboard shortcuts. One key each, and each key means one thing everywhere. They only work when you're
+// Sedi — keyboard shortcuts. One key each, and each key means the same thing everywhere. They only work when you're
 // not typing in a box and nothing is open, so they never get in the way of writing.
-//   H  Home        A  Talk to Atom        /  Type to Atom (⌘K works too)        S  Dictate a new note
-//   N  New: a task in Taskly, a note in Boardly and Brainly, a task in Timely (a project or goal in Planning)
-//   G  New goal (Boardly)    T  New task (Boardly)    F  Focus (Boardly, Timely's day, Timely Planning)    K  This list
+//   H Home · A talk to Atom · / type to Atom · S dictate a new note · K this list
+//   T new task · G new goal · N new note · P new project · F Focus
 import { h, modal } from './util.js';
 
 const typing = t => t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
@@ -14,22 +13,30 @@ const waitFor = (sel, ms = 1500) => new Promise(res => {
   tick();
 });
 
+const timely = () => import('./timely.js');
+const store = () => import('./store.js');
+async function timelyPlan(board) {
+  const st = await store();
+  if (route() !== 'timely' || st.pref('timelyMode') !== 'plan' || st.pref('timelyPlan') !== board) {
+    go('timely'); st.setPref('timelyMode', 'plan'); st.setPref('timelyPlan', board); st.notify();
+    await new Promise(r => setTimeout(r, 350));
+  }
+  const t = await timely();
+  board === 'goals' ? t.openGoalWizard(null) : t.addContainer('projects');
+}
+/** What each "new" key makes, in the tool you're in. Boardly handles its own G, T and N. */
 const NEW = {
-  taskly: () => document.querySelector('.col-add[aria-label="Add a task to To do"]')?.click(),
-  timely: () => {
-    const ghost = document.querySelector('.pcard-new, .plan-ghost');
-    if (ghost) { ghost.click(); return; }
-    const ax = document.querySelector('.add-expander');
-    ax?.classList.add('pinned');
-    document.querySelector('.add-btn.add-task')?.click();
-  },
-  brainly: async () => (await import('./brainly.js')).addNote(),
+  t: { taskly: () => document.querySelector('.col-add[aria-label="Add a task to To do"]')?.click(),
+    timely: () => { document.querySelector('.add-expander')?.classList.add('pinned'); document.querySelector('.add-btn.add-task')?.click(); } },
+  g: { timely: () => timelyPlan('goals') },
+  p: { timely: () => timelyPlan('projects') },
+  n: { brainly: async () => (await import('./brainly.js')).addNote() },
 };
 
 export const SHORTCUTS = [
   ['Anywhere', [['H', 'Go Home'], ['A', 'Talk to Atom'], ['/', 'Type to Atom'], ['S', 'Dictate a new note'], ['K', 'These shortcuts']]],
-  ['In each tool', [['N', 'New: a task in Taskly and Timely, a note in Boardly and Brainly, a project or goal in Timely Planning'], ['F', 'Focus: Boardly, Timely’s day and Timely Planning']]],
-  ['Boardly', [['G', 'New goal'], ['T', 'New task']]],
+  ['New', [['T', 'New task (Taskly, Timely, Boardly)'], ['G', 'New goal (Boardly, Timely)'], ['N', 'New note (Boardly, Brainly)'], ['P', 'New project (Timely)']]],
+  ['View', [['F', 'Focus (Boardly, Timely)']]],
 ];
 function openShortcuts() {
   modal({ title: 'Keyboard shortcuts', className: 'keys-modal', body: h('div', { class: 'keys-list' },
@@ -57,6 +64,7 @@ document.addEventListener('keydown', async e => {
     if (mic && !mic.disabled) mic.click();
     return;
   }
-  if ((k === 'n' || k === 'N') && NEW[r]) { e.preventDefault(); NEW[r](); return; }
+  const make = NEW[k.toLowerCase()]?.[r];
+  if (make) { e.preventDefault(); make(); return; }
   if ((k === 'f' || k === 'F') && r === 'timely' && document.querySelector('.plan-focus')) { e.preventDefault(); document.querySelector('.plan-focus').click(); }
 });

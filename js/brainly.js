@@ -951,8 +951,16 @@ export const PALETTES = [
   { id: 'earth', name: 'Earth', folders: ['#86AE95', '#A9B97E', '#C9A46E', '#B98A6A', '#8A9A7B', '#C2B28F'], notes: ['#e6eef8', '#e9e6f5', '#e3f1f3', '#eef0f6', '#f3eef7', '#fbf4e4'], links: ['#6FAE7A', '#9DB86F', '#C9A046', '#B98A6A', '#5FA8B8', '#8A9A7B'] },
   { id: 'dusk', name: 'Dusk', folders: ['#A796CB', '#C98EA8', '#D9A07E', '#8E9BC9', '#B48CC9', '#D1A0B8'], notes: ['#fdeede', '#fde9e4', '#fbf2dc', '#f9e6ec', '#fff3e6', '#eef0f8'], links: ['#9A7FD1', '#C96B7E', '#D9825B', '#5B8FD6', '#B48CC9', '#6E7A8A'] },
   { id: 'stone', name: 'Stone', folders: ['#7C8591', '#9AA3AD', '#6F7F8E', '#A79E92', '#8C8A84', '#5E6B78'], notes: ['#f1efe9', '#eceff2', '#e9eee9', '#f2ece8', '#eef0f4', '#f4f1e8'], links: ['#6E7A8A', '#5E6B78', '#8C8A84', '#A79E92', '#5B8FD6', '#6FAE7A'] },
+  { id: 'harbor', name: 'Harbor', folders: ['#1F5C9C', '#2F7BBF', '#3E8E9B', '#5A6E8C', '#4F9BD6', '#2E6F7E'], notes: ['#f6efe4', '#eef3f8', '#f3ece6', '#e9f1f1', '#f7f2ea', '#edf0f5'], links: ['#1F5C9C', '#3E8E9B', '#C9A046', '#5A6E8C', '#D9825B', '#2F7BBF'] },
+  { id: 'sunrise', name: 'Sunrise', folders: ['#E3A76F', '#D98C7A', '#C9A046', '#E6B98A', '#C98EA8', '#7FB8E6'], notes: ['#eef5fb', '#f2eef9', '#eaf4f1', '#fbf4e6', '#f6eef3', '#f1f3f6'], links: ['#D9825B', '#C9A046', '#C96B7E', '#4F9BD6', '#9A7FD1', '#6E7A8A'] },
+  { id: 'meadow', name: 'Meadow', folders: ['#6FAE7A', '#9DB86F', '#5FA8B8', '#86AE95', '#B8B46A', '#7FA3D6'], notes: ['#fbf3e4', '#f6eef6', '#eef3fb', '#f8f4e8', '#f3eee9', '#eaf2f6'], links: ['#6FAE7A', '#5FA8B8', '#C9A046', '#9DB86F', '#7FA3D6', '#6E7A8A'] },
+  { id: 'lavender', name: 'Lavender', folders: ['#9A7FD1', '#B48CC9', '#8E9BC9', '#C9A3D9', '#7F8FC9', '#A796CB'], notes: ['#f7f3e6', '#eef6f2', '#fbf1ea', '#eef3f8', '#f6f6ec', '#f3eef0'], links: ['#9A7FD1', '#8E9BC9', '#C96B7E', '#4F9BD6', '#B48CC9', '#6E7A8A'] },
+  { id: 'glacier', name: 'Glacier', folders: ['#A9CBE6', '#8CC7D9', '#B9C7DA', '#9FB8D6', '#C3D9E8', '#7FB8E6'], notes: ['#f9f4ec', '#f4f0f7', '#f1f6f3', '#fbf6ef', '#f2f4f7', '#f7f1ee'], links: ['#4F9BD6', '#5FA8B8', '#8E9BC9', '#6E7A8A', '#C9A046', '#2F7BBF'] },
+  { id: 'ink', name: 'Ink', folders: ['#2C3440', '#3F4A5A', '#56657A', '#1F5C9C', '#6E7A8A', '#44505F'], notes: ['#f4f1ea', '#eef0f3', '#f1eeea', '#eaeff2', '#f5f3ee', '#eff0ee'], links: ['#2C3440', '#1F5C9C', '#56657A', '#C9A046', '#6E7A8A', '#3E8E9B'] },
   { id: 'classic', name: 'Classic', folders: ['#A796CB', '#8E9BC9', '#86AE95', '#C9A46E', '#C98E8E', '#7FAEBE'], notes: ['#fdf0d8', '#ece5fb', '#dff0fb', '#e2f3e4', '#fde2da', '#eef0f3'], links: ['#5B8FD6', '#4FA3A5', '#6FAE7A', '#C9A046', '#D9825B', '#C96B7E', '#9A7FD1', '#6E7A8A'] },
 ];
+const PAL_ORDER = ['sky', 'harbor', 'glacier', 'sunrise', 'dusk', 'lavender', 'meadow', 'earth', 'stone', 'ink', 'classic'];
+PALETTES.sort((a, b) => PAL_ORDER.indexOf(a.id) - PAL_ORDER.indexOf(b.id));
 export const FOLDER_PALETTES = PALETTES.map(p => ({ name: p.name, colors: p.folders }));
 function applyPalette(pal) {
   const before = { pref: store.pref('brainPalette'), folders: folders(), lfs: linkFolders(),
