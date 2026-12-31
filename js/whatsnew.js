@@ -88,6 +88,9 @@ const DEC29 = [
     body: 'Cards in every tool now share one style: white, softly lifted, with the same type and spacing. Moving between tools feels like one app.' },
   { id: '2026-12-29-link-labels', where: 'brainly', target: '.links-dash', go: view('brainly'), title: 'Links that name themselves',
     body: 'Paste a link anywhere in Brainly with ⌘V, or drag one onto a folder. Sedi names it from the address, on your device: the site, a readable title and an emoji. Nothing is fetched from the site.' },
+  { id: '2026-12-31-link-colors', where: 'brainly', target: '.links-dash .link-card', go: view('brainly'), title: 'Give a link a colour',
+    body: 'Click a link’s icon: a row of colours sits above the emoji. Pick one and the link takes on a soft tint, so links are easy to tell apart.',
+    show: () => document.querySelector('.links-dash .link-card .link-badge-btn')?.click() },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
@@ -126,7 +129,7 @@ export function initWhatsNew({ fresh = false } = {}) {
   if (window.SEDI_SANDBOX) {
     const pill = document.querySelector('.sandbox-pill');
     if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
-    if (!store.pref('tourDec29e')) setTimeout(() => { store.setPref('tourDec29e', true); playTour({ fromNew: true }); }, 1600);
+    if (!store.pref('tourDec31')) setTimeout(() => { store.setPref('tourDec31', true); playTour({ fromNew: true }); }, 1600);
   }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {

@@ -5428,3 +5428,15 @@ body.is-dragging .plan-edge { display: none; }
 .boardly .board-canvas > .tile { box-shadow: var(--card-shadow) !important; }
 .boardly .board-canvas > .tile:hover { box-shadow: var(--card-shadow-hover) !important; }
 .card-snippet { font-style: normal; }
+
+/* Round 3: links wear a colour. A row of colours above the emoji picker; a coloured link gets a soft tint and a
+   matching icon, so links are easy to tell apart at a glance. */
+.ep-colors { display: flex; gap: 7px; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+.ep-color { width: 20px; height: 20px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); transition: transform .12s; }
+.ep-color:hover { transform: scale(1.15); }
+.ep-color.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ink); }
+.ep-color.none { background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); position: relative; }
+.ep-color.none::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 1.5px; background: #c9cfd6; transform: rotate(45deg); }
+.ep-color.none.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ink), inset 0 0 0 1.5px var(--line); }
+.link-card.tinted { background: color-mix(in srgb, var(--lc) 9%, white) !important; border-color: color-mix(in srgb, var(--lc) 28%, transparent) !important; }
+.link-card.tinted .link-badge.word-badge { background: color-mix(in srgb, var(--lc) 24%, white) !important; }

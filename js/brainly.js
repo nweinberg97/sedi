@@ -116,7 +116,7 @@ function favicon(c) {
   const m = c.meta || {};
   const ic = m.icon;
   if (ic && (ic.emoji || ic.letter || ic.color)) {
-    const color = ic.color || colorFor(m.host || c.title);
+    const color = ic.color || (m.color || colorFor(m.host || c.title));
     if (ic.emoji) return h('span', { class: 'link-badge word-badge custom', style: { '--tint': color } }, ic.emoji);
     return h('span', { class: 'link-badge custom', style: { background: color } }, (ic.letter || (m.host || c.title || '?')[0]).toUpperCase());
   }
@@ -134,12 +134,12 @@ function favicon(c) {
     }).catch(() => {});
     return badge;
   }
-  const letter = h('span', { class: 'link-badge', style: { background: colorFor(m.host || c.title) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
+  const letter = h('span', { class: 'link-badge', style: { background: (m.color || colorFor(m.host || c.title)) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
   // Worked out on this device from the address: the kind of site's emoji (news 📰, video 🎬, code 💻…), or one from the
   // link's own words (recipes 🍳, flights ✈️), or the site's first letter. Nothing is ever fetched from the site itself.
   const fromAddress = m.url ? prettyUrl(m.url).emoji : '';
   const word = fromAddress || smartEmoji(`${c.title} ${m.host || ''} ${(m.url || '').replace(/[/._-]+/g, ' ')}`, null);
-  if (word) return h('span', { class: 'link-badge word-badge', style: { '--tint': colorFor(m.host || c.title) } }, word);
+  if (word) return h('span', { class: 'link-badge word-badge', style: { '--tint': (m.color || colorFor(m.host || c.title)) } }, word);
   return letter;
 }
 
@@ -168,15 +168,23 @@ function renderDash() {
     h('div', { class: 'dash-scroll' }, loose, stack));
 }
 
+// Colours a link can wear: calm, distinct, readable as a soft tint.
+const LINK_COLORS = ['#5B8FD6', '#4FA3A5', '#6FAE7A', '#C9A046', '#D9825B', '#C96B7E', '#9A7FD1', '#6E7A8A'];
 function linkEl(c) {
   const m = c.meta || {};
   const kind = kindOf(c);
   // The icon is a button: click it to pick an emoji for this link.
   const badge = h('button', { class: 'link-badge-btn', type: 'button', title: 'Change icon', 'aria-label': `Change the icon for ${c.title}`, onclick: e => {
     e.stopPropagation();
-    pickEmoji(e.currentTarget, v => store.updateCard(c.id, { meta: { icon: { ...(store.getCard(c.id)?.meta?.icon || {}), emoji: v } } }, { log: true, logLabel: 'Changed icon' }));
+    // A row of colours sits above the emoji: give the link its own colour, so links are easy to tell apart.
+    const setColor = col => { store.updateCard(c.id, { meta: { color: col } }, { log: true, logLabel: col ? 'Changed colour' : 'Removed colour' }); closePopovers(); };
+    const cur = store.getCard(c.id)?.meta?.color || null;
+    const row = h('div', { class: 'ep-colors', role: 'group', 'aria-label': 'Link colour' },
+      h('button', { class: `ep-color none ${cur ? '' : 'on'}`, type: 'button', title: 'No colour', 'aria-label': 'No colour', onclick: () => setColor(null) }),
+      ...LINK_COLORS.map(col => h('button', { class: `ep-color ${cur === col ? 'on' : ''}`, type: 'button', title: 'Colour', 'aria-label': 'Colour', style: { '--sw': col }, onclick: () => setColor(col) })));
+    pickEmoji(e.currentTarget, v => store.updateCard(c.id, { meta: { icon: { ...(store.getCard(c.id)?.meta?.icon || {}), emoji: v } } }, { log: true, logLabel: 'Changed icon' }), { top: row });
   } }, favicon(c));
-  const el = h('div', { class: `link-card kind-${kind}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: m.url || m.pdf?.name || c.title },
+  const el = h('div', { class: `link-card kind-${kind} ${m.color ? 'tinted' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: m.url || m.pdf?.name || c.title, style: m.color ? { '--lc': m.color } : null },
     badge,
     h('span', { class: 'link-text' }, h('span', { class: 'link-title' }, c.title),
       h('span', { class: 'link-host' }, kind === 'link' ? icon('link', 'lh-ic') : null, kind === 'pdf' ? `PDF · ${fmtSize(m.pdf.size || 0)}` : kind === 'upload' ? `${(m.upload.name.split('.').pop() || 'File').toUpperCase()} · ${fmtSize(m.upload.size || 0)}` : kind === 'text' ? 'Text file' : m.site || (m.url ? prettyUrl(m.url).site : '') || m.host || 'Link',
