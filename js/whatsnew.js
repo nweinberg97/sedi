@@ -5,7 +5,7 @@
 // People new to Sedi don't get these: the welcome tour already covers everything.
 
 import * as store from './store.js';
-import { h } from './util.js';
+import { h, icon, modal } from './util.js';
 
 const GAP_MS = 3 * 60e3;      // at least this long between two of them
 const SETTLE_MS = 1400;       // you've been still on the page this long
@@ -134,8 +134,13 @@ export function initWhatsNew({ fresh = false } = {}) {
   // Sandbox only: the Sandbox badge walks through what's new, and it plays by itself the first time.
   if (window.SEDI_SANDBOX) {
     const pill = document.querySelector('.sandbox-pill');
-    if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
-    if (!store.pref('tourDec31')) setTimeout(() => { store.setPref('tourDec31', true); playTour({ fromNew: true }); }, 1600);
+    if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openUpdates(); }); paintPill(); }
+    // First time with this list: if you've already had the earlier tour, count those steps as seen (today's are new).
+    if (store.pref('tourSeen') == null && store.pref('tourDec31')) store.setPref('tourSeen', DEC29.filter(f => dateOf(f) < '2026-12-31').map(f => f.id));
+    paintPill();
+    // Anything added since you last looked plays by itself, just those steps.
+    const fresh = unseenSteps();
+    if (fresh.length) setTimeout(() => playTour({ only: fresh.map(f => f.id) }), 1600);
   }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
@@ -275,21 +280,54 @@ function closeOpenThings() {
   atom().then(m => m.atomDemo({ close: true }));
   showing?.close();
 }
-export async function playTour({ fromNew = false } = {}) {
+// Which tour steps you've been shown (sandbox), so new ones can be pointed out.
+const tourSeen = () => new Set(store.pref('tourSeen', []));
+const markTourSeen = id => { const s = tourSeen(); if (s.has(id)) return; s.add(id); store.setPref('tourSeen', [...s]); paintPill(); };
+const unseenSteps = () => { const s = tourSeen(); return DEC29.filter(f => !s.has(f.id)); };
+const dateOf = f => (/^(\d{4}-\d{2}-\d{2})/.exec(f.id) || [])[1] || '';
+function paintPill() {
+  const pill = document.querySelector('.sandbox-pill');
+  if (!pill) return;
+  const n = unseenSteps().length;
+  pill.replaceChildren('Sandbox', n ? h('span', { class: 'sandbox-new' }, `${n} new`) : '');
+}
+/** The list of every update, newest first: tap one to see it, or play the new ones. */
+function openUpdates() {
   if (tour) return;
-  const done = seen();
-  const first = fromNew ? Math.max(0, DEC29.findIndex(f => !done.has(f.id))) : 0;
+  const s = tourSeen();
+  const fresh = unseenSteps();
+  const days = [...new Set(DEC29.map(dateOf))].sort().reverse();
+  const fmt = d => new Date(`${d}T12:00`).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' });
+  let m;
+  const body = h('div', { class: 'wn-list' },
+    h('div', { class: 'wn-list-actions' },
+      fresh.length ? h('button', { class: 'btn primary sm', type: 'button', onclick: () => { m.close(); playTour({ only: fresh.map(f => f.id) }); } }, icon('play'), `Show me the ${fresh.length} new`) : null,
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { m.close(); playTour(); } }, `Play all ${DEC29.length}`)),
+    ...days.map(d => h('section', {},
+      h('h3', {}, fmt(d)),
+      h('ul', {}, DEC29.filter(f => dateOf(f) === d).reverse().map(f => h('li', {},
+        h('button', { class: 'wn-item', type: 'button', onclick: () => { m.close(); playTour({ only: [f.id] }); } },
+          h('span', { class: 'wn-item-text' }, h('b', {}, f.title, !s.has(f.id) ? h('span', { class: 'wn-new' }, 'New') : null), h('small', {}, f.body)),
+          h('span', { class: 'wn-item-go' }, 'Show me', icon('chevR')))))))));
+  m = modal({ title: 'What’s new in the sandbox', body, wide: true, className: 'wn-list-modal', actions: [{ label: 'Done', kind: 'primary' }] });
+}
+
+export async function playTour({ fromNew = false, only = null } = {}) {
+  if (tour) return;
+  const list = only ? DEC29.filter(f => only.includes(f.id)) : DEC29;
+  if (!list.length) return;
   await seedDemo();
   const bar = h('div', { class: 'wn-tour', role: 'region', 'aria-label': 'What’s new' });
   document.body.append(bar);
-  tour = { i: 0, bar };
+  tour = { i: 0, bar, list, label: only && only.length < DEC29.length ? (only.length === 1 ? 'What’s new' : 'New since you looked') : 'What’s new' };
   requestAnimationFrame(() => bar.classList.add('in'));
-  step(first);
+  step(0);
 }
 async function step(i) {
   if (!tour) return;
-  tour.i = i = Math.max(0, Math.min(DEC29.length - 1, i));
-  const f = DEC29[i];
+  tour.i = i = Math.max(0, Math.min(tour.list.length - 1, i));
+  const f = tour.list[i];
+  markTourSeen(f.id);
   closeOpenThings();
   paintBar();
   await f.go?.();
@@ -302,10 +340,10 @@ async function step(i) {
   if (el) spotlight(f, el, { inTour: true });
 }
 function paintBar() {
-  const { i, bar } = tour, n = DEC29.length;
+  const { i, bar, list, label } = tour, n = list.length;
   bar.replaceChildren(
-    h('span', { class: 'wn-tour-label' }, h('b', {}, 'What’s new'), ` ${i + 1} of ${n}`),
-    h('span', { class: 'wn-dots' }, DEC29.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'past' : '' }))),
+    h('span', { class: 'wn-tour-label' }, h('b', {}, label), ` ${i + 1} of ${n}`),
+    h('span', { class: 'wn-dots' }, list.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'past' : '' }))),
     h('button', { class: 'wn-tour-btn', type: 'button', disabled: i === 0, onclick: e => { e.stopPropagation(); step(i - 1); } }, 'Back'),
     h('button', { class: 'wn-tour-btn primary', type: 'button', onclick: e => { e.stopPropagation(); i < n - 1 ? step(i + 1) : endTour(); } }, i < n - 1 ? 'Next' : 'Finish'),
     h('button', { class: 'wn-tour-x', type: 'button', 'aria-label': 'Close the tour', onclick: e => { e.stopPropagation(); endTour(); } }, '×'));
