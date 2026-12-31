@@ -5681,3 +5681,14 @@ body.is-dragging .plan-edge { display: none; }
 .pd-pop-head { margin: 4px 10px 6px; font-size: .76rem; color: var(--muted); }
 .pd-due { width: auto; flex: none; }
 .ct-star.on, .pcard .ct-star.on { color: #C9A046 !important; background: none; }
+
+/* Highlight → card, and the notes calculator (round 3) */
+.sel-card-chip { position: fixed; z-index: 4000; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 0; background: var(--ink, #111); color: #fff; font: inherit; font-size: .8rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); cursor: pointer; }
+.sel-card-chip svg { width: 13px; height: 13px; }
+.calc-total { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 2px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #6FAE7A 10%, transparent); font-size: .86rem; }
+.calc-total svg { width: 14px; height: 14px; color: #4f8a5a; }
+.calc-total small { margin-left: auto; color: var(--muted); font-size: .74rem; }
+.keys-list dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; align-items: center; }
+.keys-list dt { white-space: nowrap; }
+.keys-list dd { margin: 0; color: var(--ink, #222); }
+.keys-list kbd { display: inline-block; min-width: 24px; text-align: center; padding: 2px 7px; border-radius: 7px; border: 1px solid var(--line, rgba(0,0,0,.15)); border-bottom-width: 2px; font: inherit; font-size: .82rem; background: var(--surface, #fff); }

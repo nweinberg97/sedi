@@ -875,7 +875,7 @@ function freeSpot() {
   }
   return { x: 24, y: 24 };
 }
-function addNote(folderId = null) {
+export function addNote(folderId = null) {
   const card = store.createCard({ type: 'note', tool: 'brainly', title: 'Untitled note', description: '', meta: { ...(folderId ? {} : freeSpot()), emoji: '📝', folderId } });
   openNote(card.id, true);
 }

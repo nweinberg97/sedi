@@ -254,6 +254,8 @@ function openMore(anchor) {
     item('eraser', 'Clear conversation', clearChat)), { className: 'as-menu-pop' });
 }
 
+/** Open Atom on the mic, ready to talk (the A shortcut). */
+export const talkToAtom = () => toggle(true, { view: 'voice', listen: true });
 function toggle(force, { view = 'voice', listen = true } = {}) {
   const open = typeof force === 'boolean' ? force : tray.hidden;
   const wasOpen = !tray.hidden;

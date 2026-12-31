@@ -152,7 +152,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'KeyF' && !e.altKey && !e.shiftKey) { e.preventDefault(); toggleFocus(); return; }
   const type = { KeyG: 'goal', KeyT: 'task', KeyN: 'note' }[e.code];
   if (!type) return;
-  if (e.altKey || hoverCanvas || canvas.contains(document.activeElement)) { e.preventDefault(); addCard(type); }
+  e.preventDefault(); addCard(type);
 });
 
 // ---------- Drops ----------

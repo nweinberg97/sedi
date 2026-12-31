@@ -7,6 +7,8 @@ import { UNIVERSE_SVG, h, icon, svg, $, toast, modal, confirmModal, download, to
 import { registerDrop, onDragStart, onDragEnd } from './dnd.js';
 import { routeCard, reorder, byOrder, trashCard, typeIcon, openEditor, truncate, cardChrome, withMic } from './cards.js';
 import { openBrainPanel } from './brain.js';
+import './selcard.js';
+import './keys.js';
 import { openRemindersSetup } from './timely.js';
 import { openEnginesPanel } from './engines.js';
 import { openGooglePanel } from './google.js';

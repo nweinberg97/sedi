@@ -1,7 +1,7 @@
 // Sedi — the universal card: polymorphic routing between tools, ordering, and the shared editor.
 
 import * as store from './store.js';
-import { h, icon, modal, stripHtml, toast, popover, closePopovers, editInline, uniMark } from './util.js';
+import { h, icon, modal, stripHtml, toast, popover, closePopovers, editInline, uniMark, uuid, SOFT_COLORS } from './util.js';
 import { crunch } from './sound.js';
 import { dictate as listen, canListen } from './speech.js'; // card mics: instant browser dictation
 
@@ -351,8 +351,9 @@ export function moveSelect(card) {
   const cur = currentDestination(card);
   // Links, PDFs and files only move between link folders.
   const isLink = card.tool === 'brainly' && card.type === 'link';
-  const groups = moveDestinations().filter(([, list]) => list.length)
+  const build = () => moveDestinations().filter(([, list]) => list.length)
     .map(([g, list]) => (isLink ? (g === 'Brainly' ? ['Links', list.filter(([v]) => v.startsWith('brainly:links:'))] : null) : [g, list])).filter(Boolean);
+  let groups = build();
   let value = cur;
   let group = (groups.find(([, list]) => list.some(([v]) => v === cur)) || groups[0])[0];
   const tabs = h('div', { class: 'mp-tabs', role: 'tablist', 'aria-label': 'Move to tool' });
@@ -370,16 +371,60 @@ export function moveSelect(card) {
     track.replaceChildren(...list.map(([v, l]) => h('button', {
       class: `mp-chip ${v === value ? 'on' : ''} ${v === cur ? 'is-here' : ''}`, type: 'button', role: 'option', 'aria-selected': String(v === value), dataset: { value: v },
       onclick: () => { value = v === value ? cur : v; paint(); },
-    }, v === cur ? h('span', { class: 'mp-here' }, 'Here') : null, l.replace(/^(Projects|Goals|Folder|Links) › /, (m0, k) => `${k} · `))));
+    }, v === cur ? h('span', { class: 'mp-here' }, 'Here') : null, l.replace(/^(Projects|Goals|Folder|Links) › /, (m0, k) => `${k} · `))),
+    newChip(group));
     status.textContent = value === cur ? `Now in ${destinationLabel(cur)}. Pick a place to move it.` : `Will move to ${destinationLabel(value)} when you save.`;
     status.classList.toggle('pending', value !== cur);
     requestAnimationFrame(() => { track.querySelector('.mp-chip.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); paintArrows(); });
   };
+  // Round 3: make a new place right here, then it's picked.
+  function newChip(g) {
+    const kind = NEW_PLACE[isLink ? 'Links' : g];
+    if (!kind) return '';
+    const btn = h('button', { class: 'mp-chip mp-new', type: 'button', onclick: () => {
+      const input = h('input', { class: 'mp-new-input', placeholder: kind.placeholder, 'aria-label': kind.label });
+      const done = ok => {
+        const name = input.value.trim();
+        if (ok && name) { const key = kind.make(name); if (key) { groups = build(); value = key; toast(`Made “${name}”`); } }
+        paint();
+      };
+      input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+      input.addEventListener('blur', () => done(true));
+      btn.replaceWith(input); input.focus();
+    } }, icon('plus'), kind.label);
+    return btn;
+  }
   const el = h('div', { class: 'move-picker' }, tabs, h('div', { class: 'mp-rail' }, prev, track, next), status);
   Object.defineProperty(el, 'value', { get: () => value, set: v => { value = v; group = (groups.find(([, list]) => list.some(([x]) => x === v)) || [group])[0]; paint(); } });
   paint();
   return el;
 }
+const NEW_PLACE = {
+  Boardly: { label: 'New category', placeholder: 'Category name', make: name => {
+    const list = store.get('boardlyTabs', []);
+    if (list.length >= 10) { toast('Boardly has room for 10 categories.'); return null; }
+    const t = { id: uuid(), name, color: SOFT_COLORS[list.length % SOFT_COLORS.length] };
+    store.set('boardlyTabs', [...list, t]);
+    return `boardly:${t.id}`;
+  } },
+  Timely: { label: 'New project', placeholder: 'Project name', make: name => {
+    const plan = store.get('planContainers', { projects: [], goals: [] });
+    const ct = { id: uuid(), name };
+    store.set('planContainers', { ...plan, projects: [...(plan.projects || []), ct] });
+    return `timely:plan:projects:${ct.id}`;
+  } },
+  Brainly: { label: 'New folder', placeholder: 'Folder name', make: name => {
+    const list = store.get('brainFolders', []);
+    const f = { id: uuid(), name, x: 24 + (list.length % 4) * 156, y: 24 + Math.floor(list.length / 4) * 150 };
+    store.set('brainFolders', [...list, f]);
+    return `brainly:folder:${f.id}`;
+  } },
+  Links: { label: 'New link folder', placeholder: 'Folder name', make: name => {
+    const f = { id: uuid(), name };
+    store.set('linkFolders', [...store.get('linkFolders', []), f]);
+    return `brainly:links:${f.id}`;
+  } },
+};
 /** Stand-alone "Move to…" dialog for editors that aren't the shared one (SMART goals, Brainly notes). */
 export function openMoveDialog(id, after) {
   const card = store.getCard(id);
