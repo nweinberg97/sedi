@@ -7,6 +7,7 @@ import { h, icon, modal, toast, closePopovers } from './util.js';
 import { digest, noteText } from './summaries.js';
 import { openMoveDialog, trashCard } from './cards.js';
 import { isPrivate } from './search.js';
+import { GLOSSARY, walkthroughQ } from './glossary.js';
 
 const DAY = 864e5;
 const STALE_DAYS = 14;
@@ -37,6 +38,22 @@ function triageReason(c) {
   if (d >= STALE_DAYS) return staleText(d);
   if (c.type !== 'note' && !hasWords(c)) return 'Just a title';
   return '';
+}
+
+/** Up to two suggestions for this board, from its actual state, each tied to a glossary walkthrough. */
+function adviceFor(cards) {
+  const live = cards.filter(c => !done(c));
+  const goals = live.filter(c => c.type === 'goal');
+  const term = id => GLOSSARY.find(g => g.id === id);
+  const out = [];
+  if (!goals.length && live.length) out.push({ text: 'This area has no goal yet. A clear goal gives the rest of the board a direction.', g: term('smart-goal') });
+  const vague = goals.filter(g => !deadlineOf(g));
+  if (vague.length) out.push({ text: `“${vague[0].title}” has no deadline. Add a Time-bound line so you know when you’ve reached it.`, g: term('smart-goal') });
+  if (live.length >= 4 && !live.some(starred)) out.push({ text: `${live.length} open cards and none starred. Pick the one to three that matter most.`, g: term('priorities') });
+  const tasks = live.filter(c => c.type === 'task');
+  if (tasks.length >= 6) out.push({ text: `${tasks.length} open tasks. Give the next few a time on your day so they actually happen.`, g: term('time-blocking') });
+  if (live.filter(c => triageReason(c)).length >= 3) out.push({ text: 'Several cards haven’t moved in a while. A short weekly review keeps a board honest.', g: term('weekly-review') });
+  return out.slice(0, 2);
 }
 
 export function openQuickView(tab, getCards, open) {
@@ -79,8 +96,13 @@ export function openQuickView(tab, getCards, open) {
       hint ? h('p', { class: 'qv-hint' }, hint) : null,
       list.length ? h('ul', { class: 'qv-list' }, list.map(c => row(c, opts?.(c)))) : null);
 
+    const tips = adviceFor(cards);
     body.replaceChildren(...[
       stats,
+      tips.length ? h('section', { class: 'qv-sec qv-tips' }, h('h3', {}, 'Suggestions'),
+        h('ul', { class: 'qv-list' }, tips.map(t => h('li', { class: 'qv-tip' }, icon('bulb'),
+          h('span', {}, t.text),
+          t.g ? h('button', { class: 'chip', type: 'button', title: `${t.g.term}: ${t.g.what}`, onclick: () => { close(); window.Navoro?.ask(walkthroughQ(t.g)); } }, `${t.g.term} · Show me`) : null)))) : null,
       section('Priorities', pri.length ? '' : 'Nothing starred yet. Tap the star on any card here to make it a priority.', pri),
       look.length ? section('Needs a look', 'Cards that are just a title, or haven’t changed in two weeks. Keep, finish, move or let go.', look, c => ({ reason: triageReason(c) })) : null,
       rest.length ? section(pri.length || look.length ? 'Everything else' : 'On this board', '', rest) : null,

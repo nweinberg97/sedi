@@ -101,6 +101,8 @@ const DEC29 = [
     body: 'Tap All areas to see every life area side by side: its goals, what needs a look, and the next deadline. Deadlines across all areas are listed at the top, soonest first, taken from dates and each goal’s Time-bound line.' },
   { id: '2026-12-31-board-focus', where: 'boardly', target: '.tab-focus', go: view('boardly'), title: 'Focus for a board',
     body: 'Tap Focus (or press F) and only your priorities and anything due in the next two weeks stay bright. Everything else fades. Hover a faded card and tap Keep to star it.' },
+  { id: '2026-12-31-board-tips', where: 'boardly', target: '.tab-quick', go: view('boardly'), title: 'Suggestions for each board',
+    body: 'Quick view now suggests what would help this board most: a goal with no deadline, nothing starred, too many open tasks. Each suggestion has Show me, which walks you through doing it in Sedi.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

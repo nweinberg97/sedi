@@ -5561,3 +5561,7 @@ body.is-dragging .plan-edge { display: none; }
 .focus-keep { position: absolute; top: -11px; left: 12px; display: none; align-items: center; gap: 4px; font-size: .72rem; padding: 2px 9px; border-radius: 999px; border: 0; background: var(--ink, #111); color: #fff; cursor: pointer; z-index: 2; }
 .focus-keep svg { width: 11px; height: 11px; }
 .board-canvas.focusing > .faded:hover .focus-keep, .board-canvas.focusing > .faded:focus-within .focus-keep { display: inline-flex; }
+.qv-tip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #4F9BD6 8%, transparent); font-size: .9rem; }
+.qv-tip > svg { width: 16px; height: 16px; color: #2F7BBF; flex: none; }
+.qv-tip > span { flex: 1; }
+.qv-tip .chip { font-size: .78rem; padding: 3px 10px; white-space: nowrap; }
