@@ -368,31 +368,34 @@ export function moveSelect(card) {
     tabs.replaceChildren(...groups.map(([g]) => h('button', { class: `mp-tab ${g === group ? 'on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(g === group), onclick: () => { group = g; paint(); track.scrollLeft = 0; } },
       g === 'Universal Board' ? uniMark('mp-uni') : icon(MOVE_ICONS[g] || 'dot'), g === 'Universal Board' ? 'Universal' : g)));
     const list = groups.find(([g]) => g === group)[1];
-    track.replaceChildren(...list.map(([v, l]) => h('button', {
+    track.replaceChildren(...newChips(group), ...list.map(([v, l]) => h('button', {
       class: `mp-chip ${v === value ? 'on' : ''} ${v === cur ? 'is-here' : ''}`, type: 'button', role: 'option', 'aria-selected': String(v === value), dataset: { value: v },
       onclick: () => { value = v === value ? cur : v; paint(); },
-    }, v === cur ? h('span', { class: 'mp-here' }, 'Here') : null, l.replace(/^(Projects|Goals|Folder|Links) › /, (m0, k) => `${k} · `))),
-    newChip(group));
+    }, v === cur ? h('span', { class: 'mp-here' }, 'Here') : null, l.replace(/^(Projects|Goals|Folder|Links) › /, (m0, k) => `${k} · `))));
     status.textContent = value === cur ? `Now in ${destinationLabel(cur)}. Pick a place to move it.` : `Will move to ${destinationLabel(value)} when you save.`;
     status.classList.toggle('pending', value !== cur);
     requestAnimationFrame(() => { track.querySelector('.mp-chip.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); paintArrows(); });
   };
   // Round 3: make a new place right here, then it's picked.
-  function newChip(g) {
-    const kind = NEW_PLACE[isLink ? 'Links' : g];
-    if (!kind) return '';
-    const btn = h('button', { class: 'mp-chip mp-new', type: 'button', onclick: () => {
-      const input = h('input', { class: 'mp-new-input', placeholder: kind.placeholder, 'aria-label': kind.label });
-      const done = ok => {
-        const name = input.value.trim();
-        if (ok && name) { const key = kind.make(name); if (key) { groups = build(); value = key; toast(`Made “${name}”`); } }
-        paint();
-      };
-      input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
-      input.addEventListener('blur', () => done(true));
-      btn.replaceWith(input); input.focus();
-    } }, icon('plus'), kind.label);
-    return btn;
+  function newChips(g) {
+    const kinds = NEW_PLACE[isLink ? 'Links' : g] || [];
+    return kinds.map(kind => {
+      const btn = h('button', { class: 'mp-chip mp-new', type: 'button', title: `Make a new ${kind.what} and move this card into it`, onclick: () => {
+        const input = h('input', { class: 'mp-new-input', placeholder: kind.placeholder, 'aria-label': kind.label });
+        let settled = false;
+        const done = ok => {
+          if (settled) return; settled = true;
+          const name = input.value.trim();
+          if (ok && name) { const key = kind.make(name); if (key) { groups = build(); value = key; } }
+          paint();
+        };
+        input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(true); } if (e.key === 'Escape') done(false); });
+        input.addEventListener('blur', () => done(true));
+        btn.replaceWith(input); input.focus();
+        status.textContent = `Name the new ${kind.what}, then press Enter. The card will move into it when you save.`;
+      } }, icon('plus'), kind.label);
+      return btn;
+    });
   }
   const el = h('div', { class: 'move-picker' }, tabs, h('div', { class: 'mp-rail' }, prev, track, next), status);
   Object.defineProperty(el, 'value', { get: () => value, set: v => { value = v; group = (groups.find(([, list]) => list.some(([x]) => x === v)) || [group])[0]; paint(); } });
@@ -400,30 +403,30 @@ export function moveSelect(card) {
   return el;
 }
 const NEW_PLACE = {
-  Boardly: { label: 'New category', placeholder: 'Category name', make: name => {
+  Boardly: [{ label: 'New category', what: 'category', placeholder: 'Category name', make: name => {
     const list = store.get('boardlyTabs', []);
     if (list.length >= 10) { toast('Boardly has room for 10 categories.'); return null; }
     const t = { id: uuid(), name, color: SOFT_COLORS[list.length % SOFT_COLORS.length] };
     store.set('boardlyTabs', [...list, t]);
     return `boardly:${t.id}`;
-  } },
-  Timely: { label: 'New project', placeholder: 'Project name', make: name => {
+  } }],
+  Timely: ['projects', 'goals'].map(b => ({ label: b === 'goals' ? 'New goal' : 'New project', what: b === 'goals' ? 'goal' : 'project', placeholder: b === 'goals' ? 'Goal name' : 'Project name', make: name => {
     const plan = store.get('planContainers', { projects: [], goals: [] });
     const ct = { id: uuid(), name };
-    store.set('planContainers', { ...plan, projects: [...(plan.projects || []), ct] });
-    return `timely:plan:projects:${ct.id}`;
-  } },
-  Brainly: { label: 'New folder', placeholder: 'Folder name', make: name => {
+    store.set('planContainers', { ...plan, [b]: [...(plan[b] || []), ct] });
+    return `timely:plan:${b}:${ct.id}`;
+  } })),
+  Brainly: [{ label: 'New folder', what: 'folder', placeholder: 'Folder name', make: name => {
     const list = store.get('brainFolders', []);
     const f = { id: uuid(), name, x: 24 + (list.length % 4) * 156, y: 24 + Math.floor(list.length / 4) * 150 };
     store.set('brainFolders', [...list, f]);
     return `brainly:folder:${f.id}`;
-  } },
-  Links: { label: 'New link folder', placeholder: 'Folder name', make: name => {
+  } }],
+  Links: [{ label: 'New link folder', what: 'link folder', placeholder: 'Folder name', make: name => {
     const f = { id: uuid(), name };
     store.set('linkFolders', [...store.get('linkFolders', []), f]);
     return `brainly:links:${f.id}`;
-  } },
+  } }],
 };
 /** Stand-alone "Move to…" dialog for editors that aren't the shared one (SMART goals, Brainly notes). */
 export function openMoveDialog(id, after) {

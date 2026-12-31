@@ -54,7 +54,7 @@ export function buildAssistant() {
     h('div', { class: 'as-modes-row' }, modes),
     modeDesc,
     // Search, front and centre, the way Brainly's bar works: click it (or just start typing) and results drop down.
-    h('button', { class: 'as-search', type: 'button', onclick: () => setView('type') }, icon('search'), h('span', {}, 'Search everything you’ve saved'), h('kbd', {}, '⌘K')),
+    h('button', { class: 'as-search', type: 'button', onclick: () => setView('type') }, icon('search'), h('span', {}, 'Search everything you’ve saved'), h('kbd', {}, '/')),
     live,
     output,
     h('div', { class: 'as-voice' },
@@ -256,6 +256,8 @@ function openMore(anchor) {
 
 /** Open Atom on the mic, ready to talk (the A shortcut). */
 export const talkToAtom = () => toggle(true, { view: 'voice', listen: true });
+/** Open Atom ready to type (the / shortcut). */
+export const typeToAtom = () => toggle(true, { view: 'type' });
 function toggle(force, { view = 'voice', listen = true } = {}) {
   const open = typeof force === 'boolean' ? force : tray.hidden;
   const wasOpen = !tray.hidden;

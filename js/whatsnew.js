@@ -19,6 +19,36 @@ const view = (route, prefs = {}) => async () => {
   store.notify();
 };
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// Live demos for the writing helpers: a real budget note, opened, so the step can point at the real thing.
+async function budgetNote() {
+  await view('brainly')();
+  let c = store.cardsWhere(x => x.tool === 'brainly' && x.title === 'January budget')[0];
+  if (!c) c = store.createCard({ type: 'note', tool: 'brainly', title: 'January budget', description: '<div>Rent: $1,450</div><div>Groceries: $380.50</div><div>Phone: $45</div><div>Save for the trip in March, and ask Sam about splitting the cabin.</div><div>Each month: $1,450 + 380.50 + 45 = $1,875.50</div>', meta: { emoji: '💳' } });
+  (await import('./brainly.js')).openNote(c.id);
+  await new Promise(r => setTimeout(r, 650));
+  return document.querySelector('.modal .rich-editor');
+}
+const demoHighlight = async () => {
+  const ed = await budgetNote();
+  const line = ed && [...ed.querySelectorAll('div')].find(d => /trip/.test(d.textContent));
+  if (!line) return;
+  const r = document.createRange(); r.selectNodeContents(line);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  document.dispatchEvent(new MouseEvent('mouseup'));
+  await new Promise(res => setTimeout(res, 150));
+};
+const demoMove = async () => {
+  await view('home')();
+  let c = store.cardsWhere(x => x.title === 'Book flights to Lisbon')[0];
+  if (!c) c = store.createCard({ type: 'task', tool: 'taskly', title: 'Book flights to Lisbon', meta: { columnId: 'backlog' } });
+  (await import('./cards.js')).openMoveDialog(c.id);
+  await new Promise(r => setTimeout(r, 400));
+  [...document.querySelectorAll('.modal .mp-tab')].find(t => /Timely/.test(t.textContent))?.click();
+  await new Promise(r => setTimeout(r, 600)); // let the dialog finish opening, so the highlight lands on the button
+  document.querySelector('.modal .mp-track')?.scrollTo({ left: 0 });
+};
+
 const DEC29 = [
   { id: '2026-12-29-ask-notes', where: '*', target: '.assistant-token', go: view('home'), title: 'Ask about your notes',
     body: 'Ask Atom a question, like “when does my car insurance renew?” It answers with the line from your note, and a link to it. Locked notes are never read.',
@@ -103,7 +133,7 @@ const DEC29 = [
     body: 'Tap Focus (or press F) and only your priorities and anything due in the next two weeks stay bright. Everything else fades. Hover a faded card and tap Keep to star it.' },
   { id: '2026-12-31-board-tips', where: 'boardly', target: '.tab-quick', go: view('boardly'), title: 'Suggestions for each board',
     body: 'Quick view now suggests what would help this board most: a goal with no deadline, nothing starred, too many open tasks. Each suggestion has Show me, which walks you through doing it in Sedi.' },
-  { id: '2026-12-31-week-glance', where: 'timely', target: '.wg', go: view('timely', { timelyMode: 'schedule', timelyView: 'week' }), title: 'One clean week',
+  { id: '2026-12-31-week-glance-v2', where: 'timely', target: '.wg', go: view('timely', { timelyMode: 'schedule', timelyView: 'week' }), title: 'One clean week',
     body: 'Weekly is now one layout: each day is a column with Any time on top, then Morning, Noon, Afternoon and Evening. Free slots show how much room is left. Click a day or a part of it to see the exact times; drag a plan item onto a free slot to schedule it.' },
   { id: '2026-12-31-plan-detail', where: 'timely', target: '.ct-detail', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects', planLayout: { projects: 'columns', goals: 'columns' } }), title: 'Details for a project or goal',
     body: 'The open button on any project or goal opens its details: a logo, name, priority, a finish-by date, a description you can format with headings, bold, italics and lists, and every task or step.' },
@@ -117,14 +147,14 @@ const DEC29 = [
     body: 'In a goal’s details, any step can become a small habit (daily, weekdays or weekly, in Daily) or a time box: 30 minutes in your next free slot. “What’s a habit?” walks you through it.' },
   { id: '2026-12-31-builder-per-project', where: 'timely', target: '.builder-switch', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects', planLayout: { projects: 'columns', goals: 'columns' } }), title: 'Builder mode per project',
     body: 'With Builder mode on, each project’s details have a switch to turn it off for just that project, so the repo and Ship buttons only show where you build.' },
-  { id: '2026-12-31-highlight-card', where: 'brainly', target: '.brain-actions', go: view('brainly'), title: 'Highlight to make a card',
-    body: 'In a note or a card’s details, highlight a passage and tap Make it a card. It lands on the Universal Board as its own card, with Move to send it anywhere.' },
-  { id: '2026-12-31-calculator', where: 'brainly', target: '.brain-actions', go: view('brainly'), title: 'A calculator in your notes',
-    body: 'Type a sum and = in a note (“1450 + 380.50 + 45 =”) and the answer fills in. A note with two or more amounts, like a budget, shows their total underneath.' },
-  { id: '2026-12-31-move-new', where: '*', target: '.assistant-token', go: view('home'), title: 'Make a new place from Move to',
-    body: 'In Move to…, the end of each row has New category, New project or New folder. Name it and the card goes straight there.' },
-  { id: '2026-12-31-shortcuts', where: '*', target: '.assistant-token', go: view('home'), title: 'Keyboard shortcuts',
-    body: 'H goes Home. A talks to Atom (⌘K to type). S starts dictating a new note. N adds a new item in the tool you’re in. Press ? any time to see them all.' },
+  { id: '2026-12-31-highlight-card-v2', where: 'brainly', target: '.sel-card-chip', go: demoHighlight, title: 'Highlight to make a card',
+    body: 'Select any passage in a note (here, the line about the trip) and a Make it a card button appears. Tap it and that passage becomes its own card on the Universal Board, with Move to send it anywhere.' },
+  { id: '2026-12-31-calculator-v2', where: 'brainly', target: '.modal .calc-res, .modal .calc-total', go: budgetNote, title: 'A calculator in your notes',
+    body: 'Type a sum in a note, like “1450 + 380.50 + 45”. The answer floats beside it as you type; press = and it settles into the line. A note with a few amounts, like this budget, shows their total underneath.' },
+  { id: '2026-12-31-move-new-v2', where: '*', target: '.modal .mp-new', go: demoMove, title: 'Make a new place from Move to',
+    body: 'In Move to…, each tool’s row starts with New: a category, a project, a goal or a folder. Tap it, type a name, press Enter, and the card moves straight into it when you tap Move.' },
+  { id: '2026-12-31-shortcuts-v2', where: '*', target: '.assistant-token', go: view('home'), title: 'Keyboard shortcuts',
+    body: 'One key, one meaning, and only when you’re not typing: H Home, A talk to Atom, / type to Atom, S dictate a new note, N new in the tool you’re in, F Focus. Press K to see them all.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

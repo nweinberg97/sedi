@@ -5692,3 +5692,17 @@ body.is-dragging .plan-edge { display: none; }
 .wg .wg-any .wk-chip, .wg .wg-part .wk-chip { position: static; margin: 0; width: auto; max-width: 100%; transform: none; }
 .wg .wg-part-label { justify-content: flex-start; }
 .wg .wg-part + .wg-part { border-top: 1px solid var(--line, rgba(0,0,0,.05)); border-radius: 0 0 10px 10px; }
+/* Calculator: a soft, sky-tinted answer that settles into the line */
+.calc-res { display: inline-block; padding: 0 7px; margin: 0 1px; border-radius: 7px; background: linear-gradient(180deg, color-mix(in srgb, #7FB8E6 22%, transparent), color-mix(in srgb, #7FB8E6 12%, transparent)); color: #1F5C9C; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px color-mix(in srgb, #4F9BD6 22%, transparent); }
+.calc-res.new { animation: calc-settle .8s cubic-bezier(.2,.8,.2,1); }
+@keyframes calc-settle { 0% { opacity: 0; transform: translateY(-6px) scale(.9); filter: blur(3px); box-shadow: 0 0 0 0 color-mix(in srgb, #4F9BD6 40%, transparent); } 60% { opacity: 1; filter: none; box-shadow: 0 0 0 6px color-mix(in srgb, #4F9BD6 0%, transparent); } 100% { transform: none; } }
+.calc-ghost { position: fixed; z-index: 4000; transform: translateY(-50%); display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 9px; border-radius: 8px; background: color-mix(in srgb, #7FB8E6 14%, #fff); color: #2F7BBF; font-weight: 600; font-variant-numeric: tabular-nums; font-size: .95rem; pointer-events: none; box-shadow: 0 4px 14px rgba(31,92,156,.12); animation: calc-ghost-in .25s ease-out; }
+.calc-ghost small { font-weight: 400; font-size: .7rem; color: var(--muted); }
+@keyframes calc-ghost-in { from { opacity: 0; transform: translate(-4px, -50%); } }
+@media (prefers-reduced-motion: reduce) { .calc-res.new, .calc-ghost { animation: none; } }
+.mp-chip.mp-new { border-style: dashed; color: #2F7BBF; background: color-mix(in srgb, #4F9BD6 6%, transparent); }
+.mp-chip.mp-new svg { width: 13px; height: 13px; }
+.mp-new-input { flex: none; width: 170px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid #4F9BD6; font: inherit; font-size: .86rem; outline: none; }
+.keys-list section { margin-top: 14px; }
+.keys-list h4 { margin: 0 0 6px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.keys-list dl { margin: 0; }
