@@ -34,7 +34,10 @@ const folderNotes = fid => store.cardsWhere(c => c.tool === 'brainly' && c.type 
 const links = lfid => store.cardsWhere(c => c.tool === 'brainly' && c.type === 'link' && (c.meta?.linkFolderId || null) === (lfid || null)).sort(byOrder);
 const descendants = fid => childFolders(fid).flatMap(f => [f.id, ...descendants(f.id)]);
 export const palette = () => PALETTES.find(p => p.id === store.pref('brainPalette')) || PALETTES[0];
-export const noteColor = c => c.meta?.color || palette().notes[hashStr(c.meta?.emoji || c.title) % palette().notes.length];
+const mixWhite = (hex, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * t)); return `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`; };
+/** A note's colour: its own, or inside a folder a soft version of the folder's colour (so inside and the dots outside
+ *  match), or else the palette's. */
+export const noteColor = c => c.meta?.color || (c.meta?.folderId && folderById(c.meta.folderId) ? mixWhite(folderColor(folderById(c.meta.folderId)), 0.78) : palette().notes[hashStr(c.meta?.emoji || c.title) % palette().notes.length]);
 /** A folder's colour: its own, or the palette's, by its place in the list. */
 export const folderColor = f => f.color || palette().folders[Math.max(0, folders().findIndex(x => x.id === f.id)) % palette().folders.length];
 const linkColor = (m, c) => m.color || palette().links[hashStr(m.host || c.title || '') % palette().links.length];
@@ -1016,6 +1019,7 @@ function openFolder(fid) {
   const folderMenu = (anchor, f) => {
     const item = (ic, label, fn, cls = '') => h('button', { class: `cm-item ${cls}`, type: 'button', onclick: e => { e.stopPropagation(); closePopovers(); fn(e); } }, icon(ic), label);
     popover(anchor, h('div', { class: 'card-menu', role: 'menu' },
+      f.parentId && folderById(f.parentId) ? item('chevL', `Move out of “${folderById(f.parentId).name}”`, () => { const up = folderById(f.parentId); m?.close(); saveFolder(fid, up.parentId && folderById(up.parentId) ? { parentId: up.parentId } : { parentId: null, ...freeSpot() }); toast(`Moved “${f.name}” out of “${up.name}”`); }) : null,
       item('copy', 'Duplicate folder', () => duplicateFolder(fid)),
       item('palette', 'Change color', () => pickFolderColor(anchor, folderById(fid) || f)),
       h('hr'),
@@ -1045,9 +1049,8 @@ function openFolder(fid) {
       const t = h('div', { class: 'fv2-item fv2-sub', tabindex: 0, title: `Open ${sf.name}` },
         h('span', { class: 'fv2-icon fv2-folder', style: { '--sc': folderColor(sf) } },
           inner.length ? h('span', { class: 'fv2-mini' }, inner.map(n => h('i', { style: { background: noteColor(n) } }, n.meta?.emoji || ''))) : h('span', { class: 'fv2-folder-emoji' }, folderEmoji(sf))),
-        h('span', { class: 'fv2-label' }, sf.name),
-        h('button', { class: 'fv2-out', type: 'button', title: 'Move this folder out onto the canvas', 'aria-label': `Move ${sf.name} out`, onclick: e => { e.stopPropagation(); saveFolder(sf.id, { parentId: null, ...freeSpot() }); } }, icon('chevL')));
-      t.addEventListener('click', e => { if (e.target.closest('.fv2-out')) return; m.close(); openFolder(sf.id); });
+        h('span', { class: 'fv2-label' }, sf.name));
+      t.addEventListener('click', () => { m.close(); openFolder(sf.id); });
       t.addEventListener('keydown', e => { if (e.key === 'Enter') { m.close(); openFolder(sf.id); } });
       return t;
     };
@@ -1065,7 +1068,7 @@ function openFolder(fid) {
     box.className = 'folder-view fv2';
     box.replaceChildren(...[
       h('div', { class: 'fv2-top' },
-        path.length ? h('div', { class: 'fv2-crumbs' }, path.map(p => h('button', { class: 'crumb', type: 'button', onclick: () => { m.close(); openFolder(p.id); } }, icon('chevL'), p.name))) : h('span'),
+        path.length ? h('button', { class: 'fv2-back', type: 'button', title: `Back to ${path.at(-1).name}`, onclick: () => { m.close(); openFolder(path.at(-1).id); } }, icon('chevL'), h('span', {}, path.at(-1).name)) : h('span'),
         h('div', { class: 'fv2-actions' },
           notes.some(n => !n.meta?.locked) ? h('button', { class: 'fv2-btn', type: 'button', title: 'Summarize the notes in this folder', onclick: () => openSummary(notes, { heading: f.name }) }, icon('sparkle'), h('span', {}, 'Summarize')) : null,
           h('button', { class: 'fv2-btn fv2-dot', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) },

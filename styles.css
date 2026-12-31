@@ -5797,3 +5797,13 @@ body.is-dragging .plan-edge { display: none; }
 .wk2-cell.today { background: rgba(79,155,214,.05) !important; }
 .wk2-cell.now { background: rgba(79,155,214,.12) !important; }
 .wk2-cell.any:not(.today) { background: var(--surface-2, rgba(0,0,0,.02)) !important; }
+/* Round 5: subtler rings around dots */
+.b-folder .fd, .fv-folder .fd, .lf-tile .fd { box-shadow: 0 0 0 0.75px rgba(255, 255, 255, .55); }
+.b-folder .fd-folder, .fv-folder .fd-folder, .lf-tile .fd-folder { box-shadow: 0 0 0 0.75px rgba(255, 255, 255, .55); }
+.bf-color { box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 1px 2px rgba(0,0,0,.08); }
+.fv2-dot::after { box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
+.fv2-back { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px 0 8px; border-radius: 999px; border: 0; background: rgba(255,255,255,.75); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); font: inherit; font-size: .86rem; font-weight: 500; color: var(--ink, #222); cursor: pointer; }
+.fv2-back:hover { background: #fff; }
+.fv2-back svg { width: 16px; height: 16px; }
+.folder-modal .modal-body, .modal.folder-modal { max-height: min(86vh, 760px); }
+.fv2-grid { max-height: min(56vh, 520px); overflow-y: auto; padding-bottom: 14px; scrollbar-width: thin; mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent); }
