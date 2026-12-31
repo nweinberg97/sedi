@@ -78,7 +78,7 @@ const DEC29 = [
     body: 'New goal now asks four plain questions. Tap a date like In 3 months, finish one “If … then I’ll …” sentence, and press Create goal now whenever you’ve said enough.' },
   { id: '2026-12-29-focus-clear', where: 'timely', target: '.focus-switch', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Focus that explains itself',
     body: 'Turn on Focus and a note says what’s showing and how much is tucked away. Faded things keep their names: hover one and press Keep to bring it back, or Show everything.' },
-  { id: '2026-12-29-anytime-line', where: 'timely', target: '.allday', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Any time, lined up',
+  { id: '2026-12-29-anytime-line', where: 'timely', target: '.allday:not(.empty), .day-scroll', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Any time, lined up',
     body: 'The Any time row is now the top of the day itself, lined up with the hours and the blocks below it.' },
   { id: '2026-12-29-taskly-cards', where: 'taskly', target: '.task-card', go: view('taskly'), title: 'Sharper task cards',
     body: 'Task cards now match the rest of Sedi: a crisp title, a plain preview line, a finer circle and a soft lift when you hover.' },
@@ -290,6 +290,9 @@ async function step(i) {
   let el = null;
   for (let t = 0; t < 25 && !el; t++) { await new Promise(r => setTimeout(r, 120)); const c = document.querySelector(f.target); if (c && visible(c)) el = c; }
   if (!tour || tour.i !== i) return;
+  // Never a blank step: if the exact thing isn't on screen (a narrow window can hide it), the card still shows,
+  // pointing at the top of the page.
+  if (!el) el = [...document.querySelectorAll('.view-title, .view-head, .view-host')].find(visible) || null;
   if (el) spotlight(f, el, { inTour: true });
 }
 function paintBar() {
