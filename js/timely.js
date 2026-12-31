@@ -1643,19 +1643,81 @@ function renderWeek() {
       grid.append(cell);
     }
   }
-  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: 'Daily routines stay in Daily. Click a day’s name to see all of it.' });
+  const glance = weekMode() === 'glance';
+  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: glance ? 'Each day’s blocks, how full it is, and where there’s room. Drag a plan item onto a free slot.' : 'Daily routines stay in Daily. Click a day’s name to see all of it.' });
+  head.querySelector('.cal-title')?.append(h('div', { class: 'seg wk-mode', role: 'group', 'aria-label': 'Week layout' },
+    h('button', { type: 'button', class: glance ? 'on' : '', 'aria-pressed': String(glance), onclick: () => { store.setPref('weekMode', 'glance'); render(); } }, 'At a glance'),
+    h('button', { type: 'button', class: glance ? '' : 'on', 'aria-pressed': String(!glance), onclick: () => { store.setPref('weekMode', 'parts'); render(); } }, 'Parts of day')));
   const wk = weekPlanKey(ws);
   const layout = dayLayout();
   markTouch(layout);
   const makePlan = () => periodPlanPanel('weekplan', wk, 'This week’s plan', `Week of ${fmtShortDate(parseKey(wk))}`);
   if (layout !== 'desktop') head.append(touchActions(standardAdds(today), layout === 'compact'
     ? { planLabel: 'Weekly plan', planCount: periodCards('weekplan').filter(c => !c.meta.done).length, openPlan: () => planSheet('Weekly plan', () => periodPlanPanel('weekplan', wk, 'This week’s plan', `Week of ${fmtShortDate(parseKey(wk))}`, { scheduleOn: dateKey(ws) < today ? today : dateKey(ws) })) } : {}));
-  const host = h('div', { class: 'zoom-host week-main' }, head, grid);
+  const host = h('div', { class: 'zoom-host week-main' }, head, glance ? glanceGrid(days, byDay) : grid);
   body.replaceChildren(...[
     layout === 'desktop' ? actionRow(standardAdds(today), [sendTool(anchor())]) : null,
     h('div', { class: 'period-layout' }, host, layout === 'compact' ? null : makePlan())].filter(Boolean));
   if (zoom?.view === 'week') host.append(zoomPanel());
 }
+// ---------- Week at a glance (round 3): each day's blocks, how full it is, and its free slots ----------
+const weekMode = () => store.pref('weekMode') || 'glance';
+const DAY_A = 8 * 60, DAY_B = 21 * 60, FREE_MIN = 60;
+/** Free windows of an hour or more between 8am and 9pm, around what's already timed. */
+function freeWindows(timed) {
+  const spans = timed.map(o => [o.card.meta.start, o.card.meta.start + (o.card.meta.dur || 60)]).sort((a, b) => a[0] - b[0]);
+  const out = [];
+  let t = DAY_A;
+  for (const [a, b] of spans) { if (a - t >= FREE_MIN) out.push([t, Math.min(a, DAY_B)]); t = Math.max(t, b); if (t >= DAY_B) break; }
+  if (DAY_B - t >= FREE_MIN) out.push([t, DAY_B]);
+  return out.filter(([a, b]) => b - a >= FREE_MIN);
+}
+const shortTime = m => fmtMinutes(m).replace(/:00/, '');
+function glanceGrid(days, byDay) {
+  const today = todayKey(), nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  return h('div', { class: 'wg' }, days.map(d => {
+    const k = dateKey(d), past = k < today;
+    const list = byDay[k];
+    const timed = list.filter(o => o.card.meta.start != null).sort((a, b) => a.card.meta.start - b.card.meta.start);
+    const loose = list.filter(o => o.card.meta.start == null && !o.card.meta.endDate);
+    const booked = timed.reduce((n, o) => n + Math.max(0, Math.min(DAY_B, o.card.meta.start + (o.card.meta.dur || 60)) - Math.max(DAY_A, o.card.meta.start)), 0);
+    const pct = Math.min(100, Math.round(booked / (DAY_B - DAY_A) * 100));
+    const feel = pct >= 65 ? 'Full' : pct >= 30 ? 'Steady' : timed.length ? 'Light' : 'Open';
+    let free = past ? [] : freeWindows(timed);
+    if (k === today) free = free.map(([a, b]) => [Math.max(a, Math.ceil(nowM / 30) * 30), b]).filter(([a, b]) => b - a >= FREE_MIN);
+    const headEl = h('button', { class: 'wg-head', type: 'button', disabled: past, title: past ? '' : `See all of ${DAY_NAMES[d.getDay()]}`, onclick: e => openZoom('week', k, null, e.currentTarget) },
+      h('span', { class: 'wg-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', {}, d.getDate()), holidayTag(k));
+    const block = o => {
+      const c = o.card, m = c.meta;
+      const short = (m.dur || 60) < 45;
+      const el = h('div', { class: `wg-block ${short ? 'short' : ''} ${o.done ? 'is-done' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: `${fmtMinutes(m.start)}–${fmtMinutes(m.start + (m.dur || 60))} ${c.title}`,
+        style: { '--h': short ? 'auto' : `${Math.min(84, (m.dur || 60) * 0.6)}px` } },
+        h('span', { class: 'wg-time' }, short ? shortTime(m.start) : `${shortTime(m.start)}–${shortTime(m.start + (m.dur || 60))}`), h('span', { class: 'wg-title' }, starred(c) ? icon('star', 'wk-star') : null, c.title));
+      if (isRoutine(c)) el.dataset.on = k;
+      el.addEventListener('click', () => openEventEditor(c.id, { on: k }));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') openEventEditor(c.id, { on: k }); });
+      return paintCat(el, c);
+    };
+    const freeEl = ([a, b]) => {
+      const el = h('button', { class: 'wg-free', type: 'button', title: `Free ${fmtMinutes(a)}–${fmtMinutes(b)} · click to add, or drop a plan item here`,
+        dataset: { drop: 'timely-free', accept: 'card', date: k, start: a },
+        onclick: e => openItemForm(e.currentTarget, { type: 'task', date: k, start: a }) }, h('span', {}, 'Free'), h('small', {}, `${shortTime(a)}–${shortTime(b)}`));
+      return el;
+    };
+    // Blocks and free slots in time order, so the day reads top to bottom.
+    const rows = [...timed.map(o => ({ t: o.card.meta.start, el: () => block(o) })), ...free.map(w => ({ t: w[0], el: () => freeEl(w) }))].sort((a, b) => a.t - b.t);
+    return h('section', { class: `wg-day ${k === today ? 'today' : ''} ${past ? 'past' : ''}` },
+      headEl,
+      h('div', { class: 'wg-load', title: `${Math.round(booked / 60 * 10) / 10} h booked, 8am–9pm` }, h('i', { style: { width: `${pct}%` } }), h('span', {}, feel)),
+      h('div', { class: 'wg-rows' }, rows.length ? rows.map(r => r.el()) : h('p', { class: 'wg-empty' }, past ? 'Nothing was timed' : 'Nothing timed')),
+      loose.length ? h('div', { class: 'wg-loose' }, h('small', {}, 'Any time'), weekChips(loose, { max: 3, onMore: () => openZoom('week', k, null, null) })) : null);
+  }));
+}
+registerDrop('timely-free', {
+  accepts: ({ data }) => data.date >= todayKey(),
+  drop: ({ id, data, el }) => placeSched(id, { date: data.date, start: +data.start, slot: slotOfMinutes(+data.start) }, `Scheduled for ${fmtMinutes(+data.start)}`, el),
+});
+
 export const weekPlanKey = d => dateKey(startOfWeek(d instanceof Date ? d : parseKey(d)));
 export const monthPlanKey = d => { const x = d instanceof Date ? d : parseKey(d); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; };
 

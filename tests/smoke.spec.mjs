@@ -328,7 +328,7 @@ test('Weekly board: write the week like paper, see names in the cells, drag betw
   await offline(page);
   const errors = watchErrors(page);
   await open(page, 'timely');
-  await page.evaluate(async () => { const s = await import('/js/store.js'); s.setPref('timelyMode', 'schedule'); s.setPref('timelyView', 'week'); s.notify(); });
+  await page.evaluate(async () => { const s = await import('/js/store.js'); s.setPref('timelyMode', 'schedule'); s.setPref('timelyView', 'week'); s.setPref('weekMode', 'parts'); s.notify(); });
   await page.waitForTimeout(300);
   const box = page.locator('input[aria-label="Add to your weekly plan"]');
   const lines = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]; });
@@ -742,7 +742,7 @@ test('Nothing gets lost: long plans scroll, full slots show "+N more", and one d
     for (let i = 1; i <= 7; i++) s.createCard({ type: 'event', tool: 'timely', title: `Busy ${i}`, meta: { date: k, start: 540 + i * 10, dur: 10, itemType: 'task' } });
     for (let i = 1; i <= 18; i++) s.createCard({ type: 'task', tool: 'timely', title: `Plan thing ${i}`, meta: { board: 'weekplan', planKey: null, order: i, done: false } });
     s.createCard({ type: 'event', tool: 'timely', title: 'Morning walk', meta: { date: '2026-01-01', start: 8 * 60, dur: 30, recurrence: 'daily', itemType: 'task' } });
-    s.setPref('timelyMode', 'schedule'); s.setPref('timelyView', 'week'); s.notify();
+    s.setPref('timelyMode', 'schedule'); s.setPref('timelyView', 'week'); s.setPref('weekMode', 'parts'); s.notify();
     return k;
   });
   await page.waitForTimeout(400);
