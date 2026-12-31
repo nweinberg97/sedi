@@ -938,8 +938,23 @@ function copyNow(html, plain) {
 }
 // Folder colors: a wide, calm palette, plus "Custom" for any color at all.
 export const FOLDER_COLORS = ['#A796CB', '#8E9BC9', '#7FA3D6', '#7FAEBE', '#6FB5A8', '#86AE95', '#9DB86F', '#C9B85E', '#C9A46E', '#D99A6C', '#C98E8E', '#D98C9F', '#D1A0B8', '#B48CC9', '#9AA3AD', '#7C8591'];
+// Palette templates: a few calm, matched sets. One tap gives every folder a colour from the set, in order, with Undo.
+export const FOLDER_PALETTES = [
+  { name: 'Sky & sea', colors: ['#7FB8E6', '#4F9BD6', '#2F7BBF', '#1F5C9C', '#5FA8B8', '#8CC7D9'] },
+  { name: 'Earth', colors: ['#86AE95', '#A9B97E', '#C9A46E', '#B98A6A', '#8A9A7B', '#C2B28F'] },
+  { name: 'Dusk', colors: ['#A796CB', '#C98EA8', '#D9A07E', '#8E9BC9', '#B48CC9', '#D1A0B8'] },
+  { name: 'Stone', colors: ['#7C8591', '#9AA3AD', '#6F7F8E', '#A79E92', '#8C8A84', '#5E6B78'] },
+];
+function applyPalette(pal) {
+  const before = folders().map(f => ({ id: f.id, color: f.color }));
+  store.set('brainFolders', folders().map((f, i) => ({ ...f, color: pal.colors[i % pal.colors.length] })));
+  toast(`Folders now use ${pal.name}`, { action: 'Undo', onAction: () => store.set('brainFolders', folders().map(f => ({ ...f, color: before.find(b => b.id === f.id)?.color ?? f.color }))) });
+}
 function pickFolderColor(anchor, f, save = col => saveFolder(f.id, { color: col })) {
-  popover(anchor, colorGrid(FOLDER_COLORS, f.color, col => { save(col); closePopovers(); }));
+  const pals = h('div', { class: 'pal-list' }, h('div', { class: 'pal-head' }, 'Palettes for all folders'),
+    ...FOLDER_PALETTES.map(pal => h('button', { class: 'pal-opt', type: 'button', title: `Use ${pal.name} for every folder`, onclick: () => { applyPalette(pal); closePopovers(); } },
+      h('span', { class: 'pal-dots' }, ...pal.colors.slice(0, 5).map(c => h('i', { style: { background: c } }))), h('span', {}, pal.name))));
+  popover(anchor, h('div', { class: 'folder-color-pop' }, colorGrid(FOLDER_COLORS, f.color, col => { save(col); closePopovers(); }), pals));
 }
 /** A grid of swatches plus a Custom swatch that opens the system color picker. */
 export function colorGrid(colors, current, onPick, { size = '' } = {}) {

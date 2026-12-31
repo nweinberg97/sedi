@@ -5440,3 +5440,13 @@ body.is-dragging .plan-edge { display: none; }
 .ep-color.none.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ink), inset 0 0 0 1.5px var(--line); }
 .link-card.tinted { background: color-mix(in srgb, var(--lc) 9%, white) !important; border-color: color-mix(in srgb, var(--lc) 28%, transparent) !important; }
 .link-card.tinted .link-badge.word-badge { background: color-mix(in srgb, var(--lc) 24%, white) !important; }
+
+/* Round 3: folder palette templates, under the colour grid. */
+.folder-color-pop { display: grid; gap: 10px; }
+.pal-list { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 2px; }
+.pal-head { font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 0 4px 4px; }
+.pal-opt { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 9px; text-align: left; font-size: 13px; color: var(--ink); }
+.pal-opt:hover { background: var(--well); }
+.pal-dots { display: inline-flex; }
+.pal-dots i { width: 14px; height: 14px; border-radius: 50%; margin-left: -4px; box-shadow: 0 0 0 1.5px #fff; }
+.pal-dots i:first-child { margin-left: 0; }
