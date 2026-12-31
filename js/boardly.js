@@ -8,7 +8,7 @@ import { registerDrop, onDragStart, onDragEnd, onDragMove } from './dnd.js';
 import { routeCard, openEditor, cardChrome, openMoveDialog, notesSnippet, duplicateCard, withMic, trashCard, viewTitle } from './cards.js';
 import { crunch } from './sound.js';
 import { sendListButton } from './builder.js';
-import { openQuickView } from './quickview.js';
+import { openQuickView, openAreasView } from './quickview.js';
 
 const MAX_TABS = 10;
 const SIZES = { goal: [208, 60], task: [208, 60], note: [240, 52] };
@@ -60,7 +60,9 @@ export function mount(el) {
     tool('note', 'pencil', 'Note', 'A thought or a reminder', 'N'));
   root.replaceChildren(h('div', { class: 'view boardly' },
     h('div', { class: 'view-head' }, viewTitle('boardly'),
-      h('p', { class: 'view-note' }, 'Shift-click or drag a box to select several, then drag them together.')),
+      h('p', { class: 'view-note' }, 'Shift-click or drag a box to select several, then drag them together.'),
+      h('button', { class: 'btn ghost sm areas-btn', type: 'button', title: 'Every life area at a glance, with deadlines', 'data-navoro-id': 'boardly.all-areas',
+        onclick: () => openAreasView(tabs(), tabCards, c => (c.type === 'goal' ? openSmart(c.id) : c.type === 'note' ? openNote(c.id) : openEditor(c.id, { title: 'Task' })), t => { store.setPref('boardlyTab', t.id); sel.clear(); render(); }) }, icon('grid'), 'All areas')),
     tabBar,
     h('div', { class: 'canvas-wrap' }, canvas, toolbar)));
   wireTabTurns();
