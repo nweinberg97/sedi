@@ -33,7 +33,11 @@ const canvasNotes = () => store.cardsWhere(c => c.tool === 'brainly' && c.type !
 const folderNotes = fid => store.cardsWhere(c => c.tool === 'brainly' && c.type !== 'link' && c.meta?.folderId === fid);
 const links = lfid => store.cardsWhere(c => c.tool === 'brainly' && c.type === 'link' && (c.meta?.linkFolderId || null) === (lfid || null)).sort(byOrder);
 const descendants = fid => childFolders(fid).flatMap(f => [f.id, ...descendants(f.id)]);
-export const noteColor = c => c.meta?.color || NOTE_COLORS[hashStr(c.meta?.emoji || c.title) % NOTE_COLORS.length];
+export const palette = () => PALETTES.find(p => p.id === store.pref('brainPalette')) || PALETTES[0];
+export const noteColor = c => c.meta?.color || palette().notes[hashStr(c.meta?.emoji || c.title) % palette().notes.length];
+/** A folder's colour: its own, or the palette's, by its place in the list. */
+export const folderColor = f => f.color || palette().folders[Math.max(0, folders().findIndex(x => x.id === f.id)) % palette().folders.length];
+const linkColor = (m, c) => m.color || palette().links[hashStr(m.host || c.title || '') % palette().links.length];
 const kindOf = c => (c.meta?.pdf ? 'pdf' : c.meta?.upload ? 'upload' : c.meta?.file ? 'text' : c.type === 'link' ? 'link' : 'note');
 const MAX_UPLOAD = 25e6;
 /** What sort of file an upload is, from its type or extension. */
@@ -79,7 +83,8 @@ export function mount(el) {
       h('div', { class: 'search' }, icon('search', 'search-icon'), searchInput, results),
       h('div', { class: 'brain-actions' },
         h('button', { class: 'btn primary sm', onclick: () => addNote() }, icon('plus'), 'Note'),
-        h('button', { class: 'btn ghost sm', onclick: () => addFolder() }, icon('folder'), 'Folder'))),
+        h('button', { class: 'btn ghost sm', onclick: () => addFolder() }, icon('folder'), 'Folder'),
+        h('button', { class: 'btn ghost sm pal-btn', title: 'Palette for folders, notes and links', 'data-navoro-id': 'brainly.palette', onclick: e => pickPalette(e.currentTarget) }, icon('palette'), 'Palette'))),
     h('div', { class: 'brain-body' }, dash, canvas)));
   setupFileDrop();
   canvas.addEventListener('pointerover', e => { hovered = e.target.closest('.b-note, .b-folder'); });
@@ -116,7 +121,7 @@ function favicon(c) {
   const m = c.meta || {};
   const ic = m.icon;
   if (ic && (ic.emoji || ic.letter || ic.color)) {
-    const color = ic.color || (m.color || colorFor(m.host || c.title));
+    const color = ic.color || linkColor(m, c);
     if (ic.emoji) return h('span', { class: 'link-badge word-badge custom', style: { '--tint': color } }, ic.emoji);
     return h('span', { class: 'link-badge custom', style: { background: color } }, (ic.letter || (m.host || c.title || '?')[0]).toUpperCase());
   }
@@ -134,12 +139,12 @@ function favicon(c) {
     }).catch(() => {});
     return badge;
   }
-  const letter = h('span', { class: 'link-badge', style: { background: (m.color || colorFor(m.host || c.title)) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
+  const letter = h('span', { class: 'link-badge', style: { background: linkColor(m, c) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
   // Worked out on this device from the address: the kind of site's emoji (news 📰, video 🎬, code 💻…), or one from the
   // link's own words (recipes 🍳, flights ✈️), or the site's first letter. Nothing is ever fetched from the site itself.
   const fromAddress = m.url ? prettyUrl(m.url).emoji : '';
   const word = fromAddress || smartEmoji(`${c.title} ${m.host || ''} ${(m.url || '').replace(/[/._-]+/g, ' ')}`, null);
-  if (word) return h('span', { class: 'link-badge word-badge', style: { '--tint': (m.color || colorFor(m.host || c.title)) } }, word);
+  if (word) return h('span', { class: 'link-badge word-badge', style: { '--tint': linkColor(m, c) } }, word);
   return letter;
 }
 
@@ -181,7 +186,7 @@ function linkEl(c) {
     const cur = store.getCard(c.id)?.meta?.color || null;
     const row = h('div', { class: 'ep-colors', role: 'group', 'aria-label': 'Link colour' },
       h('button', { class: `ep-color none ${cur ? '' : 'on'}`, type: 'button', title: 'No colour', 'aria-label': 'No colour', onclick: () => setColor(null) }),
-      ...LINK_COLORS.map(col => h('button', { class: `ep-color ${cur === col ? 'on' : ''}`, type: 'button', title: 'Colour', 'aria-label': 'Colour', style: { '--sw': col }, onclick: () => setColor(col) })));
+      ...[...palette().links, ...LINK_COLORS.filter(c => !palette().links.includes(c))].map(col => h('button', { class: `ep-color ${cur === col ? 'on' : ''}`, type: 'button', title: 'Colour', 'aria-label': 'Colour', style: { '--sw': col }, onclick: () => setColor(col) })));
     pickEmoji(e.currentTarget, v => store.updateCard(c.id, { meta: { icon: { ...(store.getCard(c.id)?.meta?.icon || {}), emoji: v } } }, { log: true, logLabel: 'Changed icon' }), { top: row });
   } }, favicon(c));
   const el = h('div', { class: `link-card kind-${kind} ${m.color ? 'tinted' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: m.url || m.pdf?.name || c.title, style: m.color ? { '--lc': m.color } : null },
@@ -250,7 +255,7 @@ const lfEmoji = f => f.emoji || mostCommonEmoji(links(f.id).map(c => `${c.meta?.
 const lfCount = f => { const n = links(f.id).length, k = lfChildren(f.id).length; return [n ? `${n} item${n === 1 ? '' : 's'}` : '', k ? `${k} folder${k === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'Empty'; };
 
 const FOLDER_TINTS = ['#7FA7D9', '#86AE95', '#C9A46E', '#A796CB', '#C98E8E', '#7FAEBE'];
-const folderTint = f => f.color || FOLDER_TINTS[hashStr(f.id) % FOLDER_TINTS.length];
+const folderTint = f => f.color || palette().folders[(Math.max(0, linkFolders().findIndex(x => x.id === f.id)) + 1) % palette().folders.length];
 function linkFolderEl(f) {
   const all = links(f.id);
   const subs = lfChildren(f.id);
@@ -262,7 +267,7 @@ function linkFolderEl(f) {
   },
   h('button', { class: 'lf-emoji', 'aria-label': 'Change folder emoji', title: 'Change emoji', onclick: e => { e.stopPropagation(); pickEmoji(e.currentTarget, v => saveLinkFolder(f.id, { emoji: v })); } }, lfEmoji(f)),
   h('div', { class: 'lf-tile-text' }, name, h('span', { class: 'lf-count' }, lfCount(f)),
-    all.length || subs.length ? dotsRow([...subs.map(x => ({ folder: true, name: x.name, color: x.color })), ...all]) : null),
+    all.length || subs.length ? dotsRow([...subs.map(x => ({ folder: true, name: x.name, color: folderTint(x) })), ...all]) : null),
   h('button', { class: 'card-del', 'aria-label': `Delete folder ${f.name}`, title: 'Delete folder (what’s inside moves up a level)', onclick: e => { e.stopPropagation(); deleteLinkFolder(f); } }, icon('x')));
   tile.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openLinkFolder(f.id, tile); });
   tile.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === tile) openLinkFolder(f.id, tile); });
@@ -656,7 +661,7 @@ function folderEl(f) {
   name.addEventListener('dblclick', e => { e.stopPropagation(); editInline(name, { onCommit: v => saveFolder(f.id, { name: v }) }); });
   const count = [notes.length ? `${notes.length} note${notes.length === 1 ? '' : 's'}` : '', subs.length ? `${subs.length} folder${subs.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'Empty';
   const el = h('div', {
-    class: 'b-folder', tabindex: 0, style: { '--folder': f.color || '#A796CB' },
+    class: 'b-folder', tabindex: 0, style: { '--folder': folderColor(f) },
     dataset: { drag: 'bfolder', id: f.id, drop: 'brainly-folder', accept: 'card bfolder', folder: f.id },
   },
   h('div', { class: 'bf-tab' }),
@@ -665,7 +670,7 @@ function folderEl(f) {
     name,
     notes.length || subs.length ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: s.color })), ...notes]) : null,
     h('span', { class: 'bf-count' }, count)),
-  h('button', { class: 'bf-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': f.color || '#A796CB' }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
+  h('button', { class: 'bf-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
   el.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openFolder(f.id); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openFolder(f.id); });
   return el;
@@ -875,7 +880,7 @@ function addNote(folderId = null) {
   openNote(card.id, true);
 }
 function addFolder(parentId = null) {
-  const f = { id: uuid(), name: 'New folder', color: ['#A796CB', '#8E9BC9', '#86AE95', '#C9A46E', '#C98E8E'][folders().length % 5], ...(parentId ? { parentId } : freeSpot()) };
+  const f = { id: uuid(), name: 'New folder', ...(parentId ? { parentId } : freeSpot()) };
   store.set('brainFolders', [...folders(), f]);
   if (!parentId) setTimeout(() => { const n = canvas.querySelector(`[data-folder="${f.id}"] .bf-name`); if (n) editInline(n, { onCommit: v => saveFolder(f.id, { name: v }) }); }, 60);
   return f;
@@ -938,23 +943,50 @@ function copyNow(html, plain) {
 }
 // Folder colors: a wide, calm palette, plus "Custom" for any color at all.
 export const FOLDER_COLORS = ['#A796CB', '#8E9BC9', '#7FA3D6', '#7FAEBE', '#6FB5A8', '#86AE95', '#9DB86F', '#C9B85E', '#C9A46E', '#D99A6C', '#C98E8E', '#D98C9F', '#D1A0B8', '#B48CC9', '#9AA3AD', '#7C8591'];
-// Palette templates: a few calm, matched sets. One tap gives every folder a colour from the set, in order, with Undo.
-export const FOLDER_PALETTES = [
-  { name: 'Sky & sea', colors: ['#7FB8E6', '#4F9BD6', '#2F7BBF', '#1F5C9C', '#5FA8B8', '#8CC7D9'] },
-  { name: 'Earth', colors: ['#86AE95', '#A9B97E', '#C9A46E', '#B98A6A', '#8A9A7B', '#C2B28F'] },
-  { name: 'Dusk', colors: ['#A796CB', '#C98EA8', '#D9A07E', '#8E9BC9', '#B48CC9', '#D1A0B8'] },
-  { name: 'Stone', colors: ['#7C8591', '#9AA3AD', '#6F7F8E', '#A79E92', '#8C8A84', '#5E6B78'] },
+// Palettes: matched sets for everything in Brainly. Folders get the deeper colours, notes a soft complementary set,
+// and links a middle set for their badges. A palette is the default for anything you haven't coloured yourself;
+// choosing one resets everything to it (with Undo), and any folder, note or link can still take a custom colour.
+export const PALETTES = [
+  { id: 'sky', name: 'Sky & sea', folders: ['#7FB8E6', '#4F9BD6', '#2F7BBF', '#1F5C9C', '#5FA8B8', '#8CC7D9'], notes: ['#fbf1de', '#f7e9d6', '#fdf6e8', '#f3ead9', '#fcefe3', '#eef4fa'], links: ['#4F9BD6', '#2F7BBF', '#5FA8B8', '#C9A046', '#D9825B', '#6E7A8A'] },
+  { id: 'earth', name: 'Earth', folders: ['#86AE95', '#A9B97E', '#C9A46E', '#B98A6A', '#8A9A7B', '#C2B28F'], notes: ['#e6eef8', '#e9e6f5', '#e3f1f3', '#eef0f6', '#f3eef7', '#fbf4e4'], links: ['#6FAE7A', '#9DB86F', '#C9A046', '#B98A6A', '#5FA8B8', '#8A9A7B'] },
+  { id: 'dusk', name: 'Dusk', folders: ['#A796CB', '#C98EA8', '#D9A07E', '#8E9BC9', '#B48CC9', '#D1A0B8'], notes: ['#fdeede', '#fde9e4', '#fbf2dc', '#f9e6ec', '#fff3e6', '#eef0f8'], links: ['#9A7FD1', '#C96B7E', '#D9825B', '#5B8FD6', '#B48CC9', '#6E7A8A'] },
+  { id: 'stone', name: 'Stone', folders: ['#7C8591', '#9AA3AD', '#6F7F8E', '#A79E92', '#8C8A84', '#5E6B78'], notes: ['#f1efe9', '#eceff2', '#e9eee9', '#f2ece8', '#eef0f4', '#f4f1e8'], links: ['#6E7A8A', '#5E6B78', '#8C8A84', '#A79E92', '#5B8FD6', '#6FAE7A'] },
+  { id: 'classic', name: 'Classic', folders: ['#A796CB', '#8E9BC9', '#86AE95', '#C9A46E', '#C98E8E', '#7FAEBE'], notes: ['#fdf0d8', '#ece5fb', '#dff0fb', '#e2f3e4', '#fde2da', '#eef0f3'], links: ['#5B8FD6', '#4FA3A5', '#6FAE7A', '#C9A046', '#D9825B', '#C96B7E', '#9A7FD1', '#6E7A8A'] },
 ];
+export const FOLDER_PALETTES = PALETTES.map(p => ({ name: p.name, colors: p.folders }));
 function applyPalette(pal) {
-  const before = folders().map(f => ({ id: f.id, color: f.color }));
-  store.set('brainFolders', folders().map((f, i) => ({ ...f, color: pal.colors[i % pal.colors.length] })));
-  toast(`Folders now use ${pal.name}`, { action: 'Undo', onAction: () => store.set('brainFolders', folders().map(f => ({ ...f, color: before.find(b => b.id === f.id)?.color ?? f.color }))) });
+  const before = { pref: store.pref('brainPalette'), folders: folders(), lfs: linkFolders(),
+    cards: store.cardsWhere(c => c.tool === 'brainly' && c.meta?.color).map(c => ({ id: c.id, color: c.meta.color })) };
+  store.setPref('brainPalette', pal.id);
+  store.set('brainFolders', folders().map(({ color, ...f }) => f));
+  store.set('linkFolders', linkFolders().map(({ color, ...f }) => f));
+  before.cards.forEach(x => store.updateCard(x.id, { meta: { color: null } }, { silent: true, touch: false }));
+  render();
+  toast(`Brainly now uses ${pal.name}`, { action: 'Undo', onAction: () => {
+    store.setPref('brainPalette', before.pref || null);
+    store.set('brainFolders', before.folders); store.set('linkFolders', before.lfs);
+    before.cards.forEach(x => store.updateCard(x.id, { meta: { color: x.color } }, { silent: true, touch: false }));
+    render();
+  } });
+}
+/** The palette picker: each palette shows its folder colours beside its note colours. */
+function pickPalette(anchor) {
+  const cur = palette().id;
+  popover(anchor, h('div', { class: 'pal-pop' },
+    h('p', { class: 'pal-head' }, 'Palette for folders, notes and links'),
+    ...PALETTES.map(pal => h('button', { class: `pal-row ${pal.id === cur ? 'on' : ''}`, type: 'button', onclick: () => { closePopovers(); applyPalette(pal); } },
+      h('span', { class: 'pal-swatch' },
+        h('span', { class: 'pal-f' }, ...pal.folders.slice(0, 4).map(c => h('i', { style: { background: c } }))),
+        h('span', { class: 'pal-n' }, ...pal.notes.slice(0, 4).map(c => h('i', { style: { background: c } })))),
+      h('span', { class: 'pal-name' }, pal.name), pal.id === cur ? icon('check') : null)),
+    h('p', { class: 'pal-foot' }, 'Choosing one resets colours to it. You can still give any folder, note or link its own colour.')));
 }
 function pickFolderColor(anchor, f, save = col => saveFolder(f.id, { color: col })) {
-  const pals = h('div', { class: 'pal-list' }, h('div', { class: 'pal-head' }, 'Palettes for all folders'),
-    ...FOLDER_PALETTES.map(pal => h('button', { class: 'pal-opt', type: 'button', title: `Use ${pal.name} for every folder`, onclick: () => { applyPalette(pal); closePopovers(); } },
-      h('span', { class: 'pal-dots' }, ...pal.colors.slice(0, 5).map(c => h('i', { style: { background: c } }))), h('span', {}, pal.name))));
-  popover(anchor, h('div', { class: 'folder-color-pop' }, colorGrid(FOLDER_COLORS, f.color, col => { save(col); closePopovers(); }), pals));
+  const pals = h('div', { class: 'pal-list' }, h('div', { class: 'pal-head' }, 'Palettes for everything'),
+    ...PALETTES.map(pal => h('button', { class: 'pal-opt', type: 'button', title: `Use ${pal.name} for folders, notes and links`, onclick: () => { closePopovers(); applyPalette(pal); } },
+      h('span', { class: 'pal-dots' }, ...pal.folders.slice(0, 4).map(c => h('i', { style: { background: c } })), ...pal.notes.slice(0, 2).map(c => h('i', { style: { background: c } }))), h('span', {}, pal.name))));
+  const mine = palette().folders;
+  popover(anchor, h('div', { class: 'folder-color-pop' }, colorGrid([...mine, ...FOLDER_COLORS.filter(c => !mine.includes(c))], f.color || folderColor(f), col => { save(col); closePopovers(); }), pals));
 }
 /** A grid of swatches plus a Custom swatch that opens the system color picker. */
 export function colorGrid(colors, current, onPick, { size = '' } = {}) {
@@ -1001,14 +1033,14 @@ function openFolder(fid) {
         h('button', { class: 'fv-emoji', type: 'button', title: 'Change icon', 'aria-label': 'Change folder icon', onclick: e => pickEmoji(e.currentTarget, v => saveFolder(fid, { emoji: v })) }, folderEmoji(f)),
         name,
         // The folder's colour, right by its name: click to change it.
-        h('button', { class: 'fv-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': f.color || '#A796CB' },
+        h('button', { class: 'fv-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) },
           onclick: e => pickFolderColor(e.currentTarget, f, col => { saveFolder(fid, { color: col }); e.currentTarget.style.setProperty('--sw', col); }) }),
         h('span', { class: 'head-spacer' }),
         // Summarize the notes in this folder (locked ones are never read), in the same sheet as everywhere else.
         notes.some(n => !n.meta?.locked) ? h('button', { class: 'chip fv-sum', type: 'button', title: 'Summarize the notes in this folder', onclick: () => openSummary(notes, { heading: f.name }) }, icon('sparkle'), 'Summarize') : null,
         h('button', { class: 'icon-btn sm fv-more', type: 'button', 'aria-label': 'Folder options', title: 'Duplicate, color, delete', onclick: e => folderMenu(e.currentTarget, f) }, icon('more'))),
       h('div', { class: 'fv-section' }, h('h4', { class: 'list-sub' }, subs.length ? `Folders · ${subs.length}` : 'Folders'),
-        h('div', { class: 'fv-folders' }, newFolderTile, ...subs.map(sf => h('div', { class: 'fv-folder', style: { '--folder': sf.color || '#A796CB' } },
+        h('div', { class: 'fv-folders' }, newFolderTile, ...subs.map(sf => h('div', { class: 'fv-folder', style: { '--folder': sfolderColor(f) } },
           h('button', { class: 'fv-folder-open', onclick: () => { m.close(); openFolder(sf.id); } }, h('span', { class: 'bf-emoji' }, folderEmoji(sf)), h('span', {}, sf.name), dotsRow([...childFolders(sf.id).map(x => ({ folder: true, name: x.name, color: x.color })), ...folderNotes(sf.id)])),
           h('button', { class: 'chip ghost', title: 'Move this folder out onto the canvas', onclick: () => saveFolder(sf.id, { parentId: null, ...freeSpot() }) }, 'Move out'))))),
       h('div', { class: 'fv-section' }, h('h4', { class: 'list-sub' }, notes.length ? `Notes · ${notes.length} · drag one out to move it` : 'Notes'),
@@ -1108,7 +1140,7 @@ export function openNote(id, isNew = false, { expanded = false } = {}) {
   // SD-V2: the note's colour.
   // One swatch shows the note's color; tap it for the whole palette.
   const colors = h('button', { class: 'note-color-btn', type: 'button', title: 'Note color', 'aria-label': 'Note color', style: { background: noteColor(store.getCard(id)) },
-    onclick: e => popover(e.currentTarget, colorGrid(NOTE_PALETTE, noteColor(store.getCard(id)), col => { store.updateCard(id, { meta: { color: col } }, { touch: false }); colors.style.background = col; closePopovers(); })) });
+    onclick: e => popover(e.currentTarget, colorGrid([...palette().notes, ...NOTE_PALETTE.filter(c => !palette().notes.includes(c))], noteColor(store.getCard(id)), col => { store.updateCard(id, { meta: { color: col } }, { touch: false }); colors.style.background = col; closePopovers(); })) });
 
   // SD-A2: linked docs. "Create Google Doc" makes a real doc in your Drive; any link can be attached too.
   const docList = h('div', { class: 'doc-links' });

@@ -5490,3 +5490,16 @@ body.is-dragging .plan-edge { display: none; }
 .as-gloss .muted { color: var(--muted); font-size: .92em; }
 .as-gloss-how { font-size: .86em; color: var(--muted); }
 .as-gloss-go { margin-top: 4px; }
+
+/* Brainly palettes (round 3) */
+.pal-pop { width: 300px; padding: 6px; }
+.pal-pop .pal-head { margin: 2px 6px 8px; font-size: .78rem; color: var(--muted); }
+.pal-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; cursor: pointer; }
+.pal-row:hover, .pal-row:focus-visible { background: var(--surface-2, rgba(0,0,0,.04)); }
+.pal-row.on { background: color-mix(in srgb, var(--accent, #4F9BD6) 10%, transparent); }
+.pal-swatch { display: flex; flex-direction: column; gap: 3px; }
+.pal-f, .pal-n { display: flex; gap: 3px; }
+.pal-f i { width: 18px; height: 12px; border-radius: 4px; }
+.pal-n i { width: 18px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.pal-name { flex: 1; font-weight: 500; }
+.pal-foot { margin: 8px 6px 2px; font-size: .76rem; color: var(--muted); line-height: 1.4; }
