@@ -5807,3 +5807,10 @@ body.is-dragging .plan-edge { display: none; }
 .fv2-back svg { width: 16px; height: 16px; }
 .folder-modal .modal-body, .modal.folder-modal { max-height: min(86vh, 760px); }
 .fv2-grid { max-height: min(56vh, 520px); overflow-y: auto; padding-bottom: 14px; scrollbar-width: thin; mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent); }
+/* Round 5: a quieter "running behind" */
+.behind-nudge.quiet { background: rgba(255,255,255,.7); border: 1px solid var(--line, rgba(0,0,0,.06)); box-shadow: none; font-size: .84rem; color: var(--muted); padding: 6px 8px 6px 12px; gap: 8px; }
+.behind-nudge.quiet .chip { font-size: .76rem; padding: 3px 10px; }
+.behind-nudge.quiet > svg { width: 14px; height: 14px; opacity: .7; }
+.bn-off { border: 0; background: none; font: inherit; font-size: .74rem; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 0 2px; }
+.bn-off:hover { color: var(--ink, #222); }
+.pb-remind { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, rgba(0,0,0,.06)); font-size: .8rem; color: var(--muted); }

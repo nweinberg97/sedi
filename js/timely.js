@@ -465,22 +465,31 @@ function openNoteSettings(anchorEl, note, key) {
 // Running behind? The day notices for you: once something you haven't ticked started an hour ago or more (within
 // the last four hours), a quiet line offers to push the rest back. ✕ dismisses it for those items; it only comes
 // back if something else falls an hour behind. Push back is always in ⋯ too.
+// "Running behind?" is said once a day, quietly. It shows the first time Daily notices you've slipped; if you
+// leave it, it stays for this visit only. × hides it for the day, and "Don't remind me" turns it off for good
+// (Push back is always in the day's tools, so nothing is lost).
+let nudgeThisVisit = null;
 function behindNudge(key) {
-  if (key !== dayToday()) return null;
+  if (key !== dayToday() || store.pref('behindNudge') === false) return null;
   const n = new Date(), nowG = gridMin(n.getHours() * 60 + n.getMinutes());
   const off = store.pref('nudgeOff');
-  const seen = off && typeof off === 'object' && off.day === key ? off.ids : [];
+  if (off && typeof off === 'object' && off.day === key && off.all) return null;
   const late = timedOnDay(key).filter(o => !o.done && o.g <= nowG - 60 && o.g >= nowG - 240);
-  if (!late.length || late.every(o => seen.includes(o.card.id))) return null;
+  if (!late.length) return null;
+  if (nudgeThisVisit !== key) {
+    if (store.pref('nudgeShown') === key) return null; // already said today, on an earlier visit
+    store.setPref('nudgeShown', key);
+    nudgeThisVisit = key;
+  }
   const list = pushTargets(key, 'left');
-  const go = m => { store.setPref('pushAmount', m); pushBack(list, m); };
-  return h('div', { class: 'behind-nudge', role: 'status' },
+  const hideToday = () => { store.setPref('nudgeOff', { day: key, all: true }); render(); };
+  return h('div', { class: 'behind-nudge quiet', role: 'status' },
     icon('clock'),
-    h('span', { class: 'bn-text' }, `Running behind? Push the rest of today back`),
-    h('button', { class: 'chip', type: 'button', onclick: () => go(30) }, '30m'),
-    h('button', { class: 'chip', type: 'button', onclick: () => go(60) }, '1h'),
-    h('button', { class: 'chip ghost', type: 'button', onclick: e => openPushBack(e.currentTarget, key) }, 'More…'),
-    h('button', { class: 'icon-btn xs', type: 'button', 'aria-label': 'Hide for today', title: 'Dismiss', onclick: () => { store.setPref('nudgeOff', { day: key, ids: [...new Set([...seen, ...late.map(o => o.card.id)])] }); render(); } }, icon('x')));
+    h('span', { class: 'bn-text' }, `${late.length === 1 ? `“${truncate(late[0].card.title, 26)}” slipped by.` : `${late.length} things slipped by.`} Push the rest back?`),
+    h('button', { class: 'chip', type: 'button', onclick: () => { store.setPref('pushAmount', 30); pushBack(list, 30); hideToday(); } }, '30m'),
+    h('button', { class: 'chip ghost', type: 'button', onclick: e => openPushBack(e.currentTarget, key) }, 'Other…'),
+    h('button', { class: 'bn-off', type: 'button', title: 'Push back stays in the day’s tools', onclick: () => { store.setPref('behindNudge', false); toast('Got it. Push back is always in the day’s tools.'); render(); } }, 'Don’t remind me'),
+    h('button', { class: 'icon-btn xs', type: 'button', 'aria-label': 'Hide for today', title: 'Hide for today', onclick: hideToday }, icon('x')));
 }
 // While you choose, the day shows the result: what would move slides to where it would land, faintly outlined.
 function previewPush(list, m) {
@@ -547,6 +556,7 @@ function openPushBack(anchorEl, key = anchor()) {
       h('div', { class: 'pp-ends', 'aria-hidden': 'true' }, h('span', {}, '← Earlier'), h('span', {}, 'Later →'))),
     quick, scopeRow, listBox, go);
   paint();
+  box.append(h('label', { class: 'pb-remind' }, h('input', { type: 'checkbox', checked: store.pref('behindNudge') !== false, onchange: e => store.setPref('behindNudge', e.target.checked) }), 'Remind me once a day when I’m running behind'));
   const pop = popover(anchorEl, box, { className: 'push-popover' });
   const clean = pop._cleanup;
   pop._cleanup = () => { clean?.(); previewPush([], 0); };
