@@ -5547,3 +5547,17 @@ body.is-dragging .plan-edge { display: none; }
 .qa-flag.late { color: #9b3f52; background: color-mix(in srgb, #C96B7E 16%, #fff); }
 .qa-flag.look { color: #A3742B; }
 .qa-flag.quiet { color: var(--muted); }
+
+/* Boardly Focus (round 3) */
+.tab-focus { margin-left: auto; }
+.tab-focus + .tab-quick { margin-left: 6px; }
+.tab-focus.on { background: var(--ink, #111); color: #fff; border-color: transparent; }
+.canvas-wrap { position: relative; }
+.focus-note { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 999px; background: rgba(255,255,255,.92); box-shadow: 0 6px 24px rgba(20,30,50,.12); font-size: .84rem; max-width: calc(100% - 24px); }
+.focus-note > svg { width: 16px; height: 16px; flex: none; }
+.focus-note .chip { font-size: .78rem; padding: 3px 10px; white-space: nowrap; }
+.board-canvas.focusing > .faded { opacity: .28; filter: saturate(.4); transition: opacity .25s, filter .25s; }
+.board-canvas.focusing > .faded:hover, .board-canvas.focusing > .faded:focus-within { opacity: .75; filter: none; }
+.focus-keep { position: absolute; top: -11px; left: 12px; display: none; align-items: center; gap: 4px; font-size: .72rem; padding: 2px 9px; border-radius: 999px; border: 0; background: var(--ink, #111); color: #fff; cursor: pointer; z-index: 2; }
+.focus-keep svg { width: 11px; height: 11px; }
+.board-canvas.focusing > .faded:hover .focus-keep, .board-canvas.focusing > .faded:focus-within .focus-keep { display: inline-flex; }
