@@ -123,7 +123,7 @@ function favicon(c) {
   if (ic && (ic.emoji || ic.letter || ic.color)) {
     const color = ic.color || linkColor(m, c);
     if (ic.emoji) return h('span', { class: 'link-badge word-badge custom', style: { '--tint': color } }, ic.emoji);
-    return h('span', { class: 'link-badge custom', style: { background: color } }, (ic.letter || (m.host || c.title || '?')[0]).toUpperCase());
+    return h('span', { class: 'link-badge custom', style: { background: color, '--tint': color } }, (ic.letter || (m.host || c.title || '?')[0]).toUpperCase());
   }
   const kind = kindOf(c);
   if (kind === 'pdf') return h('span', { class: 'link-badge pdf-badge' }, 'PDF');
@@ -139,7 +139,7 @@ function favicon(c) {
     }).catch(() => {});
     return badge;
   }
-  const letter = h('span', { class: 'link-badge', style: { background: linkColor(m, c) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
+  const letter = h('span', { class: 'link-badge', style: { background: linkColor(m, c), '--tint': linkColor(m, c) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
   // Worked out on this device from the address: the kind of site's emoji (news 📰, video 🎬, code 💻…), or one from the
   // link's own words (recipes 🍳, flights ✈️), or the site's first letter. Nothing is ever fetched from the site itself.
   const fromAddress = m.url ? prettyUrl(m.url).emoji : '';
@@ -320,9 +320,6 @@ function openLinkFolder(fid, fromEl) {
     })());
     const tile = (ic, label, fn) => h('button', { class: 'glass-item glass-add-tile', type: 'button', onclick: fn }, h('span', { class: 'glass-icon add' }, icon(ic)), h('span', { class: 'glass-label' }, label));
     const grid = h('div', { class: 'glass-grid', dataset: { drop: 'link-list', accept: 'card', lfolder: f.id }, 'data-list': 'grid' },
-      tile('link', 'Add link', () => { glass.adding = !glass.adding; paint(); }),
-      tile('upload', 'Add file or PDF', () => fileIn.click()),
-      tile('folder', 'New folder', () => addLinkFolder(f.id)),
       items.map(c => {
         const t = h('div', { class: 'glass-item', tabindex: 0, dataset: { drag: 'card', id: c.id }, title: c.meta?.url || c.title },
           h('span', { class: 'glass-icon' }, favicon(c)), h('span', { class: 'glass-label' }, c.title),
@@ -331,8 +328,12 @@ function openLinkFolder(fid, fromEl) {
         hoverPreview(t, c);
         t.addEventListener('keydown', e => { if (e.key === 'Enter') previewItem(t, c.id); });
         return t;
-      }));
-    if (!items.length && !subs.length) grid.append(h('p', { class: 'glass-empty' }, 'Empty. Add something above, or drop links and files here.'));
+      }),
+      // Adding sits at the end of the grid, like the last tile in an app folder.
+      tile('link', 'Add link', () => { glass.adding = !glass.adding; paint(); }),
+      tile('upload', 'Add file', () => fileIn.click()),
+      tile('folder', 'New folder', () => addLinkFolder(f.id)));
+    if (!items.length && !subs.length) grid.prepend(h('p', { class: 'glass-empty' }, 'Nothing here yet. Add a link or a file, or drop one in.'));
     const fileRow = h('div', { class: 'glass-section glass-files' }, subs.length ? h('span', { class: 'glass-section-label' }, icon('link'), `Links & files · ${items.length}`) : null, linkBox, grid);
     panel.replaceChildren(
       h('div', { class: 'glass-top' },
@@ -367,6 +368,7 @@ function openLinkFolder(fid, fromEl) {
       fileIn);
   };
   glass = { fid, backdrop, paint, unsub: store.on(() => glass && paint()) };
+  backdrop.style.setProperty('--fc', folderTint(lfById(fid) || {}));
   document.body.append(backdrop);
   paint();
   requestAnimationFrame(() => backdrop.classList.add('in'));
@@ -1031,37 +1033,50 @@ function openFolder(fid) {
     const subs = childFolders(fid);
     const notes = folderNotes(fid).sort((a, b2) => b2.updatedAt.localeCompare(a.updatedAt));
     // The name is editable right here.
-    const name = h('input', { class: 'fv-name', value: f.name, 'aria-label': 'Folder name', spellcheck: false });
+    const name = h('input', { class: 'fv-name fv2-name', value: f.name, 'aria-label': 'Folder name', spellcheck: false });
     name.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') name.blur(); if (e.key === 'Escape') { name.value = f.name; name.blur(); } });
     name.addEventListener('change', () => { const v = name.value.trim(); if (v && v !== f.name) saveFolder(fid, { name: v }); });
-    const newFolderTile = h('button', { class: 'fv-folder fv-new-folder', type: 'button', onclick: () => addFolder(fid) }, h('span', { class: 'fv-plus' }, '+'), h('span', {}, 'New folder'));
+    box.style.setProperty('--fc', folderColor(f));
+    const count = [notes.length ? `${notes.length} note${notes.length === 1 ? '' : 's'}` : '', subs.length ? `${subs.length} folder${subs.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'Empty';
+    // Inside, everything is a tile with its label underneath, like an app folder: folders first, then notes,
+    // then the two "new" tiles at the end.
+    const subTile = sf => {
+      const inner = folderNotes(sf.id).slice(0, 4);
+      const t = h('div', { class: 'fv2-item fv2-sub', tabindex: 0, title: `Open ${sf.name}` },
+        h('span', { class: 'fv2-icon fv2-folder', style: { '--sc': folderColor(sf) } },
+          inner.length ? h('span', { class: 'fv2-mini' }, inner.map(n => h('i', { style: { background: noteColor(n) } }, n.meta?.emoji || ''))) : h('span', { class: 'fv2-folder-emoji' }, folderEmoji(sf))),
+        h('span', { class: 'fv2-label' }, sf.name),
+        h('button', { class: 'fv2-out', type: 'button', title: 'Move this folder out onto the canvas', 'aria-label': `Move ${sf.name} out`, onclick: e => { e.stopPropagation(); saveFolder(sf.id, { parentId: null, ...freeSpot() }); } }, icon('chevL')));
+      t.addEventListener('click', e => { if (e.target.closest('.fv2-out')) return; m.close(); openFolder(sf.id); });
+      t.addEventListener('keydown', e => { if (e.key === 'Enter') { m.close(); openFolder(sf.id); } });
+      return t;
+    };
+    const noteTile = n => {
+      const el = h('article', { class: 'fv2-item fv2-note', dataset: { drag: 'card', id: n.id }, tabindex: 0, title: n.title },
+        h('span', { class: 'fv2-icon', style: { '--nc': noteColor(n) } }, n.meta?.emoji || smartEmoji(n.title) || '📝'),
+        h('span', { class: 'fv2-label' }, n.title || 'Untitled'));
+      el.addEventListener('click', () => { hidePeek(); openNote(n.id); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') openNote(n.id); });
+      el.addEventListener('pointerenter', () => showPeek(el, n.id));
+      el.addEventListener('pointerleave', hidePeek);
+      return el;
+    };
+    const addTile = (ic, label, fn) => h('button', { class: 'fv2-item fv2-add', type: 'button', onclick: fn }, h('span', { class: 'fv2-icon' }, icon(ic)), h('span', { class: 'fv2-label' }, label));
+    box.className = 'folder-view fv2';
     box.replaceChildren(...[
-      path.length ? h('div', { class: 'crumbs fv-crumbs' }, path.flatMap((p, i) => [i ? h('span', { class: 'muted' }, ' › ') : null, h('button', { class: 'crumb', onclick: () => { m.close(); openFolder(p.id); } }, p.name)]).filter(Boolean), h('span', { class: 'muted' }, ' ›')) : null,
-      h('div', { class: 'fv-head' },
-        h('button', { class: 'fv-emoji', type: 'button', title: 'Change icon', 'aria-label': 'Change folder icon', onclick: e => pickEmoji(e.currentTarget, v => saveFolder(fid, { emoji: v })) }, folderEmoji(f)),
-        name,
-        // The folder's colour, right by its name: click to change it.
-        h('button', { class: 'fv-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) },
-          onclick: e => pickFolderColor(e.currentTarget, f, col => { saveFolder(fid, { color: col }); e.currentTarget.style.setProperty('--sw', col); }) }),
-        h('span', { class: 'head-spacer' }),
-        // Summarize the notes in this folder (locked ones are never read), in the same sheet as everywhere else.
-        notes.some(n => !n.meta?.locked) ? h('button', { class: 'chip fv-sum', type: 'button', title: 'Summarize the notes in this folder', onclick: () => openSummary(notes, { heading: f.name }) }, icon('sparkle'), 'Summarize') : null,
-        h('button', { class: 'icon-btn sm fv-more', type: 'button', 'aria-label': 'Folder options', title: 'Duplicate, color, delete', onclick: e => folderMenu(e.currentTarget, f) }, icon('more'))),
-      h('div', { class: 'fv-section' }, h('h4', { class: 'list-sub' }, subs.length ? `Folders · ${subs.length}` : 'Folders'),
-        h('div', { class: 'fv-folders' }, newFolderTile, ...subs.map(sf => h('div', { class: 'fv-folder', style: { '--folder': sfolderColor(f) } },
-          h('button', { class: 'fv-folder-open', onclick: () => { m.close(); openFolder(sf.id); } }, h('span', { class: 'bf-emoji' }, folderEmoji(sf)), h('span', {}, sf.name), dotsRow([...childFolders(sf.id).map(x => ({ folder: true, name: x.name, color: x.color })), ...folderNotes(sf.id)])),
-          h('button', { class: 'chip ghost', title: 'Move this folder out onto the canvas', onclick: () => saveFolder(sf.id, { parentId: null, ...freeSpot() }) }, 'Move out'))))),
-      h('div', { class: 'fv-section' }, h('h4', { class: 'list-sub' }, notes.length ? `Notes · ${notes.length} · drag one out to move it` : 'Notes'),
-        h('div', { class: 'fv-notes' }, newNoteTile(), ...notes.map(n => {
-          const el = h('article', { class: 'b-note in-folder', dataset: { drag: 'card', id: n.id }, tabindex: 0, style: { '--note': noteColor(n) } },
-            h('span', { class: 'note-emoji static' }, n.meta?.emoji || '📝'), h('span', { class: 'b-note-title' }, n.title));
-          el.addEventListener('click', () => { hidePeek(); openNote(n.id); });
-          el.addEventListener('pointerenter', () => showPeek(el, n.id));
-          el.addEventListener('pointerleave', hidePeek);
-          return el;
-        })))].filter(Boolean));
-    // "+ New note" sits first among the notes, the same way "+ New folder" leads the folders.
-    function newNoteTile() { return h('button', { class: 'b-note in-folder fv-new-note', type: 'button', onclick: () => addNote(fid) }, h('span', { class: 'note-emoji static' }, '+'), h('span', { class: 'b-note-title' }, 'New note')); }
+      h('div', { class: 'fv2-top' },
+        path.length ? h('div', { class: 'fv2-crumbs' }, path.map(p => h('button', { class: 'crumb', type: 'button', onclick: () => { m.close(); openFolder(p.id); } }, icon('chevL'), p.name))) : h('span'),
+        h('div', { class: 'fv2-actions' },
+          notes.some(n => !n.meta?.locked) ? h('button', { class: 'fv2-btn', type: 'button', title: 'Summarize the notes in this folder', onclick: () => openSummary(notes, { heading: f.name }) }, icon('sparkle'), h('span', {}, 'Summarize')) : null,
+          h('button', { class: 'fv2-btn fv2-dot', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) },
+            onclick: e => pickFolderColor(e.currentTarget, f, col => { saveFolder(fid, { color: col }); }) }),
+          h('button', { class: 'fv2-btn icon', type: 'button', 'aria-label': 'Folder options', title: 'Duplicate, colour, delete', onclick: e => folderMenu(e.currentTarget, f) }, icon('more')),
+          h('button', { class: 'fv2-btn icon', type: 'button', 'aria-label': 'Close folder', onclick: () => m.close() }, icon('x')))),
+      h('div', { class: 'fv2-head' },
+        h('button', { class: 'fv2-emoji', type: 'button', title: 'Change icon', 'aria-label': 'Change folder icon', onclick: e => pickEmoji(e.currentTarget, v => saveFolder(fid, { emoji: v })) }, folderEmoji(f)),
+        name, h('p', { class: 'fv2-count' }, count)),
+      h('div', { class: 'fv2-grid' }, ...subs.map(subTile), ...notes.map(noteTile), addTile('plus', 'New note', () => addNote(fid)), addTile('folder', 'New folder', () => addFolder(fid))),
+      !notes.length && !subs.length ? h('p', { class: 'fv2-empty' }, 'Nothing here yet. Add a note, or drag one in.') : null].filter(Boolean));
   };
   fill();
   const unsub = store.on(() => { if (!box.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') fill(); });
