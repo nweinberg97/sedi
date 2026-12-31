@@ -3,7 +3,7 @@
 // when one is on), and turns plain language into changes you confirm with a tap.
 
 import * as store from './store.js';
-import { h, icon, clamp, toast, modal, renderText, todayKey, fmtMinutes, relTime, popover, closePopovers, homeSpot, flyHome } from './util.js';
+import { h, icon, clamp, toast, modal, renderText, todayKey, dateKey, fmtMinutes, relTime, popover, closePopovers, homeSpot, flyHome } from './util.js';
 import { TOOL_NAMES, typeIcon, byOrder, routeCard, flatten, trashCard } from './cards.js';
 import { navigate, revealCard } from './shell.js';
 import { available as engineAvailable, chat as engineChat, engineLabel, engineConfig, rememberAsk, forgetAsk, openEnginesPanel } from './engines.js';
@@ -20,7 +20,7 @@ import { tick } from './sound.js';
 import { parseCommands, looksLikeCommand } from './commands.js';
 import { openUnload } from './unload.js';
 import { learnFix, forgetFix, clearFixes, listFixes } from './vocab.js';
-import { renderResults, searchCards, placeOf } from './search.js';
+import { renderResults, searchCards, placeOf, isPrivate } from './search.js';
 import { teachableText, wordsEditor } from './teach.js';
 
 let token, tray, output, input, statusEl, orb, caption, earsChip, live, modeDesc;
@@ -31,7 +31,7 @@ let vstate = 'idle';    // idle | preparing | listening | hearing | thinking
 export function buildAssistant() {
   token = h('button', { class: 'assistant-token', 'aria-label': 'Atom (⌘K to type)', title: 'Atom · Tap to open · Hold to talk until you let go · Drag to move', 'aria-expanded': 'false' }, icon('atom'));
   output = h('div', { class: 'as-output', 'aria-live': 'polite' });
-  input = h('textarea', { class: 'as-input', rows: 1, placeholder: 'Find, summarize, or change one thing', 'aria-label': 'Search, or tell Sedi what to change', autocomplete: 'off', spellcheck: 'false' });
+  input = h('textarea', { class: 'as-input', rows: 1, placeholder: 'Search, or ask for one change', 'aria-label': 'Search, or tell Sedi what to change', autocomplete: 'off', spellcheck: 'false' });
   live = h('div', { class: 'as-live', hidden: true });
   statusEl = h('span', { class: 'as-status' });
   earsChip = h('span', { class: 'as-ears' });
@@ -52,6 +52,8 @@ export function buildAssistant() {
         h('button', { class: 'icon-btn xs', 'aria-label': 'Close assistant', title: 'Close', onclick: () => toggle(false) }, icon('x')))),
     h('div', { class: 'as-modes-row' }, modes),
     modeDesc,
+    // Search, front and centre, the way Brainly's bar works: click it (or just start typing) and results drop down.
+    h('button', { class: 'as-search', type: 'button', onclick: () => setView('type') }, icon('search'), h('span', {}, 'Search everything you’ve saved'), h('kbd', {}, '⌘K')),
     live,
     output,
     h('div', { class: 'as-voice' },
@@ -59,6 +61,7 @@ export function buildAssistant() {
       h('div', { class: 'as-orb-wrap' }, orb, caption),
       h('span', { class: 'as-side', 'aria-hidden': 'true' })),
     h('form', { class: 'as-form', onsubmit: e => { e.preventDefault(); submit(input.value); } },
+      h('span', { class: 'as-form-ic', 'aria-hidden': 'true' }, icon('search')),
       input,
       h('button', { class: 'icon-btn as-mic', type: 'button', 'aria-label': 'Talk instead', title: 'Talk instead', onclick: () => { setView('voice'); talk(); } }, icon('mic')),
       h('button', { class: 'icon-btn as-send', 'aria-label': 'Send', type: 'submit' }, icon('send'))));
@@ -85,6 +88,11 @@ export function buildAssistant() {
   document.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggle(true, { view: 'type' }); }
     if (e.key === 'Escape' && !tray.hidden && !document.querySelector('.modal-backdrop, .popover')) toggle(false);
+    // Like Brainly's search: with Atom open on the mic, just start typing and it becomes a search.
+    if (!tray.hidden && tray.dataset.view === 'voice' && e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey
+      && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector('.modal-backdrop')) {
+      e.preventDefault(); setView('type'); input.focus(); input.value += e.key; input.dispatchEvent(new Event('input')); return;
+    }
     if (e.key === ' ' && !tray.hidden && tray.dataset.view === 'voice' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && !e.target.isContentEditable) { e.preventDefault(); onOrb(); }
   });
   document.addEventListener('pointerdown', e => { if (!tray.hidden && tray.dataset.view !== 'unload' && !tray.contains(e.target) && !token.contains(e.target) && !e.target.closest('.modal-backdrop, .toast, .popover')) toggle(false); });
@@ -104,17 +112,17 @@ export function buildAssistant() {
 }
 
 // ---------- Summarize: you pick exactly what Atom may read ----------
-function openPicker(start = '') {
+function openPicker(start = '', preset = [], label = '', heading = '') {
   if (output.querySelector('.as-hint')) output.replaceChildren();
   output.querySelector('.sum-pick')?.closest('.as-msg')?.remove();
-  const chosen = new Map();
+  const chosen = new Map(preset.map(c => [c.id, c]));
   const find = h('input', { class: 'field-input sm', placeholder: 'Find a note, task, goal…', 'aria-label': 'Find cards to summarize', autocomplete: 'off' });
   const list = h('div', { class: 'sum-pick-list' });
-  const go = h('button', { class: 'btn primary sm', type: 'button', disabled: true, onclick: () => { openSummary([...chosen.values()]); } }, 'Summarize');
+  const go = h('button', { class: 'btn primary sm', type: 'button', disabled: true, onclick: () => { openSummary([...chosen.values()], { heading }); } }, 'Summarize');
   const paint = () => {
     const q = find.value.trim();
     const found = q ? searchCards(q, { limit: 8 }).map(r => r.c) : [];
-    const rows = [...chosen.values(), ...found.filter(c => !chosen.has(c.id))].slice(0, 10);
+    const rows = [...chosen.values(), ...found.filter(c => !chosen.has(c.id))].slice(0, Math.max(10, chosen.size + 4));
     list.replaceChildren(...(rows.length ? rows.map(c => h('label', { class: 'sum-pick-row' },
       h('input', { type: 'checkbox', checked: chosen.has(c.id), onchange: e => { if (e.target.checked) chosen.set(c.id, c); else chosen.delete(c.id); paintGo(); } }),
       h('span', {}, h('b', {}, c.title), h('small', {}, placeOf(c)))))
@@ -122,11 +130,12 @@ function openPicker(start = '') {
   };
   const paintGo = () => { go.disabled = !chosen.size; go.textContent = chosen.size ? `Summarize ${chosen.size}` : 'Summarize'; };
   find.value = start;
+  paintGo();
   find.addEventListener('input', paint);
   find.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') toggle(false); });
   paint();
-  say(h('div', { class: 'sum-pick' }, h('p', {}, h('strong', {}, 'What should Atom summarize?'), ' Only the cards you tick are read. Locked cards never show here.'), find, list, h('div', { class: 'sum-pick-foot' }, go)));
-  setTimeout(() => find.focus(), 30);
+  say(h('div', { class: 'sum-pick' }, h('p', {}, h('strong', {}, label || 'What should Atom summarize?'), ' Only the cards you tick are read. Locked cards never show here.'), find, list, h('div', { class: 'sum-pick-foot' }, go)));
+  if (preset.length) setTimeout(() => go.focus(), 30); else setTimeout(() => find.focus(), 30);
 }
 
 // ---------- Search as you type ----------
@@ -134,7 +143,7 @@ const openResult = c => { toggle(false); revealCard(c.id); };
 function paintLive() {
   const q = input.value.trim();
   // A sentence that asks for a change, or a long one, is a request, not a search: no results under it.
-  if (q && (q.split(/\s+/).length > 6 || looksLikeCommand(q) || /^(?:summari[sz]e|sum up|recap)\b/i.test(q))) { live.hidden = true; live.replaceChildren(); live.dataset.q = q; output.hidden = false; return; }
+  if (q && (q.split(/\s+/).length > 6 || (q.split(/\s+/).length > 2 && looksLikeCommand(q)) || /^(?:summari[sz]e|sum up|recap)\b/i.test(q))) { live.hidden = true; live.replaceChildren(); live.dataset.q = q; output.hidden = false; return; }
   if (!q) { live.hidden = true; live.replaceChildren(); live.dataset.q = ''; output.hidden = false; return; }
   // Summarize only shows up once you've started: it offers to summarize what you're looking for.
   const r = renderResults(q, { onOpen: openResult });
@@ -642,6 +651,81 @@ function summary() {
   return lines.join('\n');
 }
 
+/** "My goals", "this week", "the Work board", "my Recipes folder": a group of cards to summarize, never locked ones. */
+function groupFor(phrase) {
+  const p = phrase.toLowerCase().replace(/^(?:all\s+)?(?:of\s+)?(?:my|the|this|today'?s)\s+/, '').replace(/\s+(?:board|tab|folder|column|list)$/, '').trim();
+  const ok = c => !c.meta?.archivedAt && !isPrivate(c);
+  const all = store.allCards().filter(ok);
+  const newest = list => list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const kinds = {
+    goals: ['your goals', c => c.type === 'goal'],
+    tasks: ['your open tasks', c => c.type === 'task' && c.meta?.columnId !== 'completed' && !c.meta?.done],
+    'to dos': ['your open tasks', c => c.type === 'task' && c.meta?.columnId !== 'completed' && !c.meta?.done],
+    todos: ['your open tasks', c => c.type === 'task' && c.meta?.columnId !== 'completed' && !c.meta?.done],
+    reminders: ['your open reminders', c => c.meta?.kind === 'reminder' && !c.meta?.done],
+    links: ['your links', c => c.type === 'link'],
+  };
+  if (kinds[p]) return { name: kinds[p][0], cards: newest(all.filter(kinds[p][1])) };
+  if (/^(?:today|day|schedule|plan)$/.test(p)) return { name: 'today', cards: occurrencesOn(todayKey()).map(o => o.card).filter(ok) };
+  if (/^week$/.test(p) || /^this week$/.test(phrase.toLowerCase().trim())) {
+    const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return dateKey(d); });
+    const seen = new Map(); days.forEach(k => occurrencesOn(k).forEach(o => ok(o.card) && seen.set(o.card.id, o.card)));
+    return { name: 'the next seven days', cards: [...seen.values()] };
+  }
+  const tab = store.get('boardlyTabs', []).find(t => t.name.toLowerCase() === p);
+  if (tab) return { name: `the ${tab.name} board`, cards: newest(all.filter(c => c.tool === 'boardly' && c.meta?.tabId === tab.id)) };
+  const folder = store.get('brainFolders', []).find(f => f.name.toLowerCase() === p);
+  if (folder) return { name: `the ${folder.name} folder`, cards: newest(all.filter(c => c.tool === 'brainly' && c.meta?.folderId === folder.id)) };
+  return null;
+}
+
+// ---------- Asking your notes ----------
+// A question ("what did I…", "when is…", "…?") about something you wrote gets an answer from that note, not a list.
+const QUESTION = /^(?:what|what'?s|when|where|who|which|why|how|did|do|does|is|are|was|were|can|could|should|have|has|had|tell me|remind me what)\b|\?\s*$/i;
+const ASK_STOP = new Set(['want', 'wanted', 'say', 'said', 'think', 'thought', 'tell', 'remind', 'again', 'after', 'before', 'last', 'week', 'today', 'yesterday', 'about', 'there', 'their', 'they', 'need', 'needed']);
+/** The sentences of a note that best answer a question, worked out on the device with no AI. */
+function quoteAnswer(q, cards) {
+  const terms = [...new Set((q.toLowerCase().match(/[a-z0-9']+/g) || []).filter(w => w.length > 2 && !SEARCH_STOP.has(w) && !ASK_STOP.has(w)).map(stem))];
+  const has = (s, t) => (s.toLowerCase().match(/[a-z0-9']+/g) || []).map(stem).some(w => w === t || (t.length > 3 && w.startsWith(t)));
+  let best = null;
+  cards.forEach((c, rank) => {
+    const sents = flatten(c).split(/(?<=[.!?])\s+|\n+|\s+[-•]\s+/).map(x => x.trim()).filter(x => x.split(/\s+/).length >= 2);
+    if (!sents.length) return;
+    const titleTerms = terms.filter(t => has(c.title, t));
+    const bodyTerms = titleTerms.length < terms.length ? terms.filter(t => !titleTerms.includes(t)) : terms;
+    const scored = sents.map((x, i) => ({ x, i, s: bodyTerms.filter(t => has(x, t)).length }));
+    const top = Math.max(0, ...scored.map(o => o.s));
+    const score = top * 2 + titleTerms.length * 1.5 - rank * 0.5;
+    if (!best || score > best.score) best = { card: c, score, lines: (top ? scored.filter(o => o.s === top).sort((a, b) => b.s - a.s).slice(0, 3) : scored.slice(0, 3)).sort((a, b) => a.i - b.i).map(o => o.x) };
+  });
+  return best && best.score > 0 ? { ...best, terms } : null;
+}
+async function answerFromNotes(q, hits) {
+  const cards = hits.filter(c => !isPrivate(c) && flatten(c).trim()).slice(0, 4);
+  if (!cards.length) return null;
+  const open = c => h('button', { class: 'linkish', type: 'button', onclick: () => openResult(c) }, `“${c.title}”`);
+  if (brain.isEnabled() && brain.brainState().status === 'ready') {
+    const bubble = say(h('div', { class: 'as-stream' }, h('span', { class: 'muted' }, 'Reading your notes…')));
+    try {
+      const res = await brain.askNotes(q, cards.map(c => ({ title: c.title, where: TOOL_NAMES[c.tool], text: flatten(c) })), partial => { bubble.firstChild.replaceChildren(renderText(partial)); output.scrollTop = output.scrollHeight; });
+      const used = cards.filter(c => res.text.includes(c.title)).slice(0, 2);
+      bubble.firstChild.replaceChildren(renderText(res.text), h('p', { class: 'as-sources' }, 'From ', ...(used.length ? used : cards.slice(0, 1)).flatMap((c, i) => [i ? ', ' : '', open(c)])), engineTag('Answered from your notes, on this device'));
+      return res.text;
+    } catch { bubble.remove(); }
+  }
+  const found = quoteAnswer(q, cards);
+  if (!found) return null;
+  say(h('div', { class: 'as-answer' },
+    h('p', {}, 'From your note ', open(found.card), ':'),
+    h('blockquote', { class: 'as-quote' }, found.lines.map(l => h('p', {}, l))),
+    (() => {
+      const more = cards.filter(c => c !== found.card && found.terms.some(t => (c.title.toLowerCase().match(/[a-z0-9']+/g) || []).map(stem).includes(t))).slice(0, 2);
+      return more.length ? h('div', {}, h('p', { class: 'muted small' }, 'Also related:'), itemList(more)) : null;
+    })(),
+    engineTag(brain.isEnabled() ? 'Quoted from your note while the on-device AI loads' : 'Quoted from your note, on this device')));
+  return `From your note ${found.card.title}: ${found.lines.join(' ')}`;
+}
+
 const COACH = /stuck|overwhelm|procrastinat|motivat|focus|habit|anxious|stress|can'?t start|paraly|distract|routine|tired|burn ?out|lazy|unmotivated|how (do|can|should) i|help me|advice|tips?/i;
 
 // Hellos and mic checks get a friendly hello back, never a search of your cards.
@@ -663,7 +747,13 @@ async function answer(q) {
     openPicker();
     return 'Pick what to summarize.';
   }
-  const sm = /^(?:summari[sz]e|sum up|tl;?dr|recap)\s+(?:my\s+|the\s+)?(.+?)(?:\s+(?:note|notes|card|page))?[.!?]*$/i.exec(q.trim());
+  const sm = /^(?:please\s+)?(?:summari[sz]e|sum up|tl;?dr|recap)\s+(?:my\s+|the\s+)?(.+?)(?:\s+(?:note|notes|card|page))?[.!?]*$/i.exec(q.trim());
+  const group = sm && groupFor(sm[1]);
+  if (group) {
+    if (!group.cards.length) { text = `There’s nothing in ${group.name} to summarize yet.`; say(h('p', {}, text)); return text; }
+    openPicker('', group.cards.slice(0, 20), `Summarize ${group.name}?`, group.name);
+    return `I ticked ${Math.min(group.cards.length, 20)} from ${group.name}. Untick anything you want left out, then press Summarize.`;
+  }
   if (sm) {
     const all = store.allCards();
     const card = findCard(sm[1], all.filter(c => c.tool === 'brainly' && c.type !== 'link')) || findCard(sm[1], all) || search(sm[1], 1)[0];
@@ -674,6 +764,16 @@ async function answer(q) {
     }
     say(h('p', {}, `I couldn’t find a note matching “${sm[1]}”. Try part of its title.`));
     return `I couldn’t find a note matching ${sm[1]}.`;
+  }
+  // "When is the next check-in with Priya?" is about a note; "what's next today?" is about your day.
+  const AGENDA_WORDS = new Set(['next', 'today', 'agenda', 'schedule', 'plan', 'plate', 'coming', 'tonight', 'morning', 'afternoon', 'tomorrow']);
+  const aboutSomething = QUESTION.test(q.trim()) && (lower.match(/[a-z0-9']+/g) || []).some(w => w.length > 2 && !SEARCH_STOP.has(w) && !ASK_STOP.has(w) && !AGENDA_WORDS.has(w) && !/^(?:what'?s|my|up|left|have|got)$/.test(w));
+  if (aboutSomething) {
+    const early = search(q).filter(c => !isPrivate(c));
+    if (early.length && !COACH.test(q)) {
+      const said = await answerFromNotes(q, early);
+      if (said) return said;
+    }
   }
   if (/\b(next|today|agenda|schedule|plan for|on my plate)\b/.test(lower)) {
     const items = nextUpItems(5);
@@ -686,13 +786,13 @@ async function answer(q) {
     say(renderText(text));
     return text.replace(/\*\*/g, '');
   }
-  const hits = search(q);
+  const hits = search(q).filter(c => !isPrivate(c));
   rememberAsk(q, hits.map(c => ({ title: c.title, where: TOOL_NAMES[c.tool], text: flatten(c) })));
   // A non-default engine (Claude key, OpenAI-compatible, Ollama) answers with your matching cards as context.
   if (engineConfig().active !== 'local' && engineAvailable()) {
     const bubble = say(h('div', { class: 'as-stream' }, h('span', { class: 'muted' }, `Asking ${engineLabel()}…`)));
     try {
-      const ctx = hits.slice(0, 6).map(c => `- ${c.title} (${TOOL_NAMES[c.tool]})${flatten(c) ? `: ${flatten(c).slice(0, 200)}` : ''}`).join('\n');
+      const ctx = hits.slice(0, 6).map(c => `- ${c.title} (${TOOL_NAMES[c.tool]})${flatten(c) ? `: ${flatten(c).slice(0, QUESTION.test(q) ? 1200 : 200)}` : ''}`).join('\n');
       const r = await engineChat({
         system: `You are the assistant inside Sedi, the user's personal planner (Taskly tasks, Boardly goals, Timely calendar, Brainly notes). Be brief and practical.${ctx ? `\n\nRelevant items from the user's Sedi:\n${ctx}` : ''}`,
         messages: [{ role: 'user', content: q }],
@@ -702,6 +802,11 @@ async function answer(q) {
     } catch (err) {
       bubble.firstChild.replaceChildren(h('span', { class: 'muted' }, `${engineLabel()} couldn’t answer: ${err.message || err}. Showing matches instead.`));
     }
+  }
+  // A question about something you wrote: answer it from that note.
+  if (QUESTION.test(q.trim()) && hits.length && !COACH.test(q)) {
+    const said = await answerFromNotes(q, hits);
+    if (said) return said;
   }
   // The on-device AI answers only once it's loaded; until then the reply never waits on it.
   if (brain.isEnabled() && brain.brainState().status !== 'ready' && (COACH.test(q) || !hits.length)) {
@@ -818,6 +923,24 @@ function where(c) {
   if (c.tool === 'timely') return `Timely${c.when ? ` ${whenLabel(c.when)}` : c.reminder ? ' reminders' : ''}${c.dur ? `, ${c.dur >= 60 ? `${+(c.dur / 60).toFixed(1)} hr` : `${c.dur} min`}` : ''}`;
   return TOOL_NAMES[c.tool] || c.tool;
 }
+/** For What's new: open Atom and show a feature working. ask: a question to send. unload: words to put through Unload. close: shut Atom. */
+export function atomDemo({ ask = '', unload = '', close = false } = {}) {
+  if (close) { if (!tray.hidden) toggle(false); return; }
+  if (unload) {
+    startUnload();
+    setTimeout(() => {
+      const box = tray.querySelector('.ul-type-in');
+      if (!box) return;
+      box.value = unload;
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }, 300);
+    return;
+  }
+  if (tray.hidden) toggle(true, { view: 'type', listen: false });
+  else setMode('ask');
+  if (ask) setTimeout(() => submit(ask), 120);
+}
+
 export function describe(c) {
   switch (c.kind) {
     case 'open': return `Open ${c.route[0].toUpperCase() + c.route.slice(1)}`;

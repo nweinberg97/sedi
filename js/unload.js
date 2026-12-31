@@ -9,7 +9,7 @@ import * as store from './store.js';
 import { h, icon, toast, todayKey, editInline } from './util.js';
 import { learnFromEdit } from './vocab.js';
 import { hearStream, earsNow, isMicBlocked } from './speech.js';
-import { suggest, commandFor, whenWords, tidyTitle, TYPE_LABEL, splitThoughts } from './unload-parse.js';
+import { suggest, commandFor, whenWords, tidyTitle, TYPE_LABEL, splitThoughts, dropFillers } from './unload-parse.js';
 import { teachableText } from './teach.js';
 import { parseCommands, looksLikeCommand } from './commands.js';
 import { tick } from './sound.js';
@@ -68,7 +68,8 @@ export function openUnload(host, api) {
   const clock = h('span', { class: 'ul-clock' }, '0:00');
   const status = h('span', { class: 'ul-status' }, 'Starting…');
   const toSort = h('button', { class: 'btn primary sm ul-tosort', type: 'button', hidden: true, onclick: () => addTicked() });
-  const clearBtn = h('button', { class: 'linkish ul-clear', type: 'button', hidden: true, onclick: () => clearUnfiled() }, 'Clear unfiled');
+  const clearBtn = h('button', { class: 'btn ghost xs ul-clear', type: 'button', hidden: true, title: 'Remove every line with nothing to file (you can undo)', onclick: () => clearUnfiled() }, 'Clear small talk');
+  const typeBtn = h('button', { class: 'btn ghost sm ul-typebtn', type: 'button', onclick: () => (typing ? talkMode() : typeMode(true)) }, icon('pencil'), 'Type instead');
   const live = h('p', { class: 'ul-live', 'aria-live': 'polite' });
   const feed = h('div', { class: 'ul-feed' });
   const pauseBtn = h('button', { class: 'btn ghost sm', type: 'button', onclick: () => (paused ? resume() : pause()) }, icon('stop'), 'Pause');
@@ -93,7 +94,7 @@ export function openUnload(host, api) {
       status, h('span', { class: 'head-spacer' }), clock),
     h('div', { class: 'ul-bar' }, toSort, h('span', { class: 'head-spacer' }), clearBtn),
     intro, live, feed,
-    h('div', { class: 'ul-foot' }, pauseBtn, h('span', { class: 'head-spacer' }), doneBtn),
+    h('div', { class: 'ul-foot' }, pauseBtn, typeBtn, h('span', { class: 'head-spacer' }), doneBtn),
     engineLine);
   host.append(panel);
   paintEngines();
@@ -110,7 +111,7 @@ export function openUnload(host, api) {
     toSort.textContent = ticked ? `Add ${ticked} ticked` : `${n} to review`;
     const u = unfiled().length;
     clearBtn.hidden = !u;
-    clearBtn.textContent = `Clear unfiled (${u})`;
+    clearBtn.textContent = `Clear small talk (${u})`;
   };
   const tickClock = () => {
     if (!paused && !finished) talkMs = Date.now() - startedAt;
@@ -198,7 +199,10 @@ export function openUnload(host, api) {
     } }, icon('pencil'));
     return h('div', { class: 'ul-said-row' }, p, fix);
   }
-  function addChunk(text) {
+  function addChunk(said) {
+    // Filler ("um", "uh", "you know") never reaches the page, and a line that was only filler isn't shown at all.
+    const text = dropFillers(said).replace(/^[\s,.]+|[\s,]+$/g, '');
+    if (!text || /^(?:(?:okay|ok|so|yeah|yep|right|alright|and|anyway|well|i think|i guess)[,.\s]*)*(?:that(?:'?s| is) (?:about |pretty much )?(?:it|all|everything)|that(?:'?s| is) all i(?:'ve| have)? got|i think that(?:'?s| is) it|done|nothing else)?[.!\s]*$/i.test(text)) return;
     const ctx = api.ctx();
     // A thought that changes something you already have ("move the dentist thing to my weekly plan") becomes a
     // change to approve, not a new card. Everything else is sorted into cards as before.
@@ -392,17 +396,29 @@ export function openUnload(host, api) {
   const busy = () => !finished ? chunks.some(c => !c.deleted) || openRows().length > 0 : openRows().length > 0 || (!savedNoteId && chunks.some(c => !c.deleted));
 
   // No microphone here (blocked, or the in-chat preview): Unload still works by typing. Same sorting, same cards.
-  function typeMode() {
+  // Typing is a choice too: some places aren't for talking out loud. Same sorting, same cards.
+  function talkMode() {
+    panel.querySelector('.ul-type-box')?.remove();
+    typing = false; pauseBtn.hidden = false;
+    typeBtn.replaceChildren(icon('pencil'), 'Type instead');
+    resume();
+    paintStatus();
+  }
+  function typeMode(chosen = false) {
     if (panel.querySelector('.ul-type-box')) return;
-    const box = h('textarea', { class: 'field-input ul-type-in', rows: 2, placeholder: 'Type it all out. Press Enter after each thought.', 'aria-label': 'Type a thought' });
+    if (chosen) pause();
+    const box = h('textarea', { class: 'field-input ul-type-in', rows: 3, placeholder: 'Type or paste it all. Press Enter after a thought, or paste a whole paragraph.', 'aria-label': 'Type a thought' });
     box.addEventListener('keydown', e => {
       e.stopPropagation();
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const t = box.value.trim(); if (t) { addChunk(t); box.value = ''; } }
     });
-    const note = window.SEDI_SANDBOX ? 'Voice works in the real Sedi app. Here, type it out.' : 'The microphone is blocked, so type it out (or allow the mic and tap Resume).';
-    live.after(h('div', { class: 'ul-type-box' }, h('p', { class: 'muted small' }, note), box));
-    paused = true; typing = true; panel.dataset.state = 'paused'; paintStatus();
-    pauseBtn.hidden = !!window.SEDI_SANDBOX;
+    const note = chosen ? null : window.SEDI_SANDBOX ? 'Voice works in the real Sedi app. Here, type it out.' : 'The microphone is blocked, so type it out (or allow the mic and tap Talk instead).';
+    live.after(h('div', { class: 'ul-type-box' }, note ? h('p', { class: 'muted small' }, note) : null, box));
+    paused = true; typing = true; panel.dataset.state = 'paused';
+    typeBtn.replaceChildren(icon('mic'), 'Talk instead');
+    typeBtn.hidden = !chosen && (!!window.SEDI_SANDBOX || !earsNow() || isMicBlocked());
+    pauseBtn.hidden = true;
+    paintStatus();
     setTimeout(() => box.focus(), 30);
   }
   if (!earsNow() || isMicBlocked()) { typeMode(); return { stop: close, pause() {}, resume() {}, finish, busy }; }

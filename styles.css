@@ -116,7 +116,7 @@ body[data-route="home"] .topbar { background: rgba(255, 255, 255, 0.14); border-
 /* ---------- View host ---------- */
 .view-host {
   position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0;
-  padding: 18px 84px 76px 32px;
+  padding: 18px 84px 90px 32px;
 }
 .view-host.enter > * { animation: viewIn 0.28s var(--ease); }
 @keyframes viewIn { from { opacity: 0; transform: translateY(4px); } }
@@ -258,7 +258,7 @@ body.is-dragging .universal.open .universal-panel { pointer-events: auto; }
 
 /* ---------- Assistant ---------- */
 .assistant-token {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 47;
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 47;
   width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; touch-action: none;
   background: rgba(255, 255, 255, 0.92); border: 1px solid var(--line); box-shadow: var(--shadow-2); color: var(--ink);
   cursor: grab; backdrop-filter: blur(10px);
@@ -1372,7 +1372,7 @@ button.bf-emoji:hover { background: rgba(255, 255, 255, 0.55); }
 
 /* ---------- Responsiveness + motion ---------- */
 @media (max-width: 900px) {
-  .view-host { padding: 14px 52px 76px 14px; }
+  .view-host { padding: 14px 52px 90px 14px; }
   .home-cols { grid-template-columns: 1fr; }
   .taskly-board { grid-template-columns: repeat(5, 220px); overflow-x: auto; }
   .brain-body { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; }
@@ -5055,3 +5055,376 @@ textarea.as-input { resize: none; height: auto; min-height: 34px; max-height: 96
 .sum-progress { height: 6px; border-radius: 999px; background: var(--well); overflow: hidden; }
 .sum-progress > span { display: block; height: 100%; width: 0; background: var(--ink); border-radius: inherit; transition: width .3s ease; }
 .sum-progress[hidden] { display: none; }
+
+/* Atom answering from your notes */
+.as-answer p { margin: 0 0 6px; }
+.as-quote { margin: 4px 0 8px; padding: 8px 12px; border-left: 3px solid var(--line, #ddd); background: var(--paper-2, rgba(0,0,0,.03)); border-radius: 0 8px 8px 0; }
+.as-quote p { margin: 0 0 4px; }
+.as-quote p:last-child { margin-bottom: 0; }
+.sum-list .sum-when { display: block; color: var(--faint); margin-top: 2px; }
+.sum-out .sum-bare { margin: 14px 0 0; line-height: 1.6; font-size: 13.5px; color: var(--muted); }
+.sum-bare .sum-facts-label { color: var(--ink); }
+.sum-out > .sum-one:first-child { margin-top: 6px; }
+.sum-bare .sum-facts-label { margin-right: 8px; }
+
+/* Weekly and Monthly plans: a long list scrolls, and the add box stays in view. */
+.period-plan > .day-plan-head, .period-plan > .pp-progress, .period-plan > .mic-field, .period-plan > .pp-foot { flex-shrink: 0; }
+.period-plan > .day-plan-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* A routine's details: change one day, or every day */
+.scope-pick { margin-bottom: 4px; }
+.scope-pick .segmented { align-self: flex-start; }
+.scope-pick .scope-note { margin: 4px 0 0; }
+
+/* Planning: arrows at the board's edges, on hover */
+.plan { position: relative; }
+.plan-edge { position: absolute; top: 42%; z-index: 4; width: 34px; height: 34px; margin-top: -17px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .85); color: var(--muted); box-shadow: 0 4px 12px -8px rgba(17, 17, 17, 0.3); cursor: pointer;
+  opacity: 0; transform: scale(.92); transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
+.plan-edge-l { left: 4px; }
+.plan-edge-r { right: 4px; }
+.plan:hover .plan-edge:not([hidden]) { opacity: 1; transform: none; pointer-events: auto; }
+.plan-edge:hover { background: var(--well, #f5f5f4); }
+.plan-edge[hidden] { display: none; }
+body.is-dragging .plan-edge { display: none; }
+@media (hover: none) { .plan-edge { display: none; } }
+
+/* ---------- Summary: a briefing, not a list ---------- */
+.modal.sx { width: min(560px, calc(100vw - 32px)); }
+.modal.sx { position: relative; }
+.modal.sx .modal-head { position: absolute; top: 22px; right: 26px; z-index: 3; padding: 0; margin: 0; border: 0; background: none; min-height: 0; }
+.modal.sx .modal-head h3 { display: none; }
+.sx-body { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+.sx-head { position: relative; padding: 18px 20px 20px; margin: -6px -4px 0; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(120% 140% at 0% 0%, #eef2ff 0%, transparent 55%), radial-gradient(120% 140% at 100% 0%, #f6eefe 0%, transparent 60%), linear-gradient(180deg, #fbfbfd, #f5f6f9); }
+.sx-head::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid rgba(17, 17, 17, .06); pointer-events: none; }
+.sx-eyebrow { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5b5fc7; }
+.sx-eyebrow svg { width: 14px; height: 14px; animation: sxTwinkle 2.4s ease-in-out infinite; }
+.sx-eyebrow span { color: var(--faint); }
+.sx-title { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 650; letter-spacing: -.015em; color: var(--ink); }
+.sx-out { display: flex; flex-direction: column; gap: 18px; min-height: 60px; }
+.sx-block { opacity: 0; transform: translateY(6px); animation: sxIn .45s cubic-bezier(.2, .7, .2, 1) forwards; animation-delay: calc(var(--i, 0) * 90ms); }
+.sx-label { margin: 0 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+.sx-tldr { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); letter-spacing: -.005em; }
+.sx-tldr p { margin: 0 0 6px; }
+.sx-points { margin: 0; padding: 0; list-style: none; counter-reset: sx; display: flex; flex-direction: column; gap: 10px; }
+.sx-points li { counter-increment: sx; position: relative; padding-left: 34px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.sx-points li::before { content: counter(sx); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; font-weight: 600; color: #5b5fc7; background: #eef0ff; }
+.sx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sx-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--well); font-size: 13px; color: var(--ink); }
+.sx-chip svg { width: 13px; height: 13px; color: #5b5fc7; }
+.sx-chip.plain { background: #fff; border: 1px solid var(--line-2); color: var(--ink-2); }
+.sx-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sx-stats > div { padding: 12px 14px; border-radius: 14px; background: var(--well); display: flex; flex-direction: column; gap: 2px; }
+.sx-stats strong { font-size: 24px; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; }
+.sx-stats span { font-size: 12.5px; color: var(--muted); }
+.sx-coming, .sx-cards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.sx-coming li { display: flex; align-items: center; gap: 12px; }
+.sx-date { flex: none; width: 44px; height: 46px; border-radius: 12px; border: 1px solid var(--line-2); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.sx-date b { font-size: 17px; font-weight: 650; }
+.sx-date small { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: #c0504d; margin-top: 3px; }
+.sx-what { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; font-weight: 550; }
+.sx-what small, .sx-cards small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.sx-cards li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: #fff; }
+.sx-cards li > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sx-cards b { font-size: 14px; font-weight: 600; }
+.sx-ic { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--well); color: var(--ink-2); }
+.sx-ic svg { width: 15px; height: 15px; }
+.sx-note { margin: 0; font-size: 13px; color: var(--muted); }
+.sx-foot { display: flex; align-items: center; gap: 7px; margin: 2px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--faint); }
+.sx-foot svg { width: 14px; height: 14px; flex: none; }
+.sx-skeleton { display: flex; flex-direction: column; gap: 10px; }
+.sx-skeleton i { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--well) 0%, var(--well-2) 40%, var(--well) 80%); background-size: 200% 100%; animation: sxShimmer 1.3s linear infinite; }
+.sx-skeleton i.short { width: 60%; }
+@keyframes sxIn { to { opacity: 1; transform: none; } }
+@keyframes sxShimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes sxTwinkle { 0%, 100% { transform: rotate(0) scale(1); opacity: 1; } 50% { transform: rotate(45deg) scale(.85); opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .sx-block { animation: none; opacity: 1; transform: none; } .sx-eyebrow svg, .sx-skeleton i { animation: none; } }
+@media (max-width: 560px) { .sx-title { font-size: 19px; } .sx-tldr { font-size: 16.5px; } .sx-stats strong { font-size: 20px; } }
+
+/* What's new: Show me, and the sandbox tour bar */
+.wn-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
+.wn-actions .wn-ok { margin-top: 0; align-self: auto; }
+.wn-show { height: 28px; padding: 0 12px; border-radius: 999px; background: #eef1fd; color: #3f56c9; font-size: var(--fs-xs); font-weight: 600; }
+.wn-show:hover { background: #e2e7fc; }
+.wn-tour { position: fixed; left: 50%; top: 10px; z-index: 320; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 999px;
+  background: rgba(17, 17, 17, .92); color: #fff; box-shadow: 0 18px 40px -14px rgba(8, 12, 40, .55); font-size: 13px;
+  transform: translate(-50%, -16px); opacity: 0; transition: opacity .3s ease, transform .4s cubic-bezier(.2, .9, .25, 1); }
+.wn-tour.in { transform: translate(-50%, 0); opacity: 1; }
+.wn-tour-label { white-space: nowrap; color: rgba(255, 255, 255, .7); }
+.wn-tour-label b { color: #fff; font-weight: 600; }
+.wn-dots { display: flex; gap: 4px; }
+.wn-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .25); transition: background .2s, width .2s; }
+.wn-dots i.past { background: rgba(255, 255, 255, .55); }
+.wn-dots i.on { width: 16px; border-radius: 3px; background: #fff; }
+.wn-tour-btn { height: 30px; padding: 0 14px; border-radius: 999px; color: #fff; background: rgba(255, 255, 255, .12); font-size: 13px; font-weight: 500; }
+.wn-tour-btn:disabled { opacity: .35; }
+.wn-tour-btn.primary { background: #fff; color: #111; }
+.wn-tour-x { width: 30px; height: 30px; border-radius: 50%; color: rgba(255, 255, 255, .7); font-size: 18px; line-height: 1; }
+.wn-tour-x:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+.sandbox-pill[role=button] { cursor: pointer; }
+@media (max-width: 560px) { .wn-dots { display: none; } .wn-tour { top: 54px; gap: 8px; } }
+
+/* Monthly: words instead of dots */
+.m-lines { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin-top: 2px; }
+.m-line { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 1px 6px; border-radius: 5px; font-size: 11.5px; line-height: 1.4; color: var(--ink);
+  background: var(--paper, #fff); box-shadow: inset 2px 0 0 var(--cat, var(--timely, #c29a5b)); }
+.m-line b { flex: none; font-weight: 600; font-size: 10.5px; color: var(--muted); }
+.m-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-line.is-done span { text-decoration: line-through; color: var(--faint); }
+.m-more { font-size: 11px; color: var(--muted); padding-left: 6px; }
+.month-cell.past .m-lines { opacity: .5; }
+
+/* Weekly: a day's name opens the whole day */
+.week-day-head.can-open { cursor: pointer; border-radius: 12px; transition: background .15s; }
+.week-day-head.can-open:hover { background: var(--well); }
+.week-day-head.can-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Planning: a quiet gutter on each side holds the arrows, so they never sit on a list */
+@media (hover: hover) and (min-width: 900px) { .plan { padding: 0 44px; } }
+
+/* Archive: Clear all, asked first */
+.arch-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.arch-top p { margin: 0; }
+.arch-clear { display: flex; align-items: center; gap: 6px; flex: none; }
+.arch-ask { font-size: 13px; font-weight: 550; margin-right: 2px; }
+.chip.danger { background: #c0392b; color: #fff; border-color: transparent; }
+.chip.danger:hover { background: #a93226; }
+.task-card.done .task-check.ticked { animation: none; }
+/* The little planet wherever the Universal Board is named */
+.mp-uni svg.uni-mark, .sx-ic .uni-mark-wrap svg { width: 16px; height: 16px; }
+.uni-mark-wrap { display: inline-grid; place-items: center; }
+.fv-sum { display: inline-flex; align-items: center; gap: 6px; color: #3f56c9; background: #eef1fd; border-color: transparent; font-weight: 550; }
+.fv-sum:hover { background: #e2e7fc; }
+.fv-sum svg { width: 14px; height: 14px; }
+.rich-toolbar .sum-btn { color: #3f56c9; background: #eef1fd; border-radius: 999px; font-weight: 550; }
+.rich-toolbar .sum-btn:hover { background: #e2e7fc; }
+.sx-chip small { color: var(--faint); font-size: 12px; margin-left: 2px; }
+/* Boardly goal: SMART help on request */
+.smart-row { display: flex; margin: 4px 0 2px; }
+.smart-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.smart-toggle svg { width: 14px; height: 14px; }
+.smart-toggle.on { background: var(--well); color: var(--ink); border-color: var(--line-2); }
+.smart-box .smart-why { margin: 0 0 8px; }
+/* Brainly links read as links: a link mark, the site, an arrow; the icon picks an emoji */
+.link-badge-btn { flex: none; padding: 0; border: 0; background: none; border-radius: 9px; cursor: pointer; display: grid; transition: transform .15s; }
+.link-badge-btn:hover { transform: scale(1.08); }
+.link-badge-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.link-host { display: inline-flex; align-items: center; gap: 4px; }
+.link-host .lh-ic { width: 12px; height: 12px; flex: none; color: #5a8fd6; }
+.link-host .lh-go { color: #5a8fd6; opacity: 0; transition: opacity .15s, translate .15s; }
+.link-card.kind-link:hover .lh-go { opacity: 1; translate: 2px -1px; }
+.link-card.kind-link:hover .link-title { text-decoration: underline; text-decoration-color: rgba(90, 143, 214, .5); text-underline-offset: 3px; }
+
+/* Round 2: folder colours you can see and change. A clear swatch in a slightly deeper shade, ringed in white, that
+   grows a little on hover; the same swatch sits by the folder's name when it's open. Contents dots are a touch larger. */
+.bf-color, .fv-color { width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--sw, #A796CB) 78%, #1b1f2a);
+  box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(17, 17, 17, .22); transition: transform .15s var(--ease, ease), box-shadow .15s; }
+.bf-color:hover, .fv-color:hover, .bf-color:focus-visible, .fv-color:focus-visible { transform: scale(1.18); box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(17, 17, 17, .12), 0 2px 6px rgba(17, 17, 17, .25); }
+.bf-color { top: 12px; right: 12px; }
+.fv-color { position: relative; flex: none; margin-left: 4px; }
+.fv-color::after { content: ""; position: absolute; inset: -8px; }
+.fd { width: 8px; height: 8px; }
+.b-folder .fd, .fv-folder .fd { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+.b-folder .fd-folder, .fv-folder .fd-folder { box-shadow: inset 0 0 0 1.75px var(--dot, #A796CB), 0 0 0 1.5px rgba(255, 255, 255, .85); }
+
+/* Round 2: Brainly's notes and folders, premium and distinct.
+   A note is a clean sheet of paper: a soft sheen, a neat turned corner, no lines through the words.
+   A folder is an object you could pick up: tab and body in one, a gentle gradient, a sheet of paper peeking out. */
+.brain-canvas > .b-note, .b-note.in-folder:not(.fv-new-note) {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%);
+  background-position: 0 0; background-size: 100% 100%;
+  background-color: color-mix(in srgb, var(--note, #fff) 48%, white);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  filter: drop-shadow(0 0 .5px rgba(17, 17, 17, .18)) drop-shadow(0 2px 3px rgba(17, 17, 17, .06)) drop-shadow(0 10px 18px rgba(17, 17, 17, .07));
+  padding: 12px 12px 14px;
+}
+.brain-canvas > .b-note::after, .b-note.in-folder:not(.fv-new-note)::after {
+  width: 14px; height: 14px; border-top-left-radius: 3px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--note, #ddd) 70%, white) 50%, transparent 50%);
+  box-shadow: -1px -1px 2px rgba(17, 17, 17, .08);
+}
+.brain-canvas > .b-note:hover, .b-note.in-folder:not(.fv-new-note):hover {
+  filter: drop-shadow(0 0 .5px rgba(17, 17, 17, .2)) drop-shadow(0 4px 6px rgba(17, 17, 17, .08)) drop-shadow(0 16px 28px rgba(17, 17, 17, .1)); }
+.brain-canvas > .b-note .b-note-title { font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; color: var(--ink); }
+@media (min-width: 701px) { .brain-canvas > .b-note .b-note-snip { font-style: normal; font-size: 12px; color: color-mix(in srgb, var(--ink) 55%, transparent); } }
+
+.b-folder .bf-tab { top: -9px; width: 58px; height: 16px; border-radius: 6px 8px 0 0;
+  background: color-mix(in srgb, var(--folder) 62%, white); }
+.b-folder::before { content: ""; position: absolute; left: 40px; right: 12px; top: -5px; height: 14px; border-radius: 4px 4px 0 0;
+  background: #fff; box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 -1px 2px rgba(17, 17, 17, .04); transform: rotate(-1.2deg); }
+.b-folder .bf-body { border: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--folder) 58%, white) 0%, color-mix(in srgb, var(--folder) 34%, white) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px color-mix(in srgb, var(--folder) 45%, transparent), 0 1px 2px rgba(17, 17, 17, .06), 0 10px 22px -8px color-mix(in srgb, var(--folder) 70%, rgba(17, 17, 17, .5)); }
+.b-folder:hover .bf-body { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px color-mix(in srgb, var(--folder) 45%, transparent), 0 2px 4px rgba(17, 17, 17, .07), 0 16px 30px -10px color-mix(in srgb, var(--folder) 75%, rgba(17, 17, 17, .55)); }
+.b-folder .bf-name { font-size: 14.5px; letter-spacing: -.01em; }
+.b-folder .bf-count { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; }
+@media (max-width: 700px) { .brainly .brain-canvas > .b-folder::before { display: none; } }
+
+/* A folder inside a folder shows as a small solid rounded square in its own colour, so it reads on any tint. */
+.b-folder .fd-folder, .fv-folder .fd-folder, .lf-tile .fd-folder { background: var(--dot, #A796CB); border-radius: 2.5px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+
+/* Brainly notes: a mic on hover, bottom left, to speak words straight into the note. */
+.b-note .b-note-mic { position: absolute; left: 8px; bottom: 8px; opacity: 0; transition: opacity .15s; z-index: 2; }
+.b-note:hover .b-note-mic, .b-note:focus-within .b-note-mic, .b-note .b-note-mic:has(.on) { opacity: 1; }
+.b-note .b-note-mic .card-mic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .85);
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, .08), 0 2px 6px rgba(17, 17, 17, .1); color: var(--ink-2); }
+.b-note .b-note-mic .card-mic:hover { color: var(--ink); background: #fff; }
+.b-note .b-note-mic .card-mic.on { color: #fff; background: var(--danger); }
+.b-note .b-note-mic svg { width: 14px; height: 14px; }
+@media (hover: none) { .b-note .b-note-mic { display: none; } }
+.b-note .b-note-mic .card-tool { opacity: 1; transform: none; }
+.brain-canvas > .b-note .b-note-snip { transition: padding .15s; }
+.brain-canvas > .b-note:hover .b-note-snip, .brain-canvas > .b-note:focus-within .b-note-snip { padding-left: 28px; }
+.b-note .b-note-mic { left: 7px; bottom: 9px; }
+.b-note .b-note-mic .card-mic { width: 24px; height: 24px; }
+
+/* Atom search, like Brainly's: a clear bar under the modes; while typing, the field sits at the top and results drop below. */
+.as-search { display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; padding: 0 12px 0 14px; border-radius: 999px; text-align: left;
+  background: rgba(255, 255, 255, .9); color: var(--muted); font-size: 14px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .1), 0 1px 3px rgba(17, 17, 17, .04); transition: box-shadow .15s; }
+.as-search:hover { box-shadow: 0 0 0 1px rgba(17, 17, 17, .2), 0 2px 8px rgba(17, 17, 17, .06); color: var(--ink-2); }
+.as-search svg { width: 16px; height: 16px; flex: none; }
+.as-search span { flex: 1; }
+.as-search kbd { font: 500 11px/1 var(--font); color: var(--faint); padding: 4px 6px; border-radius: 6px; background: var(--well); }
+.assistant-tray:not([data-view="voice"]) .as-search, .assistant-tray[data-mode="unload"] .as-search { display: none; }
+@media (hover: none) { .as-search kbd { display: none; } }
+.as-form-ic { display: grid; place-items: center; color: var(--muted); align-self: center; }
+.as-form-ic svg { width: 16px; height: 16px; }
+.assistant-tray[data-view="type"] .as-form { order: -1; border-radius: 999px; padding-left: 14px; background: #fff; box-shadow: 0 0 0 1.5px var(--ink); align-items: center; }
+.assistant-tray[data-view="type"] .as-head { order: -3; }
+.assistant-tray[data-view="type"] .as-modes-row { order: -2; }
+.assistant-tray .as-form .as-input:focus, .assistant-tray .as-form .as-input:focus-visible { outline: none; box-shadow: none; }
+.assistant-tray[data-view="type"] .as-mode-desc { display: none; }
+
+/* Round 2: the note view. Formatting tools stay out of the way until you select text or press Aa;
+   the expand button makes the note fill the screen for longer writing. */
+.rich-toolbar .fmt-group { display: none; align-items: center; gap: 2px; }
+.rich-toolbar.fmt-live .fmt-group, .rich-toolbar.fmt-pinned .fmt-group { display: inline-flex; animation: fmtIn .16s var(--ease, ease); }
+@keyframes fmtIn { from { opacity: 0; transform: translateX(-4px); } }
+.aa-btn .aa { font: 600 13px/1 var(--font); letter-spacing: -.02em; }
+.rich-toolbar.fmt-pinned .aa-btn { background: var(--ink); color: #fff; }
+.note-title-row .note-expand { margin-left: 4px; flex: none; }
+.modal.note-modal { transition: width .28s var(--ease, ease), max-width .28s var(--ease, ease), height .28s var(--ease, ease); }
+.modal.note-modal.expanded { width: min(1100px, calc(100vw - 48px)); max-width: none; height: calc(100vh - 48px); height: calc(100dvh - 48px); max-height: none; display: flex; flex-direction: column; }
+.modal.note-modal.expanded .note-editor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.modal.note-modal.expanded .rich-editor { flex: 1; min-height: 0; max-height: none; overflow-y: auto; font-size: 17px; line-height: 1.7; padding: 18px max(4%, 24px); }
+.modal.note-modal.expanded .note-docs { display: none; }
+@media (max-width: 700px) { .modal.note-modal.expanded { width: 100vw; height: 100dvh; border-radius: 0; } }
+/* Boardly's note card: no inline editor, just a calm preview */
+.boardly .tile.note-card .note-preview { display: block; }
+.modal.note-modal.expanded .modal-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.modal.note-modal.expanded .modal-head, .modal.note-modal.expanded .modal-foot { flex: none; }
+.note-title-row .title-input { flex: 1; }
+
+/* Round 2: Boardly cards, clean not clunky. One calm card shape for goals, tasks and notes:
+   white, softly lifted, the type told by a small tinted icon; previews in plain muted type. */
+.boardly .board-canvas > .tile {
+  background: #fff !important; border: 0 !important; border-radius: 14px !important; padding: 11px 26px 11px 12px !important; gap: 10px;
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 1px 2px rgba(17, 17, 17, .04), 0 8px 18px -10px rgba(17, 17, 17, .16) !important;
+  transition: box-shadow .18s, transform .18s var(--ease, ease);
+}
+.boardly .board-canvas > .tile:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(17, 17, 17, .1), 0 2px 4px rgba(17, 17, 17, .05), 0 14px 26px -12px rgba(17, 17, 17, .22) !important; }
+.boardly .board-canvas > .tile .tile-title { font-size: 14px; font-weight: 600; letter-spacing: -.005em; color: var(--ink); }
+.boardly .board-canvas > .tile .card-snippet, .boardly .board-canvas > .tile .note-preview { font-style: normal !important; font-size: 12.5px; color: color-mix(in srgb, var(--ink) 52%, transparent) !important; }
+.boardly .board-canvas > .tile .tile-ic { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; }
+.boardly .board-canvas > .tile .tile-ic svg { width: 16px; height: 16px; }
+.boardly .board-canvas > .goal-card .tile-ic { color: var(--tab-color, var(--boardly)); background: color-mix(in srgb, var(--tab-color, var(--boardly)) 14%, white); }
+.boardly .board-canvas > .goal-card .tile-ic .type-icon { color: inherit !important; }
+.boardly .board-canvas > .tile .tile-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+.boardly .board-canvas > .tile .card-snippet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boardly .board-canvas > .note-card { background: linear-gradient(180deg, #fffaf0, #fff 70%) !important; }
+.boardly .board-canvas > .note-card .note-ic { color: #b8862f; background: #fbefd5; }
+.boardly .board-canvas > .note-card .note-ic .type-icon { color: inherit !important; }
+.boardly .board-canvas > .note-card .note-preview { padding-left: 38px; }
+.boardly .board-canvas > .note-card .note-toggle { opacity: 0; transition: opacity .15s; }
+.boardly .board-canvas > .note-card:hover .note-toggle, .boardly .board-canvas > .note-card:focus-within .note-toggle { opacity: 1; }
+.boardly .board-canvas > .task-card .check { width: 22px; height: 22px; }
+.boardly .board-canvas > .tile.done { opacity: .7; }
+
+/* Round 2: Timely's goal view, easier to read. The whole goal name, progress said once in words,
+   the why and the if-then plan under quiet labels, and steps in a lighter weight. */
+.goal-ct .ct-head .ct-name { white-space: normal; overflow: visible; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  font-size: 15.5px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.goal-ct .ct-head { align-items: flex-start; }
+.goal-ct .goal-stats { font-size: 12.5px; color: var(--ink-2); }
+.goal-ct .goal-stats .goal-due { font-weight: 500; }
+.goal-why { display: grid; gap: 8px; margin: 6px 0 2px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .06); }
+.gw-label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .01em; margin-bottom: 1px; }
+.gw-row p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+.goal-ct .step .pc-title { font-weight: 500; }
+.goal-ct .step-action .pc-title { color: var(--ink-2); font-weight: 400; }
+
+/* Round 2: setting a goal, faster. Quick date chips, an if/then sentence to finish, and Create goal now. */
+.wz-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.wz-chips .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.wz-if { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
+.wz-if-word { flex: none; width: 64px; padding-top: 10px; font-weight: 600; font-size: 14px; color: var(--ink-2); text-align: right; }
+.wz-if .wz-input { flex: 1; min-height: 40px; }
+.wz-now { margin-right: 2px; }
+
+/* Round 2: Focus, more intuitive. A banner says it's on, what shows and the way back; faded things keep their
+   names, and Keep brings any one back. */
+.focus-banner { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 10px 12px 10px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--timely, #c29a5b) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--timely, #c29a5b) 28%, transparent); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.focus-banner .fb-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--timely, #c29a5b); box-shadow: 0 0 0 4px color-mix(in srgb, var(--timely, #c29a5b) 22%, transparent); }
+.focus-banner .fb-text { flex: 1; }
+.focus-banner .fb-text b { color: var(--ink); }
+.focus-banner .fb-more { color: var(--muted); }
+.focus-banner .fb-off { flex: none; background: #fff; }
+.timely.focus-on .event-block.low { opacity: .55 !important; }
+.timely.focus-on .event-block.low > * { opacity: .75 !important; }
+.timely.focus-on .event-block.low:hover { opacity: .9 !important; }
+.keep-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: none; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: var(--ink); background: #fff; box-shadow: 0 0 0 1px rgba(17, 17, 17, .12), 0 2px 6px rgba(17, 17, 17, .1); z-index: 3; }
+.keep-btn svg { width: 12px; height: 12px; }
+.timely.focus-on .event-block.low:hover .keep-btn, .timely.focus-on .event-block.low:focus-within .keep-btn { display: inline-flex; opacity: 1 !important; }
+@media (hover: none) { .timely.focus-on .event-block.low .keep-btn { display: inline-flex; } }
+.timely.focus-on .allday .t-chip.low { display: inline-flex; opacity: .5; }
+
+/* Round 2: Any time lines up. It's the top row of the day itself: the same border and corners as the hours below,
+   its label in the hour-label column and its items starting exactly where the day's blocks start. */
+.timely:not(.day-touch) .day-col .allday { background: #fff; border: 1px solid color-mix(in srgb, var(--timely, #c29a5b) 32%, transparent); border-bottom: 1px solid var(--line);
+  border-radius: 20px 20px 0 0; padding: 6px 10px 6px 12px; gap: 6px; min-height: 42px; }
+.timely:not(.day-touch) .day-col .allday .allday-label { flex: none; width: 54px; padding-left: 1px; font-size: 11.5px; color: var(--muted); }
+.timely:not(.day-touch) .day-col .allday:not(.empty) + .day-scroll, body.is-dragging .timely:not(.day-touch) .day-col .allday + .day-scroll { margin-top: -10px; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+/* Round 2: Taskly cards, more professional. The same calm card as Boardly: crisp title, plain preview,
+   a finer circle, and a soft lift that deepens on hover. */
+.taskly .task-card { background: #fff; border: 0 !important; border-radius: 12px; min-height: 54px; padding: 9px 20px 9px 12px; gap: 10px;
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 1px 2px rgba(17, 17, 17, .04), 0 6px 14px -10px rgba(17, 17, 17, .18) !important; transform: none;
+  transition: box-shadow .18s, transform .18s var(--ease, ease); }
+.taskly .task-card:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(17, 17, 17, .11), 0 2px 4px rgba(17, 17, 17, .05), 0 12px 22px -12px rgba(17, 17, 17, .24) !important; }
+.taskly .task-card .task-title { font-size: 14px; font-weight: 500; letter-spacing: -.005em; color: var(--ink); }
+.taskly .task-card .card-snippet { font-style: normal !important; font-size: 12.5px; color: color-mix(in srgb, var(--ink) 50%, transparent); }
+.taskly .task-card .task-check { width: 20px; height: 20px; border-width: 1.5px; flex: none; }
+.taskly .task-card .task-check svg { width: 12px; height: 12px; }
+.taskly .task-card.due { box-shadow: 0 0 0 1.5px rgba(229, 72, 77, .5), 0 6px 14px -10px rgba(229, 72, 77, .4) !important; }
+.taskly .task-card.done .task-title { color: var(--muted); }
+
+/* Round 2: the same icon for each tool everywhere. Page titles and search groups carry the tool's own icon. */
+.view-title.has-icon { display: inline-flex; align-items: center; gap: 10px; }
+.view-title.has-icon::before { display: none; }
+.view-title .vt-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  color: color-mix(in srgb, var(--vt, var(--ink)) 80%, var(--ink)); background: color-mix(in srgb, var(--vt, var(--ink)) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vt, var(--ink)) 22%, transparent); }
+.view-title .vt-icon svg { width: 19px; height: 19px; }
+@media (max-width: 700px) { .view-title .vt-icon { width: 28px; height: 28px; border-radius: 8px; } .view-title .vt-icon svg { width: 16px; height: 16px; } }
+.sr-group h4 { display: flex; align-items: center; gap: 6px; }
+.sr-group h4 .sr-tool-ic { width: 13px; height: 13px; opacity: .8; }
+
+/* Round 2: one clear, consistent look. Every card in every tool shares these tokens: white, 12px corners,
+   a hairline edge and a soft lift that deepens on hover. Titles 14px medium, previews plain and muted. */
+:root {
+  --card-radius: 12px;
+  --card-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 1px 2px rgba(17, 17, 17, .04), 0 6px 14px -10px rgba(17, 17, 17, .18);
+  --card-shadow-hover: 0 0 0 1px rgba(17, 17, 17, .11), 0 2px 4px rgba(17, 17, 17, .05), 0 12px 22px -12px rgba(17, 17, 17, .24);
+  --card-snippet: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.plan-card, .plan-item, .step-card { background: #fff; border: 0 !important; border-radius: var(--card-radius); box-shadow: var(--card-shadow) !important; }
+.plan-card:hover, .plan-item:hover, .step-card:hover { transform: translateY(-1px); box-shadow: var(--card-shadow-hover) !important; }
+.plan-card .pc-title, .plan-item .pc-title { font-size: 14px; letter-spacing: -.005em; }
+.plan-card .card-snippet, .plan-item .card-snippet, .step-card .card-snippet { font-style: normal !important; font-size: 12.5px; color: var(--card-snippet); }
+.taskly .task-card { border-radius: var(--card-radius); box-shadow: var(--card-shadow) !important; }
+.taskly .task-card:hover { box-shadow: var(--card-shadow-hover) !important; }
+.boardly .board-canvas > .tile { box-shadow: var(--card-shadow) !important; }
+.boardly .board-canvas > .tile:hover { box-shadow: var(--card-shadow-hover) !important; }
+.card-snippet { font-style: normal; }

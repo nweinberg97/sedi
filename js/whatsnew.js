@@ -11,6 +11,96 @@ const GAP_MS = 3 * 60e3;      // at least this long between two of them
 const SETTLE_MS = 1400;       // you've been still on the page this long
 
 // Newest last. `where` is a route ('*' = anywhere); `target` is what gets the spotlight.
+// Tour steps (the sandbox's "what's new" walk-through) also carry `go` (take you there) and `show` (do it for you).
+const atom = () => import('./assistant.js');
+const view = (route, prefs = {}) => async () => {
+  if (location.hash !== `#/${route}`) { location.hash = `#/${route}`; await new Promise(r => setTimeout(r, 350)); } // a tool sets itself up when it opens
+  Object.entries(prefs).forEach(([k, v]) => store.setPref(k, typeof v === 'function' ? v() : v));
+  store.notify();
+};
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const DEC29 = [
+  { id: '2026-12-29-ask-notes', where: '*', target: '.assistant-token', go: view('home'), title: 'Ask about your notes',
+    body: 'Ask Atom a question, like “when does my car insurance renew?” It answers with the line from your note, and a link to it. Locked notes are never read.',
+    show: async () => (await atom()).atomDemo({ ask: 'when does my car insurance renew?' }) },
+  { id: '2026-12-29-sum-groups', where: '*', target: '.assistant-token', go: view('home'), title: 'Summarize a whole group',
+    body: 'Say “summarize my goals”, “my tasks”, “this week”, or a board or folder name. Atom ticks those cards for you, and you press Summarize.',
+    show: async () => (await atom()).atomDemo({ ask: 'summarize my goals' }) },
+  { id: '2026-12-29-sum-look', where: '*', target: '.assistant-token', go: view('home'), title: 'A new summary',
+    body: 'Summaries now read like a briefing: the gist first, then key points, then dates and details. For a group: counts, what’s coming up, and a line per card.',
+    show: async () => { const c = store.allCards().find(x => x.title === 'Call with Priya'); if (c) (await import('./summaries.js')).openSummary([c]); } },
+  { id: '2026-12-29-unload', where: '*', target: '.assistant-token', go: view('home'), title: 'Unload understands rambling',
+    body: 'Talk the way you think. “Um”, “uh” and “you know” never show. “The sink is leaking” becomes “Fix the sink”. “Clear small talk” removes the chit-chat in one tap, and you can switch to typing any time.',
+    show: async () => (await atom()).atomDemo({ unload: 'um okay so testing testing. I need to call the dentist on Friday, and uh the kitchen sink is leaking, and we’re out of oat milk. that’s about it' }) },
+  { id: '2026-12-29-routine-day', where: 'timely', target: '.event-block.is-routine', go: view('timely', { timelyMode: 'schedule', timelyView: 'day', timelyAnchor: tomorrow }), title: 'Change a routine for one day',
+    body: 'Open one day of a routine and choose “Just this day” or “Every day it repeats”. Dragging or stretching one day now moves only that day.',
+    show: () => document.querySelector('.event-block.is-routine')?.click() },
+  { id: '2026-12-29-plan-scroll', where: 'timely', target: '.plan-weekplan', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Long plans scroll',
+    body: 'The Weekly and Monthly plans used to cut off after about ten items, along with the box to add more. Now the list scrolls and the box stays put.',
+    show: () => { const l = document.querySelector('.plan-weekplan .day-plan-list'); l?.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); } },
+  { id: '2026-12-29-more', where: 'timely', target: '.wk-more', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Nothing hides in a full slot',
+    body: 'When a part of the day is full, “+N more” always shows. Before, it could be cut off at the bottom of the cell.',
+    show: () => document.querySelector('.wk-more')?.click() },
+  { id: '2026-12-29-month-calm', where: 'timely', target: '.month-grid', go: view('timely', { timelyMode: 'schedule', timelyView: 'month' }), title: 'A calmer month',
+    body: 'Each day now says what’s on it in words, not dots. Monthly shows only monthly routines and one-off plans. Click a day to see all of it, routines included.',
+    show: () => { const c = [...document.querySelectorAll('.month-cell.has-items:not(.past)')][1] || document.querySelector('.month-cell.has-items:not(.past)'); c?.click(); } },
+  { id: '2026-12-29-week-day', where: 'timely', target: '.week-day-head.can-open', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Open a whole day from the week',
+    body: 'Click a day’s name to scan all of it, hour by hour. The week itself stays light: daily routines live in Daily.',
+    show: () => document.querySelector('.week-day-head.can-open')?.click() },
+  { id: '2026-12-29-short', where: 'timely', target: '.event-block', go: view('timely', { timelyMode: 'schedule', timelyView: 'day', timelyAnchor: tomorrow }), title: 'Shorter lengths',
+    body: 'Open anything on your schedule and set its length to 5, 10 or 20 minutes. Dragging still moves in 15-minute steps.',
+    show: () => { document.querySelector('.event-block:not(.is-routine)')?.click(); setTimeout(() => { const sel = [...document.querySelectorAll('.modal select')].find(x => [...x.options].some(o => o.value === '10')); if (sel) { sel.value = '10'; sel.focus(); } }, 400); } },
+  { id: '2026-12-29-taskly-check', where: 'taskly', target: '.task-card .task-check', go: view('taskly'), title: 'Every task has its circle',
+    body: 'Tick any task to finish it, whichever column it’s in. In Completed the circle stays ticked: tap it and the task goes back to To do.' },
+  { id: '2026-12-29-folder-sum', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Summarize a whole folder',
+    body: 'Open a folder and press Summarize at the top. Its notes come back as one briefing, with what’s coming up. Inside a note, Summarize now stands out too.',
+    show: () => { const f = [...document.querySelectorAll('.b-folder')].find(x => /Life admin/.test(x.textContent)) || document.querySelector('.b-folder'); f?.click(); setTimeout(() => document.querySelector('.fv-sum')?.click(), 700); } },
+  { id: '2026-12-29-folder-color', where: 'brainly', target: '.b-folder .bf-color', go: view('brainly'), title: 'Folder colours you can see',
+    body: 'Each folder’s colour is now a clear swatch in its corner. Click it to pick a new one. It’s also right by the name when the folder is open, and the dots for what’s inside are easier to read.',
+    show: () => document.querySelector('.b-folder .bf-color')?.click() },
+  { id: '2026-12-29-brainly-look', where: 'brainly', target: '.brain-canvas > .b-folder', go: view('brainly'), title: 'A calmer, richer Brainly',
+    body: 'Notes are clean sheets of paper now, with nothing running through the words. Folders look like real folders, with a page peeking out, so you can tell them apart at a glance.' },
+  { id: '2026-12-29-folder-dots', where: 'brainly', target: '.brain-canvas > .b-folder .f-dots', go: view('brainly'), title: 'Dots that match what’s inside',
+    body: 'The dots on a folder now follow the same order you see when you open it, newest first. A folder inside shows as a small square in its own colour.' },
+  { id: '2026-12-29-note-mic', where: 'brainly', target: '.brain-canvas > .b-note', go: view('brainly'), title: 'Speak into a note',
+    body: 'Hover a note and a mic appears at the start of its last line. Press it and talk: your words land in the note without opening it. Inside a note, the mic now comes first on the toolbar.' },
+  { id: '2026-12-29-atom-search', where: '*', target: '.assistant-token', go: view('home'), title: 'Search from Atom',
+    body: 'Open Atom and there’s a search bar, like Brainly’s. Click it or just start typing: results drop down by tool, with your words highlighted. The mic is still right there.',
+    show: () => document.querySelector('.assistant-token')?.click() },
+  { id: '2026-12-29-board-cards', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Cleaner cards',
+    body: 'Goals, tasks and notes now share one calm card. A small tinted icon tells them apart, and long titles wrap instead of breaking off.' },
+  { id: '2026-12-29-board-note', where: 'boardly', target: '.board-canvas > .note-card', go: view('boardly'), title: 'A real note view',
+    body: 'Click a note to write in it, with the same editor as Brainly. Select words and the formatting tools appear, or press Aa to keep them out. The expand button fills the screen.',
+    show: () => document.querySelector('.board-canvas > .note-card .note-toggle')?.click() },
+  { id: '2026-12-29-goal-read', where: 'timely', target: '.goal-ct', go: view('timely', { timelyMode: 'plan', timelyPlan: 'goals' }), title: 'Goals, easier to read',
+    body: 'Each goal shows its whole name, how far along it is in plain words, and its plan under two simple labels: why it matters, and what you’ll do when it gets hard.' },
+  { id: '2026-12-29-goal-fast', where: 'timely', target: '.goal-ct', go: view('timely', { timelyMode: 'plan', timelyPlan: 'goals' }), title: 'Set a goal in seconds',
+    body: 'New goal now asks four plain questions. Tap a date like In 3 months, finish one “If … then I’ll …” sentence, and press Create goal now whenever you’ve said enough.' },
+  { id: '2026-12-29-focus-clear', where: 'timely', target: '.focus-switch', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Focus that explains itself',
+    body: 'Turn on Focus and a note says what’s showing and how much is tucked away. Faded things keep their names: hover one and press Keep to bring it back, or Show everything.' },
+  { id: '2026-12-29-anytime-line', where: 'timely', target: '.allday', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Any time, lined up',
+    body: 'The Any time row is now the top of the day itself, lined up with the hours and the blocks below it.' },
+  { id: '2026-12-29-taskly-cards', where: 'taskly', target: '.task-card', go: view('taskly'), title: 'Sharper task cards',
+    body: 'Task cards now match the rest of Sedi: a crisp title, a plain preview line, a finer circle and a soft lift when you hover.' },
+  { id: '2026-12-29-tool-icons', where: '*', target: '.view-title, .assistant-token', title: 'One icon per tool',
+    body: 'Each tool now wears the same icon everywhere: in the side rail, at the top of its page, in Move to… and in search results.' },
+  { id: '2026-12-29-one-look', where: '*', target: '.view-title', title: 'One look across Sedi',
+    body: 'Cards in every tool now share one style: white, softly lifted, with the same type and spacing. Moving between tools feels like one app.' },
+  { id: '2026-12-29-link-labels', where: 'brainly', target: '.links-dash', go: view('brainly'), title: 'Links that name themselves',
+    body: 'Paste a link anywhere in Brainly with ⌘V, or drag one onto a folder. Sedi names it from the address, on your device: the site, a readable title and an emoji. Nothing is fetched from the site.' },
+  { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
+    body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
+    show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
+  { id: '2026-12-29-link-look', where: 'brainly', target: '.link-card', go: view('brainly'), title: 'Links look like links',
+    body: 'Each link shows a link mark, its site and an arrow on hover. Click its icon to give it an emoji.',
+    show: () => document.querySelector('.link-card .link-badge-btn')?.click() },
+  { id: '2026-12-29-plan-arrows', where: 'timely', target: '.plan-viewport', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects' }), title: 'Arrows for your projects',
+    body: 'Hover over the board and quiet arrows appear in the space beside it, so every project is one click away, even without a trackpad.',
+    show: () => document.querySelector('.plan-edge-r:not([hidden])')?.click() },
+  { id: '2026-12-29-board-drop', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Cards never hide each other',
+    body: 'Drop a card right on top of another and it slides to the nearest open spot. A small overlap is fine, if you like tucking cards together.' },
+];
+
 const FEATURES = [
   { id: '2026-12-browse-help', where: '*', target: '.help-btn', title: 'Browse help by tool', body: 'Open Help to see every question, grouped by tool. Tap one and it shows you how.' },
   { id: '2026-12-restart-tour', where: '*', target: '.menu-btn', title: 'Take the tour again', body: 'Restart the tour, in this menu, brings back the numbered starter cards. Your own cards stay put.' },
@@ -20,6 +110,7 @@ const FEATURES = [
   { id: '2026-10-categories', where: 'timely', target: '.event-block', title: 'Color by part of life', body: 'Open any block and pick a category, like Health or Work, to color it.' },
   { id: '2026-10-stretch', where: 'boardly', target: '.board-canvas > .tile:not(.note-card)', title: 'Stretch a card', body: 'Drag a card’s right edge to make it wider, so a long goal reads in full.' },
   { id: '2026-10-send-list', where: 'taskly', target: '.col-head .send-list', title: 'Hand off a list', body: 'Open any column in Claude or ChatGPT with everything typed in, or copy it. You press send there.' },
+  ...DEC29,
 ];
 
 const seen = () => new Set(store.pref('seenFeatures', []));
@@ -31,6 +122,12 @@ export function initWhatsNew({ fresh = false } = {}) {
   if (store.pref('seenFeatures') == null) store.setPref('seenFeatures', fresh && !window.SEDI_SANDBOX ? FEATURES.map(f => f.id) : []);
   addEventListener('hashchange', schedule);
   schedule();
+  // Sandbox only: the Sandbox badge walks through what's new, and it plays by itself the first time.
+  if (window.SEDI_SANDBOX) {
+    const pill = document.querySelector('.sandbox-pill');
+    if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
+    if (!store.pref('tourDec29e')) setTimeout(() => { store.setPref('tourDec29e', true); playTour({ fromNew: true }); }, 1600);
+  }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
     if (!(e.shiftKey && e.code === 'KeyN') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
@@ -46,7 +143,7 @@ const busy = () => document.body.classList.contains('is-dragging') || document.q
   || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
 
 function tryShow() {
-  if (showing || Date.now() - lastShown < GAP_MS && lastShown) return;
+  if (tour || showing || Date.now() - lastShown < GAP_MS && lastShown) return;
   if (busy() || document.hidden) return schedule(4000);
   const route = document.body.dataset.route, done = seen();
   for (const f of FEATURES) {
@@ -61,7 +158,7 @@ function visible(el) {
   return r.width > 4 && r.height > 4 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el).visibility !== 'hidden';
 }
 
-function spotlight(f, el) {
+function spotlight(f, el, { inTour = false } = {}) {
   markSeen(f.id);
   lastShown = Date.now();
   const r = el.getBoundingClientRect();
@@ -73,7 +170,9 @@ function spotlight(f, el) {
   const card = h('div', { class: 'wn-card', role: 'status' },
     h('span', { class: 'wn-new' }, 'New'),
     h('strong', {}, f.title), h('p', {}, f.body),
-    h('button', { class: 'wn-ok', type: 'button' }, 'Got it'));
+    h('div', { class: 'wn-actions' },
+      inTour && f.show ? h('button', { class: 'wn-show', type: 'button' }, 'Show me') : null,
+      h('button', { class: 'wn-ok', type: 'button' }, 'Got it')));
   const layer = h('div', { class: 'wn-layer', 'aria-live': 'polite' }, ring, card);
   document.body.append(layer);
   // The card sits beside the ring, on whichever side has room.
@@ -95,6 +194,7 @@ function spotlight(f, el) {
     removeEventListener('pointerdown', close, true); removeEventListener('keydown', onKey, true); removeEventListener('resize', close);
   };
   const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter') close(); };
+  card.querySelector('.wn-show')?.addEventListener('pointerdown', e => { e.stopPropagation(); close(); setTimeout(() => f.show(), 260); }, true);
   setTimeout(() => { addEventListener('pointerdown', close, true); addEventListener('keydown', onKey, true); addEventListener('resize', close); }, 250);
   showing = { close };
 }
@@ -114,4 +214,93 @@ function demoDock(el) {
     document.body.append(click);
     setTimeout(() => click.remove(), 600);
   }).catch(() => {});
+}
+
+// ---------- The sandbox tour: every new thing, one after another, with a bar to step through ----------
+let tour = null;
+async function seedDemo() {
+  if (!store.pref('demoDec29d')) {
+    store.setPref('demoDec29d', true);
+    store.createCard({ type: 'link', tool: 'brainly', title: 'Calm design patterns', meta: { url: 'https://example.com/calm-design', host: 'example.com' } }, { silent: true, log: false });
+  }
+  if (!store.pref('demoDec29c')) {
+    store.setPref('demoDec29c', true);
+    const fid = 'demo-life-admin';
+    const folders = store.get('brainFolders', []);
+    if (!folders.some(f => f.id === fid)) store.set('brainFolders', [...folders, { id: fid, name: 'Life admin', emoji: '🗂️', parentId: null, x: 380, y: 60, color: '#8FB3E8' }]);
+    const add = p => store.createCard(p, { silent: true, log: false });
+    add({ type: 'note', tool: 'brainly', title: 'Taxes 2026', description: '<p>Accountant wants the receipts by March 15. Home office is about 12% of the apartment. Still missing the December bank statement.</p>', meta: { folderId: fid } });
+    add({ type: 'note', tool: 'brainly', title: 'Lease renewal', description: '<p>Lease ends April 30. Landlord offered a 3% increase. Ask about fixing the bathroom fan before signing.</p>', meta: { folderId: fid } });
+    add({ type: 'note', tool: 'brainly', title: 'Passport', description: '<p>Expires in August. Renewal takes about 4 weeks, so apply by June. Need two new photos.</p>', meta: { folderId: fid } });
+  }
+  if (!store.pref('demoDec29b')) {
+    store.setPref('demoDec29b', true);
+    const ahead = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const add = p => store.createCard(p, { silent: true, log: false });
+    add({ type: 'event', tool: 'timely', title: 'Pay rent', meta: { date: ahead(2), start: null, recurrence: 'monthly', itemType: 'task' } });
+    add({ type: 'event', tool: 'timely', title: 'Team sync', meta: { date: ahead(1), start: 600, dur: 30, recurrence: 'weekly', itemType: 'meeting' } });
+    add({ type: 'event', tool: 'timely', title: 'Dentist', meta: { date: ahead(3), start: 840, dur: 45, itemType: 'appointment' } });
+    add({ type: 'event', tool: 'timely', title: 'Dinner with Sam', meta: { date: ahead(3), start: 1110, dur: 90, itemType: 'meeting' } });
+    add({ type: 'event', tool: 'timely', title: 'Haircut', meta: { date: ahead(6), start: 690, dur: 30, itemType: 'appointment' } });
+    add({ type: 'event', tool: 'timely', title: 'Flight to Toronto', meta: { date: ahead(9), start: 480, dur: 300, itemType: 'event' } });
+  }
+  if (store.pref('demoDec29')) return store.notify();
+  store.setPref('demoDec29', true);
+  const add = (p, o = {}) => store.createCard(p, { silent: true, log: false, ...o });
+  add({ type: 'note', tool: 'brainly', title: 'Car stuff', description: '<p>Insurance renews on March 3. The mechanic said the brakes have about six months left. Oil change every 8,000 km.</p>' });
+  add({ type: 'note', tool: 'brainly', title: 'Call with Priya', description: '<p>Talked about the launch. Priya wants the pricing page done before the Feb 10 demo. She also asked for a one-page summary of onboarding, because the sales team keeps asking the same questions. We agreed the beta list stays small, maybe 40 people. Next check-in is Thursday at 2pm.</p>' });
+  add({ type: 'note', tool: 'brainly', title: 'Gift ideas', description: '<p>Mom: a good olive oil and the Ottolenghi cookbook. Dad: new running socks. Sam likes board games, maybe Wingspan.</p>' });
+  const t = tomorrow();
+  add({ type: 'event', tool: 'timely', title: 'Morning walk', meta: { date: t, start: 7 * 60 + 30, dur: 30, recurrence: 'daily', itemType: 'task' } });
+  ['Reply to Priya', 'Book the movers', 'Pay the phone bill', 'Call the bank', 'Order oat milk', 'Water the plants'].forEach((title, i) => add({ type: 'event', tool: 'timely', title, meta: { date: t, start: 9 * 60 + i * 15, dur: 15, itemType: 'task' } }));
+  ['Finish the pricing page', 'Onboarding one-pager', 'Pick a beta list', 'Clean the inbox', 'Plan the weekend', 'Gym three times', 'Call Mom', 'Fix the bike', 'Read 50 pages', 'Back up the laptop', 'Sort receipts', 'Buy a birthday gift', 'Book a haircut', 'Update the portfolio']
+    .forEach((title, i) => add({ type: 'task', tool: 'timely', title, meta: { board: 'weekplan', planKey: null, order: i, done: false } }));
+  const plan = store.get('planContainers', { projects: [], goals: [] });
+  const more = ['Launch', 'Move apartments', 'Taxes', 'Garden', 'Website', 'Reading list'].map((name, i) => ({ id: `demo-p${i}`, name }));
+  store.set('planContainers', { ...plan, projects: [...(plan.projects || []), ...more.filter(m => !(plan.projects || []).some(p => p.name === m.name))] });
+  store.notify();
+}
+function closeOpenThings() {
+  for (let i = 0; i < 4 && document.querySelector('.modal-backdrop'); i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  document.querySelector('.popover') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  atom().then(m => m.atomDemo({ close: true }));
+  showing?.close();
+}
+export async function playTour({ fromNew = false } = {}) {
+  if (tour) return;
+  const done = seen();
+  const first = fromNew ? Math.max(0, DEC29.findIndex(f => !done.has(f.id))) : 0;
+  await seedDemo();
+  const bar = h('div', { class: 'wn-tour', role: 'region', 'aria-label': 'What’s new' });
+  document.body.append(bar);
+  tour = { i: 0, bar };
+  requestAnimationFrame(() => bar.classList.add('in'));
+  step(first);
+}
+async function step(i) {
+  if (!tour) return;
+  tour.i = i = Math.max(0, Math.min(DEC29.length - 1, i));
+  const f = DEC29[i];
+  closeOpenThings();
+  paintBar();
+  await f.go?.();
+  let el = null;
+  for (let t = 0; t < 25 && !el; t++) { await new Promise(r => setTimeout(r, 120)); const c = document.querySelector(f.target); if (c && visible(c)) el = c; }
+  if (!tour || tour.i !== i) return;
+  if (el) spotlight(f, el, { inTour: true });
+}
+function paintBar() {
+  const { i, bar } = tour, n = DEC29.length;
+  bar.replaceChildren(
+    h('span', { class: 'wn-tour-label' }, h('b', {}, 'What’s new'), ` ${i + 1} of ${n}`),
+    h('span', { class: 'wn-dots' }, DEC29.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'past' : '' }))),
+    h('button', { class: 'wn-tour-btn', type: 'button', disabled: i === 0, onclick: e => { e.stopPropagation(); step(i - 1); } }, 'Back'),
+    h('button', { class: 'wn-tour-btn primary', type: 'button', onclick: e => { e.stopPropagation(); i < n - 1 ? step(i + 1) : endTour(); } }, i < n - 1 ? 'Next' : 'Finish'),
+    h('button', { class: 'wn-tour-x', type: 'button', 'aria-label': 'Close the tour', onclick: e => { e.stopPropagation(); endTour(); } }, '×'));
+}
+function endTour() {
+  if (!tour) return;
+  const { bar } = tour; tour = null;
+  showing?.close(); closeOpenThings();
+  bar.classList.remove('in'); setTimeout(() => bar.remove(), 300);
 }

@@ -254,12 +254,13 @@ test('Boardly: every card sits where it was put, the board fits the window, and 
   await page.evaluate(async () => {
     const store = await import('/js/store.js');
     const tab = store.get('boardlyTabs', [])[0];
+    store.allCards().filter(c => c.tool === 'boardly' && c.meta?.tabId === tab.id).forEach(c => store.deleteCard(c.id, { silent: true })); // an empty board
     const add = (title, type, x, y) => store.createCard({ title, type, tool: 'boardly', meta: { tabId: tab.id, x, y } }, { silent: true });
     add('Top goal', 'goal', 140, 30); add('Top task', 'task', 400, 30); add('Low task', 'task', 400, 1200); add('Low task 2', 'task', 400, 1300);
     store.notify();
   });
   await expect(page.locator('.board-canvas > .tile', { hasText: 'Low task 2' })).toHaveCount(1);
-  const place = title => page.evaluate(t => { const el = [...document.querySelectorAll('.board-canvas > .tile')].find(e => e.querySelector('.tile-title')?.textContent === t); return el && { x: el.offsetLeft, y: el.offsetTop, h: el.offsetHeight, pos: getComputedStyle(el).position }; }, title);
+  const place = title => page.evaluate(t => { const el = [...document.querySelectorAll('.board-canvas > .tile')].find(e => e.querySelector('.tile-title')?.textContent === t); return el && { x: el.offsetLeft, y: el.offsetTop, h: el.offsetHeight, w: el.offsetWidth, pos: getComputedStyle(el).position }; }, title);
   const board = await page.evaluate(() => { const c = document.querySelector('.board-canvas'); return { oy: getComputedStyle(c).overflowY, ch: c.clientHeight }; });
   // Task cards used to pick up Taskly's position: relative and sit in the page flow instead of where they were put.
   expect(await place('Top task')).toMatchObject({ x: 400, y: 30, pos: 'absolute' });
@@ -276,6 +277,18 @@ test('Boardly: every card sits where it was put, the board fits the window, and 
   await page.waitForTimeout(300);
   expect(await place('Top task')).toMatchObject({ x: 460, y: 190 });
   expect(await place('Top goal')).toMatchObject({ x: 140, y: 30 });
+  // Dropped right on top of another card, it slides to the nearest open spot, so neither hides the other.
+  const tg = await page.locator('.board-canvas > .tile', { hasText: 'Top goal' }).boundingBox();
+  const tt = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
+  await page.mouse.move(tt.x + 20, tt.y + 10); await page.mouse.down();
+  await page.mouse.move(tg.x + 20, tg.y + 10, { steps: 12 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  const onTop = await place('Top task'), under = await place('Top goal');
+  const ov = Math.max(0, Math.min(onTop.x + onTop.w, under.x + under.w) - Math.max(onTop.x, under.x)) * Math.max(0, Math.min(onTop.y + onTop.h, under.y + under.h) - Math.max(onTop.y, under.y));
+  expect(ov).toBeLessThanOrEqual(0.25 * under.w * under.h);
+  await page.mouse.move(onTop.x + 40 + (await page.locator('.board-canvas').boundingBox()).x, onTop.y + 20 + (await page.locator('.board-canvas').boundingBox()).y); await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 180, { steps: 12 }); await page.mouse.up();
+  await page.waitForTimeout(300);
   // Past the bottom edge: it stops at the edge, still fully on the board. Past the top: same.
   const tb = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
   const cb = await page.locator('.board-canvas').boundingBox();
@@ -607,6 +620,65 @@ test.describe('assistant', () => {
     expect(await notes()).toBe(1);
   });
 
+  test('Asking your notes gets the answer from the note, and Summarize takes a whole group', async ({ page }) => {
+    await open(page, 'home');
+    await loadFixture(page);
+    await page.evaluate(async () => {
+      const s = await import('/js/store.js');
+      s.createCard({ type: 'note', tool: 'brainly', title: 'Car stuff', description: 'Insurance renews on March 3. The mechanic said the brakes have about six months left.' });
+      s.createCard({ type: 'note', tool: 'brainly', title: 'Call with Priya', description: 'Talked about the launch. Priya wants the pricing page done before the Feb 10 demo. Next check-in is Thursday at 2pm.' });
+      s.createCard({ type: 'note', tool: 'brainly', title: 'Diary', description: 'The brakes secret', meta: { locked: true } });
+    });
+    await page.keyboard.press('ControlOrMeta+k');
+    const ask = async q => { await page.locator('.as-input').fill(q); await page.locator('.as-input').press('Enter'); };
+    await ask('when does my car insurance renew?');
+    await expect(page.locator('.as-quote').last()).toHaveText(/Insurance renews on March 3/);
+    await ask('when is the next check-in with Priya?');
+    await expect(page.locator('.as-quote').last()).toHaveText(/Thursday at 2pm/);
+    await expect(page.locator('.as-quote').last()).not.toHaveText(/Talked about/);
+    await ask('what did I say about the brakes');
+    await expect(page.locator('.as-quote').last()).toHaveText(/six months/);
+    await expect(page.locator('.as-output')).not.toContainText('secret');
+    await ask('summarize my goals');
+    await expect(page.locator('.sum-pick strong')).toHaveText('Summarize your goals?');
+    await expect(page.locator('.sum-pick-foot .btn')).toBeEnabled();
+  });
+
+  test('Unload: filler never shows, small talk clears in one tap, and you can type instead of talking', async ({ page }) => {
+    await open(page, 'home');
+    await loadFixture(page);
+    await page.evaluate(async () => (await import('/js/store.js')).setPref('hearing', 'browser'));
+    await page.evaluate(() => window.__heard.push('um okay so it is freezing today uh and I barely slept'));
+    await page.locator('.assistant-token').click();
+    await page.locator('.as-mode[data-mode="unload"]').click();
+    // A line with nothing to file shows once, without the "um" and "uh".
+    await expect(page.locator('.ul-chunk.unfiled')).toHaveCount(1);
+    await expect(page.locator('.ul-chunk.unfiled .ul-said')).not.toContainText(/\b(um|uh)\b/);
+    // Typing is a choice, not only a fallback.
+    await page.locator('.ul-typebtn').click();
+    await expect(page.locator('.ul-typebtn')).toContainText('Talk instead');
+    const box = page.locator('.ul-type-in');
+    await box.fill('like I gotta pay the hydro bill and maybe book a haircut. honestly the weather has been so nice lately');
+    await box.press('Enter');
+    await expect(page.locator('.ul-row')).toHaveCount(2);
+    await expect(page.locator('.ul-row .ul-title').first()).toHaveValue(/hydro bill|haircut/i);
+    // A line that is only filler is not shown at all.
+    await box.fill('so yeah um that is about it');
+    await box.press('Enter');
+    await box.fill("yeah that's it");
+    await box.press('Enter');
+    await expect(page.locator('.ul-chunk.unfiled')).toHaveCount(1);
+    // Small talk clears in one tap.
+    await expect(page.locator('.ul-clear')).toHaveText('Clear small talk (1)');
+    await page.locator('.ul-clear').click();
+    await expect(page.locator('.ul-chunk.unfiled')).toHaveCount(0);
+    await expect(page.locator('.ul-row')).toHaveCount(2);
+    // And back to talking.
+    await page.locator('.ul-typebtn').click();
+    await expect(page.locator('.ul-type-in')).toHaveCount(0);
+    await expect(page.locator('.ul-typebtn')).toContainText('Type instead');
+  });
+
   test('Unload: when the rules find nothing, an AI reads the thought, but only Sedi’s own actions come back', async ({ page }) => {
     let reply = 'COMMANDS:\nremind me to book the vet tomorrow at 9am';
     await page.route('http://ai.test/v1/chat/completions', r => r.fulfill({ json: { choices: [{ message: { content: reply } }] } }));
@@ -660,6 +732,43 @@ test.describe('assistant', () => {
     expect(await page.evaluate(async () => (await import('/js/store.js')).get('commandLog', []).length)).toBe(0);
     await expect(page.locator('.as-msg')).toHaveCount(0);
   });
+});
+
+test('Nothing gets lost: long plans scroll, full slots show "+N more", and one day of a routine changes alone', async ({ page }) => {
+  await open(page, 'timely');
+  const day = await page.evaluate(async () => {
+    const s = await import('/js/store.js'); const u = await import('/js/util.js');
+    const d = new Date(); d.setDate(d.getDate() + 1); const k = u.dateKey(d);
+    for (let i = 1; i <= 7; i++) s.createCard({ type: 'event', tool: 'timely', title: `Busy ${i}`, meta: { date: k, start: 540 + i * 10, dur: 10, itemType: 'task' } });
+    for (let i = 1; i <= 18; i++) s.createCard({ type: 'task', tool: 'timely', title: `Plan thing ${i}`, meta: { board: 'weekplan', planKey: null, order: i, done: false } });
+    s.createCard({ type: 'event', tool: 'timely', title: 'Morning walk', meta: { date: '2026-01-01', start: 8 * 60, dur: 30, recurrence: 'daily', itemType: 'task' } });
+    s.setPref('timelyMode', 'schedule'); s.setPref('timelyView', 'week'); s.notify();
+    return k;
+  });
+  await page.waitForTimeout(400);
+  // The weekly plan's add box stays on screen, and the list scrolls to its last item.
+  await expect(page.locator('.plan-weekplan input')).toBeInViewport();
+  await page.locator('.plan-weekplan .plan-item', { hasText: 'Plan thing 18' }).scrollIntoViewIfNeeded();
+  await expect(page.locator('.plan-weekplan .plan-item', { hasText: 'Plan thing 18' })).toBeInViewport();
+  // A full morning shows "+N more" inside its cell.
+  const more = page.locator(`.week-cell[data-date="${day}"][data-slot="morning"] .wk-more`);
+  await expect(more).toBeVisible();
+  const inside = await more.evaluate(b => b.getBoundingClientRect().bottom <= b.closest('.week-cell').getBoundingClientRect().bottom);
+  expect(inside).toBe(true);
+  // Open tomorrow's walk and change just that day.
+  await page.evaluate(async k => { const s = await import('/js/store.js'); s.setPref('timelyView', 'day'); s.setPref('timelyAnchor', k); s.notify(); }, day);
+  await page.locator('.event-block', { hasText: 'Morning walk' }).first().click();
+  await expect(page.locator('.scope-pick')).toContainText('Every day it repeats');
+  await page.locator('.modal input[type=time]').fill('09:30');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const after = await page.evaluate(async k => {
+    const t = await import('/js/timely.js'); const u = await import('/js/util.js');
+    const n = new Date(`${k}T00:00`); n.setDate(n.getDate() + 1);
+    const walk = key => t.occurrencesOn(key).filter(o => o.card.title === 'Morning walk').map(o => `${o.card.meta.recurrence ? 'routine' : 'one-off'} ${o.card.meta.start}`);
+    return { that: walk(k), next: walk(u.dateKey(n)) };
+  }, day);
+  expect(after.that).toEqual(['one-off 570']);
+  expect(after.next).toEqual(['routine 480']);
 });
 
 test('Restart the tour brings back only the starter cards; holidays and goal examples are there', async ({ page }) => {

@@ -10,10 +10,11 @@
 // AI summaries are cached on the card (meta.summary) and only redone when its text changes.
 
 import * as store from './store.js';
-import { stripHtml, hashStr, h, icon, modal, toast, fmtShortDate } from './util.js';
+import { stripHtml, hashStr, h, icon, modal, toast, fmtShortDate, uniMark } from './util.js';
 import { chat, available, engineConfig, engineLabel } from './engines.js';
 import * as brain from './brain.js';
 import { isPrivate } from './search.js';
+import { TOOL_NAMES, TOOL_ICONS } from './cards.js';
 
 const inflight = new Set();
 const isHtml = s => /<\/?[a-z][\s\S]*>/i.test(s || '');
@@ -54,7 +55,7 @@ function compress(s, max = 14) {
 const head = l => compress(l.replace(/^[-*•]\s*|^\[[ x]\]\s*|^\d+[.)]\s*/i, '').split(/:\s|\s[–—-]\s/)[0], 6);
 
 const DOW = '(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?';
-const MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*';
+const MON = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const FACTS = [
   ['date', new RegExp(`\\b(?:${DOW}|${MON}\\.? \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2} ${MON}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|today|tonight|tomorrow|next week|this week(?:end)?)\\b`, 'gi')],
   ['time', /\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b|\b\d{1,2}:\d{2}\b/gi],
@@ -113,10 +114,15 @@ export function digest(c) {
   const scored = sentences.map((s, i) => {
     const ws = words(s);
     const len = wordCount(s);
-    return { s, i, score: ws.reduce((a, w) => a + (freq[w] > 1 ? freq[w] : 0) + (titleWords.has(w) ? 2 : 0), 0) / Math.sqrt(ws.length || 1) + (i === 0 ? 1 : 0) - (len > 30 ? 1.5 : 0) };
+    // Sentences that carry a date, time, amount or name are the ones people look for later.
+    const hasFact = FACTS.some(([, re]) => new RegExp(re.source, 'i').test(s)) || /\b\d/.test(s);
+    const names = (s.slice(1).match(/\b[A-Z][a-z]{2,}/g) || []).length;
+    const thin = ws.length < 3; // "Talked about the launch."
+    return { s, i, score: ws.reduce((a, w) => a + (freq[w] > 1 ? freq[w] : 0) + (titleWords.has(w) ? 2 : 0), 0) / Math.sqrt(ws.length || 1)
+      + (i === 0 && !thin ? 1 : 0) + (hasFact ? 1.5 : 0) + Math.min(names, 2) * 0.5 - (thin ? 1.5 : 0) - (len > 30 ? 1.5 : 0) };
   });
   const best = scored.slice().sort((a, b) => b.score - a.score);
-  const keep = best.slice(0, total > 120 ? 4 : total > 60 ? 3 : 2).sort((a, b) => a.i - b.i);
+  const keep = best.slice(0, total > 120 ? 4 : total > 45 ? 3 : 2).sort((a, b) => a.i - b.i);
   const [first, ...rest] = keep.map(k => compress(k.s, 14));
   return { headline: first, points: rest, facts, short: false };
 }
@@ -284,44 +290,89 @@ function renderDigest(d) {
   ].filter(Boolean);
 }
 
-/** Show a summary of exactly these cards. Says plainly what read them: this device, or the AI engine you chose. */
-export function openSummary(cards, { title } = {}) {
+/** Show a summary of exactly these cards. Says plainly what read them: this device, or the AI engine you chose.
+ *  Laid out like a briefing: the one-line gist first, then the key points, then dates and details as chips. */
+const TOOL_ICON = TOOL_ICONS;
+const factIcon = f => (/^(?:On|Due) |\b(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d{4}-|today|tomorrow|week/i.test(f) ? 'calendar'
+  : /\d(?::\d\d)?\s?(?:am|pm)|\d:\d\d/i.test(f) ? 'clock' : /^Done$/.test(f) ? 'check' : /link/.test(f) ? 'link' : 'dot');
+const chips = facts => h('div', { class: 'sx-chips' }, facts.map(f => h('span', { class: 'sx-chip' }, icon(factIcon(f)), f)));
+const block = (i, ...kids) => h('section', { class: 'sx-block', style: { '--i': i } }, ...kids);
+const label = t => h('p', { class: 'sx-label' }, t);
+export function openSummary(cards, { title, heading } = {}) {
   const list = cards.filter(Boolean);
   if (!list.length) return;
   if (list.every(isPrivate)) { toast('That’s in a locked section, so it can’t be summarized.'); return; }
-  const status = h('p', { class: 'sum-who' }, icon('lock'), 'Reading only what you picked…');
-  const bar = h('div', { class: 'sum-progress', hidden: true }, h('span'));
-  const out = h('div', { class: 'sum-out' }, h('span', { class: 'dots-wait' }, '…'));
-  const body = h('div', { class: 'sum-body' }, status, bar, out);
-  let plain = '';
   const one = list.length === 1;
-  modal({ title: title || (one ? `Summary: ${list[0].title}` : `Summary of ${list.length} cards`), body, className: 'sum-modal',
+  const tools = [...new Set(list.map(c => c.tool))];
+  const eyebrow = h('p', { class: 'sx-eyebrow' }, icon('sparkle'), 'Summary', h('span', {}, '·'), one ? (TOOL_NAMES[list[0].tool] || 'Card') : `${list.length} cards`);
+  const head = h('header', { class: 'sx-head' }, eyebrow, h('h2', { class: 'sx-title' }, one ? list[0].title : (heading ? heading.charAt(0).toUpperCase() + heading.slice(1) : tools.length === 1 ? `Your ${TOOL_NAMES[tools[0]]} cards` : 'What you picked')));
+  const bar = h('div', { class: 'sum-progress', hidden: true }, h('span'));
+  const skeleton = h('div', { class: 'sx-skeleton', 'aria-hidden': 'true' }, h('i'), h('i'), h('i', { class: 'short' }));
+  const out = h('div', { class: 'sx-out', 'aria-live': 'polite' }, skeleton);
+  const foot = h('p', { class: 'sx-foot' }, icon('lock'), 'Reading only what you picked…');
+  const body = h('div', { class: 'sx-body' }, head, bar, out, foot);
+  let plain = '';
+  modal({ title: title || (one ? `Summary: ${list[0].title}` : `Summary of ${list.length} cards`), body, className: 'sum-modal sx',
     actions: [{ label: 'Copy', kind: 'ghost', onClick: () => { navigator.clipboard?.writeText(plain).then(() => toast('Copied')); return true; } }, { label: 'Done', kind: 'primary' }] });
   const onWho = who => {
-    if (who.kind === 'engine') status.replaceChildren(icon('sparkle'), `Sending only ${one ? 'this card' : `these ${list.length} cards`} to ${who.label}…`);
-    else if (who.setup) status.replaceChildren(icon('lock'), 'Starting Sedi’s private on-device AI. The first time it downloads once (about 1 GB), then it works offline and nothing ever leaves this device.');
-    else status.replaceChildren(icon('lock'), 'Summarizing on this device…');
+    if (who.kind === 'engine') foot.replaceChildren(icon('sparkle'), `Sending only ${one ? 'this card' : `these ${list.length} cards`} to ${who.label}…`);
+    else if (who.setup) foot.replaceChildren(icon('lock'), 'Starting Sedi’s private on-device AI. The first time it downloads once (about 1 GB), then it works offline and nothing leaves this device.');
+    else foot.replaceChildren(icon('lock'), 'Summarizing on this device…');
   };
-  const onProgress = p => { bar.hidden = false; bar.firstChild.style.width = `${Math.round((p || 0) * 100)}%`; bar.title = `${Math.round((p || 0) * 100)}%`; };
-  const onToken = t => { bar.hidden = true; status.replaceChildren(icon('lock'), 'Summarizing on this device…'); out.replaceChildren(...renderText(cleanAi(t))); };
-  summarizeCards(list, { onProgress, onToken, onWho }).then(r => {
+  const onProgress = p => { bar.hidden = false; bar.firstChild.style.width = `${Math.round((p || 0) * 100)}%`; };
+  const onToken = t => { bar.hidden = true; out.replaceChildren(block(0, h('div', { class: 'sx-tldr' }, ...renderText(cleanAi(t))))); };
+  const render = r => {
     bar.hidden = true;
     const parts = [];
-    if (r.overview) parts.push(h('div', { class: 'sum-overview' }, ...renderText(r.overview)));
-    if (r.items.length === 1) { const x = r.items[0]; parts.push(...(x.ai ? renderText(x.text) : renderDigest(x.digest || digest(x.c)))); }
-    else parts.push(h('ul', { class: 'sum-list' }, r.items.map(x => h('li', {}, h('b', {}, x.c.title), h('span', {}, x.ai ? x.text.split('\n')[0] : (x.digest || digest(x.c)).headline)))));
+    if (one) {
+      const x = r.items[0], d = x.digest || digest(x.c);
+      if (x.ai) {
+        const lines = String(x.text).split('\n').map(l => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+        parts.push(block(0, h('p', { class: 'sx-tldr' }, lines[0] || '')));
+        if (lines.length > 1) parts.push(block(1, label('Key points'), h('ol', { class: 'sx-points' }, lines.slice(1).map(l => h('li', {}, l)))));
+        if (d.facts.length) parts.push(block(2, label('Dates and details'), chips(d.facts)));
+        plain = lines.join('\n');
+      } else {
+        parts.push(block(0, h('p', { class: 'sx-tldr' }, d.headline)));
+        if (d.points.length) parts.push(block(1, label('Key points'), h('ol', { class: 'sx-points' }, d.points.map(p => h('li', {}, p)))));
+        if (d.facts.length) parts.push(block(2, label('Dates and details'), chips(d.facts)));
+        if (d.short && !d.points.length) parts.push(block(3, h('p', { class: 'sx-note' }, 'It’s already short, so this is most of it.')));
+        plain = [d.headline, ...d.points.map(p => `• ${p}`), d.facts.length ? `Dates and details: ${d.facts.join(', ')}` : ''].filter(Boolean).join('\n');
+      }
+    } else {
+      const rows = r.items.map(x => { const d = x.digest || digest(x.c); return { x, d, head: x.ai ? x.text.split('\n')[0] : d.headline, words: !!(x.ai || noteText(x.c) || x.c.meta?.smart?.specific) }; });
+      const dated = rows.filter(o => o.x.c.meta?.date).sort((a, b) => (a.x.c.meta.date + String(a.x.c.meta.start ?? 9999).padStart(4, '0')).localeCompare(b.x.c.meta.date + String(b.x.c.meta.start ?? 9999).padStart(4, '0')));
+      const done = rows.filter(o => o.x.c.meta?.done || o.x.c.meta?.columnId === 'completed').length;
+      const worded = rows.filter(o => o.words), bare = rows.filter(o => !o.words);
+      const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+      // Dates written in the text ("receipts by March 15") count too, so notes aren't 'without a date'.
+      const said = rows.filter(o => !o.x.c.meta?.date).flatMap(o => o.d.facts.filter(f => factIcon(f) === 'calendar' && !/^(?:On|Due) /.test(f)).slice(0, 2).map(f => ({ f, t: o.x.c.title })));
+      const withDate = dated.length + new Set(said.map(x => x.t)).size;
+      const gist = r.overview || [`${rows.length} cards`, withDate ? `${withDate} with a date${dated[0] ? `, the first is “${dated[0].x.c.title}”` : ''}` : 'none with a date yet', bare.length ? `${bare.length} still just a title` : ''].filter(Boolean).map(cap).join('. ') + '.';
+      parts.push(block(0, r.overview ? h('div', { class: 'sx-tldr' }, ...renderText(r.overview)) : h('p', { class: 'sx-tldr' }, gist)));
+      parts.push(block(1, h('div', { class: 'sx-stats' },
+        h('div', {}, h('strong', {}, rows.length), h('span', {}, 'cards')),
+        h('div', {}, h('strong', {}, withDate), h('span', {}, 'with a date')),
+        done ? h('div', {}, h('strong', {}, done), h('span', {}, 'done')) : bare.length ? h('div', {}, h('strong', {}, bare.length), h('span', {}, 'just a title')) : h('div', {}, h('strong', {}, worded.length), h('span', {}, 'with notes')))));
+      if (said.length) parts.push(block(2, label('Dates mentioned'), h('div', { class: 'sx-chips' }, said.slice(0, 8).map(x => h('span', { class: 'sx-chip' }, icon('calendar'), x.f, h('small', {}, x.t))))));
+      if (dated.length) parts.push(block(2, label('Coming up'), h('ul', { class: 'sx-coming' }, dated.slice(0, 4).map(o => {
+        const dt = new Date(`${o.x.c.meta.date}T00:00`), m = o.x.c.meta;
+        const t = m.start != null ? `${((Math.floor(m.start / 60) + 11) % 12) + 1}${m.start % 60 ? ':' + String(m.start % 60).padStart(2, '0') : ''}${m.start >= 720 ? 'pm' : 'am'}` : '';
+        return h('li', {}, h('span', { class: 'sx-date' }, h('b', {}, dt.getDate()), h('small', {}, dt.toLocaleString('en', { month: 'short' }))), h('span', { class: 'sx-what' }, o.x.c.title, t ? h('small', {}, t) : null));
+      }))));
+      if (worded.length) parts.push(block(3, label('What each one says'), h('ul', { class: 'sx-cards' }, worded.map(o => h('li', {},
+        h('span', { class: 'sx-ic' }, o.x.c.tool === 'universal' ? uniMark() : icon(TOOL_ICON[o.x.c.tool] || 'dot')), h('span', {}, h('b', {}, o.x.c.title), h('small', {}, o.head)))))));
+      if (bare.length) parts.push(block(4, label(worded.length ? 'Just a title so far' : 'Titles'), h('div', { class: 'sx-chips' }, bare.map(o => h('span', { class: 'sx-chip plain' }, o.x.c.title)))));
+      plain = [gist, ...dated.slice(0, 4).map(o => `${o.x.c.meta.date}: ${o.x.c.title}`), ...said.map(x => `${x.f}: ${x.t}`), ...worded.map(o => `${o.x.c.title}: ${o.head}`), bare.length ? `Just titles: ${bare.map(o => o.x.c.title).join(', ')}` : ''].filter(Boolean).join('\n');
+    }
+    if (r.skipped) parts.push(block(5, h('p', { class: 'sx-note' }, `${r.skipped} locked card${r.skipped === 1 ? ' was' : 's were'} left out.`)));
     out.replaceChildren(...parts);
-    plain = [r.overview, ...r.items.map(x => (one ? x.text : `${x.c.title}: ${x.ai ? x.text.split('\n')[0] : (x.digest || digest(x.c)).headline}`))].filter(Boolean).join('\n');
     const who = r.who || {};
     const aiDone = one ? r.items[0].ai : !!r.overview;
-    status.replaceChildren(icon(who.kind === 'engine' && aiDone ? 'sparkle' : 'lock'),
+    foot.replaceChildren(icon(who.kind === 'engine' && aiDone ? 'sparkle' : 'lock'),
       aiDone ? (who.kind === 'engine' ? `Summarized by ${r.by}. Only ${one ? 'this card was' : 'these cards were'} read.` : `Summarized by ${r.by}. Nothing left this device.`)
-        : r.failed ? `${whyFailed(r.failed)} So this is a quick version made without AI. Press Summarize again to retry.`
-          : one ? 'This card is short enough that it’s already its own summary.' : 'Each card in a line.');
-    if (r.skipped) out.append(h('p', { class: 'sum-skip' }, `${r.skipped} locked card${r.skipped === 1 ? ' was' : 's were'} left out.`));
-  }).catch(err => {
-    bar.hidden = true;
-    out.replaceChildren(...renderDigest(digest(list[0])));
-    status.replaceChildren(icon('lock'), `${whyFailed(err?.message || String(err))} So this is a quick version made without AI. Press Summarize again to retry.`);
-  });
+        : 'Made on this device, without AI. Nothing left it.');
+    if (r.failed && !aiDone) foot.title = whyFailed(r.failed);
+  };
+  summarizeCards(list, { onProgress, onToken, onWho }).then(render).catch(err => render({ items: list.filter(c => !isPrivate(c)).map(c => ({ c, ...summaryFor(c), ai: false })), overview: null, failed: err?.message || String(err), skipped: 0 }));
 }

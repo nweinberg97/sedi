@@ -2,9 +2,10 @@
 
 import * as store from './store.js';
 import { attachDots } from './dotfield.js';
-import { h, icon, uuid, clamp, toast, modal, popover, closePopovers, editInline, confirmModal, SOFT_COLORS, listMode } from './util.js';
+import { h, icon, uuid, clamp, toast, modal, popover, closePopovers, editInline, confirmModal, SOFT_COLORS, listMode, stripHtml } from './util.js';
+import { openNote } from './brainly.js';
 import { registerDrop, onDragStart, onDragEnd, onDragMove } from './dnd.js';
-import { routeCard, openEditor, cardChrome, openMoveDialog, notesSnippet, duplicateCard, withMic, trashCard } from './cards.js';
+import { routeCard, openEditor, cardChrome, openMoveDialog, notesSnippet, duplicateCard, withMic, trashCard, viewTitle } from './cards.js';
 import { crunch } from './sound.js';
 import { sendListButton } from './builder.js';
 
@@ -57,7 +58,7 @@ export function mount(el) {
     tool('task', 'checklist', 'Task', 'Something to tick off', 'T'),
     tool('note', 'pencil', 'Note', 'A thought or a reminder', 'N'));
   root.replaceChildren(h('div', { class: 'view boardly' },
-    h('div', { class: 'view-head' }, h('h1', { class: 'view-title' }, 'Boardly'),
+    h('div', { class: 'view-head' }, viewTitle('boardly'),
       h('p', { class: 'view-note' }, 'Shift-click or drag a box to select several, then drag them together.')),
     tabBar,
     h('div', { class: 'canvas-wrap' }, canvas, toolbar)));
@@ -160,8 +161,10 @@ registerDrop('boardly-canvas', ({ id, left, top, zone }) => {
   const w = cardW(card) || w0;
   // A card dragged on its own board lands exactly where it was seen under the pointer.
   const seen = live?.d.id === id && live.inside && live.last;
-  const y = seen ? Math.round(live.last.y) : clamp(Math.round(top), 8, maxY(hgt, zone.clientHeight));
-  const x = seen ? Math.round(live.last.x) : clamp(Math.round(left), leftLimit(y, hgt), zone.clientWidth - w - 8);
+  let y = seen ? Math.round(live.last.y) : clamp(Math.round(top), 8, maxY(hgt, zone.clientHeight));
+  let x = seen ? Math.round(live.last.x) : clamp(Math.round(left), leftLimit(y, hgt), zone.clientWidth - w - 8);
+  // Dropped right on top of another card: slide it just beside that card, so neither one hides the other.
+  if (!(group && group.d.id === id)) ({ x, y } = clearOf(id, x, y, w, zone));
   const wasHere = card.tool === 'boardly' && card.meta?.tabId === tab.id;
   if (wasHere && listMode()) return false; // phones list the board; keep the desktop layout untouched
   const dx = x - (card.meta?.x ?? x), dy = y - (card.meta?.y ?? y);
@@ -282,6 +285,36 @@ function landInTab(tabEl) {
     fly.style.opacity = '0';
   });
   setTimeout(() => fly.remove(), 380);
+}
+
+/** If a card dropped at x,y would mostly cover another card, the nearest spot beside that card instead (below, right,
+ *  above, then left). A small overlap is left alone: people tuck cards together on purpose. */
+function clearOf(id, x, y, w, zone) {
+  const dragged = zone.querySelector(`:scope > .tile[data-id="${CSS.escape(id)}"]`);
+  const h0 = dragged?.offsetHeight || 68;
+  const others = [...zone.querySelectorAll(':scope > .tile')].filter(el => el !== dragged).map(el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }));
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const me = { x, y, w, h: h0 };
+  const hit = others.find(o => overlap(me, o) > 0.5 * Math.min(o.w * o.h, w * h0));
+  if (!hit) return { x, y };
+  const W = zone.clientWidth, H = zone.clientHeight, gap = 10;
+  const tries = [{ x: hit.x, y: hit.y + hit.h + gap }, { x: hit.x + hit.w + gap, y: hit.y }, { x: hit.x, y: hit.y - h0 - gap }, { x: hit.x - w - gap, y: hit.y }];
+  for (const t of tries) {
+    const r = { ...t, w, h: h0 };
+    if (r.y < 8 || r.y + h0 > H - 8 || r.x < leftLimit(r.y, h0) || r.x + w > W - 8) continue;
+    if (!others.some(o => overlap(r, o) > 0.25 * Math.min(o.w * o.h, w * h0))) return { x: t.x, y: t.y };
+  }
+  // Crowded around it: the nearest open spot on the board.
+  let best = null;
+  for (let ty = 8; ty + h0 <= H - 8; ty += 12) {
+    for (let tx = leftLimit(ty, h0); tx + w <= W - 8; tx += 12) {
+      const r = { x: tx, y: ty, w, h: h0 };
+      if (others.some(o => overlap(r, o) > 0.25 * Math.min(o.w * o.h, w * h0))) continue;
+      const d = (tx - x) ** 2 + (ty - y) ** 2;
+      if (!best || d < best.d) best = { x: tx, y: ty, d };
+    }
+  }
+  return best ? { x: best.x, y: best.y } : { x, y };
 }
 
 /** The first spot on the board that no card covers, row by row, so a new card never lands on another. */
@@ -483,55 +516,30 @@ function titleSpan(c, { fit = true } = {}) {
 
 function tileEl(c) {
   const isGoal = c.type === 'goal';
-  const lead = isGoal ? icon('target', 'type-icon')
+  const lead = isGoal ? h('span', { class: 'tile-ic goal-ic' }, icon('target', 'type-icon'))
     : h('button', {
       class: `check ${c.meta?.done ? 'on' : ''}`, 'aria-label': c.meta?.done ? 'Mark not done' : 'Mark done', 'aria-pressed': String(!!c.meta?.done),
       onclick: e => { e.stopPropagation(); store.updateCard(c.id, { meta: { done: !c.meta?.done } }, { log: true, logLabel: c.meta?.done ? 'Reopened' : 'Completed' }); },
     }, icon('check'));
   const el = h('article', { class: `tile ${c.type}-card ${c.meta?.done ? 'done' : ''}`, dataset: { drag: 'card', id: c.id } },
-    lead, h('div', { class: 'tile-main' }, titleSpan(c), notesSnippet(c)));
+    lead, h('div', { class: 'tile-main' }, titleSpan(c, { fit: false }), notesSnippet(c)));
   cardChrome(el, c, () => (isGoal ? openSmart(c.id) : openEditor(c.id, { title: 'Task' })));
   return el;
 }
 
-// ---------- Notes: compact until opened, auto-minimize on click-away ----------
+// ---------- Notes: a clean card; open it to write, or expand it to fill the screen ----------
+// Notes open in the same note view as Brainly: rich text, formatting tools only when wanted, and an expanded mode.
 function noteEl(c) {
-  const ta = h('textarea', { class: 'note-text', rows: 1, placeholder: 'Write…', 'aria-label': 'Note text' });
-  ta.value = c.description || '';
+  const first = stripHtml(c.description || '').replace(/\s+/g, ' ').trim();
   const el = h('article', { class: 'tile note-card', dataset: { drag: 'card', id: c.id } },
     h('div', { class: 'note-head' },
-      icon('pencil', 'type-icon'), titleSpan(c, { fit: false }),
-      h('button', { class: 'icon-btn sm note-toggle', 'aria-label': 'Expand note', onclick: e => { e.stopPropagation(); el.classList.contains('open') ? collapseNote(el) : expandNote(el); } }, icon('expand'))),
-    h('div', { class: 'note-preview' }, (c.description || '').split('\n')[0] || ' '),
-    ta);
-  cardChrome(el, c, () => openEditor(c.id, { title: 'Note' }));
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, parseFloat(getComputedStyle(ta).lineHeight) * 10 + 8) + 'px'; };
-  ta.addEventListener('input', () => { grow(); store.updateCard(c.id, { description: ta.value }, { silent: true }); });
-  ta.addEventListener('keydown', e => e.stopPropagation());
-  el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) setTimeout(() => { if (!el.contains(document.activeElement)) collapseNote(el); }, 0); });
-  el._grow = grow;
+      h('span', { class: 'tile-ic note-ic' }, icon('pencil', 'type-icon')), titleSpan(c, { fit: false }),
+      h('button', { class: 'icon-btn sm note-toggle', type: 'button', 'aria-label': 'Open note full screen', title: 'Open full screen', onclick: e => { e.stopPropagation(); openNote(c.id, false, { expanded: true }); } }, icon('expand'))),
+    h('div', { class: 'note-preview' }, first || ' '));
+  cardChrome(el, c, () => openNote(c.id));
   return el;
 }
-function expandNote(el) {
-  el.classList.add('open');
-  el.querySelector('.note-toggle')?.replaceChildren(icon('minimize'));
-  const ta = el.querySelector('textarea');
-  el._grow?.();
-  ta.focus();
-  // Keep the expanded note inside the canvas.
-  const r = el.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
-  if (r.bottom > cr.bottom - 8) el.style.top = Math.max(8, cr.height - r.height - 8) + 'px';
-}
-function collapseNote(el) {
-  if (!el.classList.contains('open')) return;
-  el.classList.remove('open');
-  el.querySelector('.note-toggle')?.replaceChildren(icon('expand'));
-  const id = el.dataset.id;
-  const ta = el.querySelector('textarea');
-  const c = store.getCard(id);
-  if (c && ta.value !== c.description) store.updateCard(id, { description: ta.value }, { log: true });
-  else store.notify({ reason: 'collapse' });
-}
+function collapseNote() {} // notes no longer open inline on the board
 
 // ---------- SMART goal modal ----------
 const SMART = [
@@ -559,9 +567,17 @@ export function openSmart(id) {
     const smart = Object.fromEntries(SMART.map(([k]) => [k, fields[k].value]));
     store.updateCard(id, { title: title.value.trim() || 'Untitled goal', description: notes.value, meta: { smart } }, { log: true });
   };
+  // SMART help stays out of the way until you ask for it (or have already used it).
+  const used = SMART.some(([k]) => (s[k] || '').trim());
+  const smartBox = h('div', { class: 'smart-box', hidden: !used }, h('p', { class: 'muted small smart-why' }, 'Five quick questions that turn a wish into a plan. Answer any you like.'), grid);
+  const smartBtn = h('button', { class: `chip smart-toggle ${used ? 'on' : ''}`, type: 'button', 'aria-expanded': String(used), onclick: () => {
+    const open = smartBox.hidden; smartBox.hidden = !open; smartBtn.classList.toggle('on', open); smartBtn.setAttribute('aria-expanded', String(open));
+    smartBtn.lastChild.textContent = open ? 'Hide SMART questions' : 'Shape it with SMART';
+    if (open) setTimeout(() => fields.specific.focus(), 30);
+  } }, icon('target'), used ? 'Hide SMART questions' : 'Shape it with SMART');
   modal({
-    title: 'SMART goal', wide: true,
-    body: h('div', { class: 'editor' }, title, grid, h('label', { class: 'field-label' }, 'Notes'), notes,
+    title: 'Goal', wide: true,
+    body: h('div', { class: 'editor' }, title, h('div', { class: 'smart-row' }, smartBtn), smartBox, h('label', { class: 'field-label' }, 'Notes'), notes,
       h('p', { class: 'muted small' }, 'When it’s set, drag the goal to the Universal Board and into Timely’s Goals view to plan it out.')),
     // Duplicate and Move to save what you've typed first, so nothing is lost on the way.
     actions: [{ label: 'Delete', kind: 'ghost danger-text', onClick: () => trashCard(id) }, { label: 'Duplicate', kind: 'ghost', onClick: () => { saveSmart(); duplicateCard(id); } }, { label: 'Move to…', kind: 'ghost', onClick: () => { saveSmart(); setTimeout(() => openMoveDialog(id), 200); } }, { label: 'Cancel', kind: 'ghost' }, {

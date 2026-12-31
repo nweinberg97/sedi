@@ -258,8 +258,9 @@ Also asked as: add a note to boardly; add a task to a board; add a card in board
 
 1. Choose **Boardly** in the tool buttons (right edge, or the bottom bar on phones).
 2. Click the ⋯ Details button on a goal.
-3. Fill in Specific, Measurable, Achievable, Relevant and Time-bound.
-4. Click **Save goal**.
+3. Click **Shape it with SMART**.
+4. Fill in Specific, Measurable, Achievable, Relevant and Time-bound.
+5. Click **Save goal**.
 
 Also asked as: smart goal; fill in the smart template; make a smart goal; goal details; make my goal specific
 
@@ -319,9 +320,9 @@ Also asked as: export to google calendar; add my schedule to my calendar; sync w
 ## How to use Focus in Timely
 
 1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
-2. Click **Focus** (or press F). It hides what can wait and keeps meetings, deep work, reminders and priorities. It shows how many are hidden.
-3. To keep something in view, open it and mark it as a priority.
-4. Click **Focus** again to show everything.
+2. Click **Focus** (or press F). A note at the top of the day says it's on and what's showing: meetings, appointments, focus time, reminders and anything you chose to keep. Everything else fades but keeps its name.
+3. To keep something in view, hover a faded item and click **Keep**.
+4. Click **Show everything** in that note, or **Focus** again, to bring it all back.
 
 Also asked as: focus mode; hide what can wait; only show priorities; hide low priority; show only what matters; declutter my calendar; set priorities; mark as priority
 
@@ -487,8 +488,8 @@ Also asked as: add a project; new project; create a project
 1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
 2. Click **Planning**, then **Goals**.
 3. Click **New goal**.
-4. Fill in the Wish, Outcome, Obstacle and if-then Plan, a Deadline and up to three milestones and a next action.
-5. Click **Create goal**.
+4. Type your goal and, if you like, tap a date (In a month, In 3 months, By year end). The next questions are optional: why it matters, an "If … then I'll …" plan, and your first steps.
+5. Click **Create goal**, or **Create goal now** at any point to skip the rest.
 
 Also asked as: set a goal in timely; goal with a deadline
 
@@ -538,7 +539,8 @@ Also asked as: make a folder; create a folder; organize notes into folders; grou
 ## How to save a link
 
 1. Choose **Brainly** in the tool buttons (right edge, or the bottom bar on phones).
-2. Paste the address into **Paste a link** in the My links column and press Enter.
+2. Paste the address into **Paste a link** in the My links column and press Enter. You can also just press ⌘V (Ctrl V) anywhere in Brainly, or drag a link from your browser onto a folder.
+3. Sedi names it from the address on your device: the site, a readable title and an emoji. Double-click the name to change it.
 
 Also asked as: save a link; bookmark a website; save a website; save a url; add a link
 

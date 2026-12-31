@@ -7,7 +7,7 @@ import {
   colorFor, smartEmoji, mostCommonEmoji, prettyUrl, EMOJI_CHOICES, debounce, hashStr, listMode, safeUrl,
 } from './util.js';
 import { registerDrop, onDragStart, onDragEnd } from './dnd.js';
-import { routeCard, reorder, byOrder, openEditor, typeIcon, TOOL_NAMES, flatten, cardChrome, openMoveDialog, trashCard, landed, withMic } from './cards.js';
+import { routeCard, reorder, byOrder, openEditor, typeIcon, TOOL_NAMES, flatten, cardChrome, openMoveDialog, trashCard, landed, withMic, dictateButton, viewTitle } from './cards.js';
 import { revealCard } from './shell.js';
 import { dictate as listen, canListen } from './speech.js'; // card mics: instant browser dictation
 import { crunch } from './sound.js';
@@ -75,7 +75,7 @@ export function mount(el) {
   root.replaceChildren(h('div', { class: 'view brainly', dataset: { pane } },
     paneSwitch,
     h('div', { class: 'view-head brainly-head' },
-      h('h1', { class: 'view-title' }, 'Brainly'),
+      viewTitle('brainly'),
       h('div', { class: 'search' }, icon('search', 'search-icon'), searchInput, results),
       h('div', { class: 'brain-actions' },
         h('button', { class: 'btn primary sm', onclick: () => addNote() }, icon('plus'), 'Note'),
@@ -134,15 +134,13 @@ function favicon(c) {
     }).catch(() => {});
     return badge;
   }
-  const letter = h('span', { class: 'link-badge', style: { background: colorFor(m.host || c.title) } }, (m.host || c.title || '?')[0].toUpperCase());
-  // An icon picked from the link's own words (recipes → 🍳, flights → ✈️, GitHub → 💻…); the site icon only when nothing fits.
-  const word = smartEmoji(`${c.title} ${m.host || ''} ${(m.url || '').replace(/[/._-]+/g, ' ')}`, null);
+  const letter = h('span', { class: 'link-badge', style: { background: colorFor(m.host || c.title) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
+  // Worked out on this device from the address: the kind of site's emoji (news 📰, video 🎬, code 💻…), or one from the
+  // link's own words (recipes 🍳, flights ✈️), or the site's first letter. Nothing is ever fetched from the site itself.
+  const fromAddress = m.url ? prettyUrl(m.url).emoji : '';
+  const word = fromAddress || smartEmoji(`${c.title} ${m.host || ''} ${(m.url || '').replace(/[/._-]+/g, ' ')}`, null);
   if (word) return h('span', { class: 'link-badge word-badge', style: { '--tint': colorFor(m.host || c.title) } }, word);
-  if (!m.host) return letter;
-  // SD-L3: the site's own icon, straight from the site (no third-party lookup). Falls back to a letter.
-  const img = h('img', { class: 'link-fav', alt: '', src: `https://${m.host}/favicon.ico`, loading: 'lazy', referrerpolicy: 'no-referrer' });
-  img.addEventListener('error', () => img.replaceWith(letter));
-  return h('span', { class: 'link-badge fav-wrap' }, img);
+  return letter;
 }
 
 function renderDash() {
@@ -173,10 +171,16 @@ function renderDash() {
 function linkEl(c) {
   const m = c.meta || {};
   const kind = kindOf(c);
+  // The icon is a button: click it to pick an emoji for this link.
+  const badge = h('button', { class: 'link-badge-btn', type: 'button', title: 'Change icon', 'aria-label': `Change the icon for ${c.title}`, onclick: e => {
+    e.stopPropagation();
+    pickEmoji(e.currentTarget, v => store.updateCard(c.id, { meta: { icon: { ...(store.getCard(c.id)?.meta?.icon || {}), emoji: v } } }, { log: true, logLabel: 'Changed icon' }));
+  } }, favicon(c));
   const el = h('div', { class: `link-card kind-${kind}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: m.url || m.pdf?.name || c.title },
-    favicon(c),
+    badge,
     h('span', { class: 'link-text' }, h('span', { class: 'link-title' }, c.title),
-      h('span', { class: 'link-host' }, kind === 'pdf' ? `PDF · ${fmtSize(m.pdf.size || 0)}` : kind === 'upload' ? `${(m.upload.name.split('.').pop() || 'File').toUpperCase()} · ${fmtSize(m.upload.size || 0)}` : kind === 'text' ? 'Text file' : m.host || 'Link')));
+      h('span', { class: 'link-host' }, kind === 'link' ? icon('link', 'lh-ic') : null, kind === 'pdf' ? `PDF · ${fmtSize(m.pdf.size || 0)}` : kind === 'upload' ? `${(m.upload.name.split('.').pop() || 'File').toUpperCase()} · ${fmtSize(m.upload.size || 0)}` : kind === 'text' ? 'Text file' : m.site || (m.url ? prettyUrl(m.url).site : '') || m.host || 'Link',
+        kind === 'link' ? h('span', { class: 'lh-go', 'aria-hidden': 'true' }, '↗') : null)));
   // SD-F4 / SD-L3: a click previews; the preview has the Open button.
   el.addEventListener('click', e => { if (!e.target.closest('button')) previewItem(el, c.id); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter') previewItem(el, c.id); });
@@ -420,9 +424,8 @@ function addLink(raw, lfid = null) {
   let ok = false;
   try { const u = new URL(url); ok = !/\s/.test(raw.trim()) && /^https?:$/.test(u.protocol) && (u.hostname.includes('.') || u.hostname === 'localhost'); } catch {}
   if (!ok) { toast('That doesn’t look like a link. To save a thought, add a note instead.'); return false; }
-  const { host, title } = prettyUrl(url);
-  store.createCard({ type: 'link', tool: 'brainly', title, description: url, meta: { url, host, linkFolderId: lfid, order: links(lfid).length } });
-  return true;
+  const { host, title, site, emoji } = prettyUrl(url);
+  return store.createCard({ type: 'link', tool: 'brainly', title, description: url, meta: { url, host, site, ...(emoji ? { icon: { emoji } } : {}), linkFolderId: lfid, order: links(lfid).length } }) || true;
 }
 async function addTextFile(file, lfid = null) {
   const text = await file.text();
@@ -471,9 +474,23 @@ function setupFileDrop() {
     const all = [...e.dataTransfer.files];
     all.forEach(f => addUpload(f, target));
     const uri = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
-    if (!all.length && /^https?:\/\//i.test(uri?.trim() || '')) addLink(uri.trim().split('\n')[0]);
+    if (!all.length && /^https?:\/\//i.test(uri?.trim() || '')) {
+      const name = target ? linkFolders().find(x => x.id === target)?.name : null;
+      if (addLink(uri.trim().split('\n')[0], target)) toast(name ? `Added to ${name}` : 'Added to My links');
+    }
   });
 }
+// Paste a link anywhere in Brainly (not into a field) and it's saved to My links, with Undo.
+document.addEventListener('paste', e => {
+  if (!dash?.isConnected || document.querySelector('.modal-backdrop')) return;
+  const t = e.target;
+  if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  const text = (e.clipboardData?.getData('text/plain') || '').trim();
+  if (!/^https?:\/\/\S+$/i.test(text)) return;
+  e.preventDefault();
+  const card = addLink(text);
+  if (card) toast(`Added “${card.title || 'link'}” to My links`, { action: 'Undo', onAction: () => card.id && store.deleteCard(card.id) });
+});
 function saveLinkFolder(id, patch) { store.set('linkFolders', linkFolders().map(x => (x.id === id ? { ...x, ...patch } : x))); }
 function addLinkFolder(parentId = null) {
   const f = { id: uuid(), name: 'New folder', ...(parentId ? { parentId } : {}) };
@@ -612,6 +629,8 @@ function noteEl(c) {
     h('span', { class: 'b-note-snip' }, snip), h('span', { class: 'b-note-when' }, relTime(c.updatedAt)));
   // Duplicate on hover: the quickest way to start a new note from an old one.
   cardChrome(el, c, () => openNote(c.id), { onDuplicate: nid => { hidePeek(); duplicateNote(nid); } });
+  // Speak into a note without opening it: a mic shows on hover, at the start of the card's bottom line.
+  el.append(h('span', { class: 'b-note-mic' }, dictateButton(c.id)));
   el.removeAttribute('title');
   el.addEventListener('click', e => { if (e.sediOpened) return; if (!e.target.closest('button')) { hidePeek(); openNote(c.id); } });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openNote(c.id); });
@@ -622,7 +641,7 @@ function noteEl(c) {
 
 const folderEmoji = f => f.emoji || mostCommonEmoji(folderNotes(f.id).map(n => `${n.title} ${stripHtml(n.description)}`), '🗂️');
 function folderEl(f) {
-  const notes = folderNotes(f.id);
+  const notes = folderNotes(f.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)); // same order as inside the folder
   const subs = childFolders(f.id);
   const emoji = folderEmoji(f);
   const name = h('span', { class: 'bf-name' }, f.name);
@@ -638,7 +657,7 @@ function folderEl(f) {
     name,
     notes.length || subs.length ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: s.color })), ...notes]) : null,
     h('span', { class: 'bf-count' }, count)),
-  h('button', { class: 'bf-color', 'aria-label': 'Folder color', style: { background: f.color || '#A796CB' }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
+  h('button', { class: 'bf-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': f.color || '#A796CB' }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
   el.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openFolder(f.id); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openFolder(f.id); });
   return el;
@@ -958,7 +977,12 @@ function openFolder(fid) {
       h('div', { class: 'fv-head' },
         h('button', { class: 'fv-emoji', type: 'button', title: 'Change icon', 'aria-label': 'Change folder icon', onclick: e => pickEmoji(e.currentTarget, v => saveFolder(fid, { emoji: v })) }, folderEmoji(f)),
         name,
+        // The folder's colour, right by its name: click to change it.
+        h('button', { class: 'fv-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': f.color || '#A796CB' },
+          onclick: e => pickFolderColor(e.currentTarget, f, col => { saveFolder(fid, { color: col }); e.currentTarget.style.setProperty('--sw', col); }) }),
         h('span', { class: 'head-spacer' }),
+        // Summarize the notes in this folder (locked ones are never read), in the same sheet as everywhere else.
+        notes.some(n => !n.meta?.locked) ? h('button', { class: 'chip fv-sum', type: 'button', title: 'Summarize the notes in this folder', onclick: () => openSummary(notes, { heading: f.name }) }, icon('sparkle'), 'Summarize') : null,
         h('button', { class: 'icon-btn sm fv-more', type: 'button', 'aria-label': 'Folder options', title: 'Duplicate, color, delete', onclick: e => folderMenu(e.currentTarget, f) }, icon('more'))),
       h('div', { class: 'fv-section' }, h('h4', { class: 'list-sub' }, subs.length ? `Folders · ${subs.length}` : 'Folders'),
         h('div', { class: 'fv-folders' }, newFolderTile, ...subs.map(sf => h('div', { class: 'fv-folder', style: { '--folder': sf.color || '#A796CB' } },
@@ -1001,7 +1025,7 @@ function sanitize(html) {
 const DOC_KINDS = { gdoc: { label: 'Google Doc', test: /docs\.google\.com\/document/ }, gdrive: { label: 'Google Drive', test: /drive\.google\.com/ }, applenotes: { label: 'Apple Notes', test: /icloud\.com\/notes|^applenotes:|^mobilenotes:/ } };
 const docKind = url => Object.entries(DOC_KINDS).find(([, v]) => v.test.test(url))?.[0] || 'link';
 
-export function openNote(id, isNew = false) {
+export function openNote(id, isNew = false, { expanded = false } = {}) {
   const c = store.getCard(id);
   if (!c) return;
   const title = h('input', { class: 'field-input title-input', value: isNew ? '' : c.title, placeholder: 'Title', 'aria-label': 'Note title', 'data-navoro-id': 'note.title' });
@@ -1032,13 +1056,31 @@ export function openNote(id, isNew = false) {
       onEnd: () => { session = null; mic.classList.remove('on'); micStatus.hidden = true; interim.textContent = ''; },
     });
   }
+  // Formatting tools appear only when wanted: select some text and they show up, or press Aa to keep them out.
+  const fmtBtn = (label, ic, fn) => h('button', { class: 'tool-btn', type: 'button', 'aria-label': label, title: label, onmousedown: e => e.preventDefault(), onclick: fn }, icon(ic));
+  const fmt = h('span', { class: 'fmt-group' },
+    fmtBtn('Bold', 'bold', () => cmd('bold')), fmtBtn('Italic', 'italic', () => cmd('italic')),
+    fmtBtn('Heading', 'heading', () => cmd('formatBlock', 'H3')), fmtBtn('Bulleted list', 'list', () => cmd('insertUnorderedList')));
+  const aa = h('button', { class: 'tool-btn aa-btn', type: 'button', 'aria-label': 'Formatting', title: 'Formatting: bold, italic, heading, list', 'aria-pressed': 'false', onmousedown: e => e.preventDefault(),
+    onclick: () => { const on = !toolbar.classList.contains('fmt-pinned'); toolbar.classList.toggle('fmt-pinned', on); aa.setAttribute('aria-pressed', String(on)); } }, h('span', { class: 'aa' }, 'Aa'));
   const toolbar = h('div', { class: 'rich-toolbar' },
-    h('button', { class: 'tool-btn', 'aria-label': 'Bold', onmousedown: e => e.preventDefault(), onclick: () => cmd('bold') }, icon('bold')),
-    h('button', { class: 'tool-btn', 'aria-label': 'Italic', onmousedown: e => e.preventDefault(), onclick: () => cmd('italic') }, icon('italic')),
-    h('button', { class: 'tool-btn', 'aria-label': 'Heading', onmousedown: e => e.preventDefault(), onclick: () => cmd('formatBlock', 'H3') }, icon('heading')),
-    h('button', { class: 'tool-btn', 'aria-label': 'Bulleted list', onmousedown: e => e.preventDefault(), onclick: () => cmd('insertUnorderedList') }, icon('list')),
-    h('span', { class: 'tool-sep' }), mic, micStatus,
+    mic, micStatus, h('span', { class: 'tool-sep' }), // voice comes first on the line
+    aa, fmt,
     h('button', { class: 'tool-btn sum-btn', type: 'button', 'aria-label': 'Summarize this note', title: 'Summarize this note (only this note is read)', onclick: () => { const n = store.getCard(id); if (n) openSummary([n]); } }, icon('sparkle'), h('span', {}, 'Summarize')));
+  const onSel = () => {
+    if (!editor.isConnected) { document.removeEventListener('selectionchange', onSel); return; }
+    const sel = document.getSelection();
+    toolbar.classList.toggle('fmt-live', !!sel && !sel.isCollapsed && editor.contains(sel.anchorNode));
+  };
+  document.addEventListener('selectionchange', onSel);
+  // Expanded mode: the note fills the screen, for writing at length. The same button brings it back.
+  const expandBtn = h('button', { class: 'icon-btn sm note-expand', type: 'button', 'aria-label': 'Expand note', title: 'Expand', onclick: () => setExpanded(!noteModal.box.classList.contains('expanded')) }, icon('expand'));
+  const setExpanded = on => {
+    noteModal.box.classList.toggle('expanded', on);
+    noteModal.box.closest('.modal-backdrop')?.classList.toggle('note-expanded', on);
+    expandBtn.replaceChildren(icon(on ? 'minimize' : 'expand'));
+    expandBtn.title = on ? 'Back to normal size' : 'Expand'; expandBtn.setAttribute('aria-label', on ? 'Back to normal size' : 'Expand note');
+  };
 
   // SD-V2: the note's colour.
   // One swatch shows the note's color; tap it for the whole palette.
@@ -1126,7 +1168,7 @@ export function openNote(id, isNew = false) {
   title.addEventListener('keydown', e => e.stopPropagation());
   const noteModal = modal({
     title: '', wide: true, className: 'note-modal',
-    body: h('div', { class: 'note-editor' }, h('div', { class: 'note-title-row' }, emojiBtn, title, colors), toolbar, editor, docs),
+    body: h('div', { class: 'note-editor' }, h('div', { class: 'note-title-row' }, emojiBtn, title, c.tool === 'brainly' ? colors : null, expandBtn), toolbar, editor, docs),
     actions: [
       { label: 'Duplicate', kind: 'ghost', onClick: () => { save(); duplicateNote(id); } },
       { label: 'Move to…', kind: 'ghost', onClick: () => { save(); setTimeout(() => openMoveDialog(id), 200); } },
@@ -1141,6 +1183,7 @@ export function openNote(id, isNew = false) {
       if (isNew && c && (!c.title || c.title === 'Untitled note') && !stripHtml(c.description || '').trim()) store.deleteCard(id);
     },
   });
+  if (expanded) setExpanded(true);
   noteModal.box.setAttribute('aria-label', `Note: ${store.getCard(id)?.title || 'Untitled'}`);
   if (isNew) setTimeout(() => title.focus(), 80);
 }

@@ -155,6 +155,19 @@ export async function ask(question, sediContext = [], onToken) {
   return { text: (answer || text).trim(), sources: chunks.map(c => c.title) };
 }
 
+/** Answer a question from the user's own notes (their text, never locked ones), on the device. */
+export async function askNotes(question, notes, onToken) {
+  const ctx = notes.map((n, i) => `[${i + 1}] "${n.title}"${n.where ? ` (${n.where})` : ''}:\n${String(n.text || '').slice(0, 1500)}`).join('\n\n');
+  const messages = [
+    { role: 'system', content: 'You answer questions about the user\'s own notes in Sedi, their personal planner. Use only the notes below. '
+      + 'Answer in one to three short, plain sentences, speaking to the user as "you". Do not add advice or facts that are not in the notes. '
+      + 'If the notes do not answer the question, reply exactly: I couldn\'t find that in your notes.\n\nNotes:\n' + ctx },
+    { role: 'user', content: question },
+  ];
+  const text = await complete(messages, { maxTokens: 200, onToken });
+  return { text, sources: notes.map(n => n.title) };
+}
+
 /** Plain generation with the on-device model (used for summaries and general chat). */
 export async function complete(messages, { maxTokens = 220, onToken } = {}) {
   const gen = await ensureLoaded();

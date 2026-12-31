@@ -165,16 +165,51 @@ export function mostCommonEmoji(texts, fallback) {
 }
 export const EMOJI_CHOICES = ['📝', '💡', '📚', '💼', '🌿', '🏠', '🤝', '✈️', '💳', '🎬', '🎵', '💻', '🍳', '🎯', '⭐', '🧭'];
 
+// Links get a clear label from their address alone, on this device: nothing is fetched from the site.
+// The site's own name, a readable title from the path (or the search, video or article it points to),
+// and an emoji for the kind of site. All of it can be edited afterwards.
+const SITES = {
+  'youtube.com': ['YouTube', '🎬'], 'youtu.be': ['YouTube', '🎬'], 'vimeo.com': ['Vimeo', '🎬'], 'netflix.com': ['Netflix', '🎬'], 'tiktok.com': ['TikTok', '🎬'],
+  'nytimes.com': ['The New York Times', '📰'], 'theguardian.com': ['The Guardian', '📰'], 'bbc.com': ['BBC', '📰'], 'bbc.co.uk': ['BBC', '📰'], 'cbc.ca': ['CBC', '📰'],
+  'washingtonpost.com': ['The Washington Post', '📰'], 'theatlantic.com': ['The Atlantic', '📰'], 'newyorker.com': ['The New Yorker', '📰'], 'economist.com': ['The Economist', '📰'],
+  'reuters.com': ['Reuters', '📰'], 'apnews.com': ['AP News', '📰'], 'bloomberg.com': ['Bloomberg', '📰'], 'wsj.com': ['The Wall Street Journal', '📰'], 'cnn.com': ['CNN', '📰'],
+  'medium.com': ['Medium', '✍️'], 'substack.com': ['Substack', '✍️'], 'wikipedia.org': ['Wikipedia', '📚'], 'arxiv.org': ['arXiv', '🔬'], 'nature.com': ['Nature', '🔬'], 'pubmed.ncbi.nlm.nih.gov': ['PubMed', '🔬'],
+  'github.com': ['GitHub', '💻'], 'gitlab.com': ['GitLab', '💻'], 'stackoverflow.com': ['Stack Overflow', '💻'], 'developer.mozilla.org': ['MDN', '💻'], 'npmjs.com': ['npm', '💻'],
+  'docs.google.com': ['Google Docs', '📄'], 'drive.google.com': ['Google Drive', '📁'], 'notion.so': ['Notion', '📄'], 'notion.site': ['Notion', '📄'], 'dropbox.com': ['Dropbox', '📁'], 'figma.com': ['Figma', '🎨'], 'canva.com': ['Canva', '🎨'],
+  'amazon.com': ['Amazon', '🛒'], 'amazon.ca': ['Amazon', '🛒'], 'etsy.com': ['Etsy', '🛒'], 'ebay.com': ['eBay', '🛒'], 'ikea.com': ['IKEA', '🛒'],
+  'spotify.com': ['Spotify', '🎵'], 'music.apple.com': ['Apple Music', '🎵'], 'soundcloud.com': ['SoundCloud', '🎵'], 'podcasts.apple.com': ['Apple Podcasts', '🎙️'],
+  'reddit.com': ['Reddit', '💬'], 'x.com': ['X', '💬'], 'twitter.com': ['X', '💬'], 'linkedin.com': ['LinkedIn', '💼'], 'instagram.com': ['Instagram', '📷'], 'facebook.com': ['Facebook', '💬'], 'threads.net': ['Threads', '💬'],
+  'maps.google.com': ['Google Maps', '🗺️'], 'airbnb.com': ['Airbnb', '✈️'], 'booking.com': ['Booking.com', '✈️'], 'tripadvisor.com': ['Tripadvisor', '✈️'],
+  'goodreads.com': ['Goodreads', '📚'], 'imdb.com': ['IMDb', '🎬'], 'allrecipes.com': ['Allrecipes', '🍳'], 'bonappetit.com': ['Bon Appétit', '🍳'], 'seriouseats.com': ['Serious Eats', '🍳'],
+  'coursera.org': ['Coursera', '🎓'], 'udemy.com': ['Udemy', '🎓'], 'khanacademy.org': ['Khan Academy', '🎓'], 'calendar.google.com': ['Google Calendar', '📅'], 'mail.google.com': ['Gmail', '✉️'],
+};
+const KIND_WORDS = [[/recipe|cook|bake|kitchen|food/i, '🍳'], [/workout|fitness|exercise|yoga|run(ning)?\b/i, '💪'], [/podcast|episode/i, '🎙️'], [/video|watch/i, '🎬'],
+  [/course|lesson|learn|tutorial|guide/i, '🎓'], [/shop|product|store|cart|buy/i, '🛒'], [/news|article|story|opinion/i, '📰'], [/travel|hotel|flight|trip/i, '✈️'], [/docs?|documentation|manual/i, '📄'], [/blog|post/i, '✍️']];
+const JUNK = /^(watch|index|home|video|videos|post|posts|article|articles|p|status|view|item|items|en|en-us|en_us|wiki|amp|s|r|story|stories|news|blog|edit|share|d|u|c|channel|user|search|results|dp|gp|product|products)$/i;
+const words = seg => decodeURIComponent(seg).replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[-_+]+/g, ' ').replace(/\s+(?=[a-z0-9]*\d)[a-z0-9]{8,}$/i, '').replace(/\s+/g, ' ').trim();
+const meaningful = w => w.length >= 3 && !JUNK.test(w) && !/^[0-9a-f]{8,}$/i.test(w.replace(/\s/g, '')) && !/^\d+$/.test(w.replace(/\s/g, '')) && /[a-z]{3}/i.test(w);
 export function prettyUrl(url) {
   try {
     const u = new URL(url);
-    const host = u.hostname.replace(/^www\./, '');
-    const seg = u.pathname.split('/').filter(Boolean).pop();
-    let title = seg ? decodeURIComponent(seg).replace(/\.[a-z0-9]+$/i, '').replace(/[-_+]+/g, ' ').trim() : '';
-    if (!title || /^[0-9a-f]{8,}$/i.test(title) || title.length < 3 || /^(watch|index|home|video|videos|post|posts|article|p|status|view|item|en|en us)$/i.test(title)) title = host.split('.').slice(-2, -1)[0] || host;
-    title = title.charAt(0).toUpperCase() + title.slice(1);
-    return { host, title };
-  } catch { return { host: '', title: url }; }
+    const host = u.hostname.replace(/^www\.|^m\./, '');
+    const known = SITES[host] || SITES[Object.keys(SITES).find(k => host.endsWith('.' + k)) || ''];
+    const base = host.split('.').slice(-2, -1)[0] || host;
+    let site = known ? known[0] : base.charAt(0).toUpperCase() + base.slice(1);
+    if (/\.substack\.com$/.test(host)) site = `${host.split('.')[0].replace(/^\w/, c => c.toUpperCase())} on Substack`;
+    const q = u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('search_query') || u.searchParams.get('k');
+    const segs = u.pathname.split('/').filter(Boolean).map(words);
+    let title = '';
+    if (/github\.com|gitlab\.com/.test(host) && segs.length >= 2) title = `${segs[0]}/${segs[1]}`;
+    else if (/wikipedia\.org$/.test(host) && segs[1]) title = segs[1];
+    else if (host === 'docs.google.com') title = { document: 'A Google Doc', spreadsheets: 'A Google Sheet', presentation: 'A Google Slides deck', forms: 'A Google Form' }[u.pathname.split('/')[1]] || 'A Google Doc';
+    else if (q) title = `Search: ${q}`;
+    else title = [...segs].reverse().find(meaningful) || '';
+    if (/youtube\.com|youtu\.be/.test(host) && !q && !segs.some(s => /^@|playlist/i.test(s))) title = title && meaningful(title) && !/^[\w-]{11}$/.test(title.replace(/ /g, '-')) ? title : 'YouTube video';
+    title = !title ? site : title.includes('/') ? title : title.charAt(0).toUpperCase() + title.slice(1);
+    if (title.length > 80) title = title.slice(0, 78).replace(/\s+\S*$/, '') + '…';
+    const emoji = known?.[1] || KIND_WORDS.find(([re]) => re.test(u.pathname + ' ' + host))?.[1] || '';
+    return { host, title, site, emoji };
+  } catch { return { host: '', title: url, site: '', emoji: '' }; }
 }
 
 // ---------- Download ----------
@@ -370,7 +405,7 @@ export const ICONS = {
   sparkle: S('<path d="M12 4v4M12 16v4M4 12h4M16 12h4M7 7l2 2M15 15l2 2M7 17l2-2M15 9l2-2"/>'),
   grip: S('<circle cx="9" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="17" r="1" fill="currentColor"/><circle cx="15" cy="17" r="1" fill="currentColor"/>'),
   menu: S('<path d="M4 8h16M4 16h16"/>'),
-  help: S('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.86.83c0 1.67-2.46 2.27-2.46 3.77"/><circle cx="12" cy="16.9" r="0.9" fill="currentColor" stroke="none"/>'),
+  help: S('<circle cx="12" cy="12" r="9.25"/><path d="M10.15 9.85a1.95 1.95 0 0 1 3.75.7c0 1.25-1.9 1.65-1.9 2.75"/><circle cx="12" cy="15.75" r="0.75" fill="currentColor" stroke="none"/>'),
   universe: S('<circle cx="12" cy="12" r="4.2"/><ellipse cx="12" cy="12" rx="10" ry="3.4" transform="rotate(-20 12 12)"/><path d="M5 4.5v1.6M4.2 5.3h1.6M19 17.6v1.6M18.2 18.4h1.6" stroke-width="1.3"/>'),
   home: S('<path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
   trash: S('<path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.9 12.2h9.2l.9-12.2"/><path d="M10.2 10.5v5.5M13.8 10.5v5.5"/>'),
@@ -532,3 +567,39 @@ export function fitTitles(root = document) {
     snip.textContent = snip.dataset.orig ? `${rest} · ${snip.dataset.orig}` : rest;
   });
 }
+
+const ORBIT = 'M11 0A11 3.4 0 1 1-11 0A11 3.4 0 1 1 11 0';
+const orbitCard = (layer, begin) => `<g class="uni-card ${layer}">
+      <rect x="-2.3" y="-1.65" width="4.6" height="3.3" rx=".75" fill="${layer === 'front' ? '#ffffff' : '#dfe5ff'}"/>
+      <path d="M-1.35-.45h2.4M-1.35.55h1.5" stroke="#6f7fd6" stroke-width=".45" stroke-linecap="round"/>
+      <animateMotion dur="14s" begin="${begin}" repeatCount="indefinite" path="${ORBIT}"/>
+      <animate attributeName="opacity" dur="14s" begin="${begin}" repeatCount="indefinite" calcMode="discrete" keyTimes="0;.5" values="${layer === 'front' ? '1;0' : '0;1'}"/>
+    </g>`;
+/** The Universal Board's mark (the little planet), shared by its button and anywhere the board is named. */
+export const UNIVERSE_SVG = `<svg class="uni-mark" viewBox="0 0 24 24" aria-hidden="true">
+  <defs>
+    <radialGradient id="uniPlanet" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d9e0ff"/><stop offset="1" stop-color="#7f8fe6"/></radialGradient>
+    <clipPath id="uniBall"><circle cx="12" cy="12" r="5.4"/></clipPath>
+  </defs>
+  <g class="uni-stars" fill="#fff">
+    <circle class="uni-tw t1" cx="4.6" cy="4.4" r=".42"/>
+    <circle class="uni-tw t2" cx="19.6" cy="18.8" r=".36"/>
+    <circle class="uni-tw t3" cx="19.2" cy="3.9" r=".3"/>
+    <circle class="uni-tw t4" cx="3.4" cy="18.4" r=".28"/>
+    <circle cx="12.6" cy="2.2" r=".2" opacity=".5"/>
+    <circle cx="21.4" cy="11.4" r=".18" opacity=".45"/>
+  </g>
+  <g transform="translate(12 12) rotate(-14)">
+    <path class="uni-ring back" d="M-11 0A11 3.4 0 0 1 11 0" fill="none" stroke="#c9d3ff" stroke-width=".8" stroke-dasharray="1.4 1.3" stroke-linecap="round" opacity=".6"/>
+    ${orbitCard('back', '0s')}${orbitCard('back', '-7s')}
+  </g>
+  <circle cx="12" cy="12" r="5.4" fill="url(#uniPlanet)"/>
+  <g clip-path="url(#uniBall)" fill="none" stroke="#7d8de0" stroke-width=".7" opacity=".45">
+    <path d="M6.2 10.6c3.4 1.1 7.7.9 11.7-.6"/><path d="M6.6 13.9c3.1.8 6.9.5 10.5-.9"/>
+  </g>
+  <g transform="translate(12 12) rotate(-14)">
+    <path class="uni-ring front" d="M11 0A11 3.4 0 0 1-11 0" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="1.4 1.3" stroke-linecap="round" opacity=".85"/>
+    ${orbitCard('front', '0s')}${orbitCard('front', '-7s')}
+  </g>
+</svg>`;
+export function uniMark(cls = '') { const s = document.createElement('span'); s.className = `uni-mark-wrap ${cls}`; s.innerHTML = UNIVERSE_SVG; return s; }

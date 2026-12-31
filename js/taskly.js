@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import { h, icon, toast, popover, closePopovers, modal } from './util.js';
 import { registerDrop } from './dnd.js';
-import { routeCard, reorder, byOrder, openEditor, cardChrome, truncate, notesSnippet, withMic, guardDuplicate } from './cards.js';
+import { routeCard, reorder, byOrder, openEditor, cardChrome, truncate, notesSnippet, withMic, guardDuplicate, viewTitle } from './cards.js';
 import { crunch, checkSound } from './sound.js';
 import { celebrate } from './celebrate.js';
 import { sendListButton } from './builder.js';
@@ -48,7 +48,7 @@ export function mount(el) {
   root = el;
   board = h('div', { class: 'taskly-board' });
   root.replaceChildren(h('div', { class: 'view taskly' },
-    h('div', { class: 'view-head' }, h('h1', { class: 'view-title' }, 'Taskly'),
+    h('div', { class: 'view-head' }, viewTitle('taskly'),
       h('p', { class: 'view-note' }, 'Each column holds what fits on screen. When one fills up, finish, move or delete something.')),
     board));
   render();
@@ -171,7 +171,10 @@ export function render() {
 function cardEl(c) {
   const col = c.meta?.columnId || 'todo';
   const el = h('article', { class: `task-card ${col === 'completed' ? 'done' : ''} ${col === 'review' && isDue(c) ? 'due' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0 },
-    col === 'todo' ? h('button', { class: 'task-check', 'aria-label': `Complete “${c.title}”`, onclick: e => { e.stopPropagation(); complete(c.id, e.currentTarget); } }, icon('check')) : null,
+    // Every card has its circle: tick it anywhere to finish it; in Completed it's ticked, and tapping it brings the task back.
+    col === 'completed'
+      ? h('button', { class: 'task-check ticked', 'aria-label': `Not done: move “${c.title}” back to To do`, title: 'Not done yet? Back to To do', onclick: e => { e.stopPropagation(); reopen(c.id); } }, icon('check'))
+      : h('button', { class: 'task-check', 'aria-label': `Complete “${c.title}”`, onclick: e => { e.stopPropagation(); complete(c.id, e.currentTarget); } }, icon('check')),
     h('div', { class: 'task-main' },
       h('span', { class: 'task-title one-line', title: c.title, dataset: { fit: c.title } }, c.title),
       col === 'review' ? null : notesSnippet(c),
@@ -199,6 +202,13 @@ export const todoCards = () => colCards('todo');
 export const todoCapacity = () => capOf('todo');
 
 /** SD-K1: tick a To do card. Check pops, a sound plays, then it slides into Completed. */
+function reopen(id) {
+  if (colCards('todo').length >= capOf('todo')) { toast('To do is full. Finish, move or delete a task first.', { code: 'TASKLY_COLUMN_FULL' }); return; }
+  const c = store.getCard(id);
+  if (!c) return;
+  routeCard(id, { tool: 'taskly', type: 'task', meta: { columnId: 'todo', order: -1, ...columnMeta(c, 'todo') }, log: 'Reopened' });
+  reorder(colCards('todo'), id, 0);
+}
 function complete(id, btn) {
   const card = btn.closest('.task-card');
   btn.classList.add('ticked');

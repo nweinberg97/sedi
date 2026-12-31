@@ -10,7 +10,7 @@ import {
   dateKey, parseKey, todayKey, addDays, addMonths, startOfWeek, fmtMinutes, fmtShortDate, MONTH_NAMES, DAY_NAMES, pad,
 } from './util.js';
 import { registerDrop, onDragStart, onDragEnd } from './dnd.js';
-import { routeCard, reorder, byOrder, openEditor, typeIcon, trashCard, cardChrome, notesSnippet, withMic, truncate, clickToOpen } from './cards.js';
+import { routeCard, reorder, byOrder, openEditor, typeIcon, trashCard, cardChrome, notesSnippet, withMic, truncate, clickToOpen, viewTitle } from './cards.js';
 import { todoCards, todoCapacity, completeTask } from './taskly.js';
 import { tick, checkSound } from './sound.js';
 import { celebrate } from './celebrate.js';
@@ -127,6 +127,19 @@ const isSched = c => c.tool === 'timely' && !c.meta?.board;
 const isPlan = c => c.tool === 'timely' && !!c.meta?.board;
 const live = c => isSched(c) && !c.meta?.archivedAt;
 const isRoutine = c => !!c.meta?.recurrence;
+/** How often a routine comes round: 'day', 'week' or 'month'. A view shows the routines of its own size and bigger,
+ *  so Weekly isn't filled with every daily habit and Monthly shows only what matters that month. Zooming into
+ *  one day (or opening Daily) still shows everything. */
+function routineLevel(m) {
+  const r = m?.recurrence;
+  if (!r) return null;
+  if (r === 'daily' || r === 'weekdays') return 'day';
+  if (r === 'weekly') return 'week';
+  if (r === 'custom') { const u = m.repeat?.unit; return u === 'day' ? 'day' : u === 'week' ? 'week' : 'month'; }
+  return 'month'; // monthly, monthStart, monthEnd, yearly
+}
+const LEVELS = { day: 0, week: 1, month: 2 };
+const fitsView = (o, v) => { const l = routineLevel(o.card.meta); return !l || LEVELS[l] >= LEVELS[v]; };
 
 // ---------- Selecting several things in the day, and moving them together ----------
 // Like a good calendar: ⌘/Shift-click blocks, drag a box around them, or ⌘A for the whole day. Then drag any of
@@ -208,6 +221,36 @@ function deleteItems(ids) {
   toast(`Deleted ${gone.length}`, { action: 'Undo', onAction: () => gone.forEach(c => store.restoreCard(c)) });
 }
 
+// ---------- One day of a routine ----------
+/** One day of a routine becomes its own item: the routine skips that day, and a copy takes its place.
+ *  Every other day of the routine stays exactly as it was. Returns { copy, undo }. */
+function splitRoutineDay(c, on) {
+  const prev = { ...c.meta };
+  store.updateCard(c.id, { meta: { skipDates: [...new Set([...(c.meta.skipDates || []), on])].sort() } }, { silent: true });
+  const { recurrence, repeat, doneDates, skipDates, ...rest } = c.meta;
+  const copy = store.createCard({ type: c.type, tool: 'timely', title: c.title, description: c.description || '', emoji: c.emoji,
+    meta: { ...rest, date: on, done: !!doneDates?.includes(on), fromRoutine: c.id } }, { silent: true, log: false });
+  const undo = () => { store.deleteCard(copy.id, { silent: true }); store.updateCard(c.id, { meta: prev }, { silent: true, replaceMeta: true }); store.notify({ reason: 'move' }); };
+  return { copy, undo };
+}
+const dayWord = on => (on === todayKey() ? 'today' : `${DAY_NAMES[parseKey(on).getDay()]}`);
+/** Change, move or skip one day of a routine, with one Undo. patch is applied to that day's copy; null skips the day. */
+function changeRoutineDay(id, on, patch, { title, description } = {}) {
+  const c = store.getCard(id);
+  if (!c || !isRoutine(c) || !on) return false;
+  const { copy, undo } = splitRoutineDay(c, on);
+  if (patch === null) {
+    store.deleteCard(copy.id, { silent: true });
+    store.notify({ reason: 'delete' });
+    toast(`Skipped “${truncate(c.title, 28)}” ${dayWord(on)} only. The routine carries on.`, { action: 'Undo', onAction: undo });
+    return true;
+  }
+  store.updateCard(copy.id, { ...(title != null ? { title } : {}), ...(description != null ? { description } : {}), meta: { ...copy.meta, ...patch, recurrence: null, repeat: null } }, { replaceMeta: true, silent: true });
+  store.notify({ reason: 'move' });
+  toast(`Changed ${dayWord(on)} only. Every other day stays the same.`, { action: 'Undo', onAction: undo });
+  return true;
+}
+
 // ---------- Push back: running late? Slide the day later (or earlier) in one go ----------
 // "I woke up late": pick how much, and everything you haven't done yet moves by that much, keeping its spacing.
 // Done things stay where they happened. A routine moves just for that day: the day is skipped on the routine and a
@@ -237,11 +280,9 @@ function pushBack(list, minutes) {
     if (isRoutine(c)) {
       // Just this day: skip it on the routine, and put a one-off copy in its place.
       prev.push({ id: c.id, meta: { ...c.meta } });
-      store.updateCard(c.id, { meta: { skipDates: [...new Set([...(c.meta.skipDates || []), o.on])].sort() } }, { silent: true });
-      const { recurrence, repeat, doneDates, skipDates, ...rest } = c.meta;
-      c = store.createCard({ type: c.type, tool: 'timely', title: c.title, description: c.description || '', emoji: c.emoji,
-        meta: { ...rest, date: o.on, done: !!doneDates?.includes(o.on), fromRoutine: c.id } }, { silent: true, log: false });
-      created.push(c.id); swapped.set(o.card.id, c.id);
+      const id0 = c.id;
+      c = splitRoutineDay(c, o.on).copy;
+      created.push(c.id); swapped.set(id0, c.id);
     } else prev.push({ id: c.id, meta: { ...c.meta } });
     const abs = c.meta.start + minutes, shift = Math.floor(abs / 1440);
     store.updateCard(c.id, { meta: { date: dateKey(addDays(parseKey(c.meta.date), shift)), start: abs - shift * 1440 } }, { silent: true });
@@ -285,6 +326,17 @@ function focusSwitch(key) {
     h('span', { class: 'bs-track' }, h('span', { class: 'bs-knob' })),
     h('span', { class: 'fs-text' }, h('b', {}, 'Focus'), h('small', {}, on ? (n ? `on · ${n} hidden` : 'on') : 'show only what matters')));
 }
+/** While Focus is on, one calm line says so: what's showing, how much is tucked away, and the way back. */
+function focusBanner(key) {
+  if (!focusOn()) return null;
+  const n = hiddenCount(key);
+  return h('div', { class: 'focus-banner', role: 'status' },
+    h('span', { class: 'fb-dot', 'aria-hidden': 'true' }),
+    h('span', { class: 'fb-text' }, h('b', {}, 'Focus is on. '),
+      'Showing meetings, appointments, focus time, reminders and anything starred.',
+      n ? h('span', { class: 'fb-more' }, ` ${n} other thing${n === 1 ? ' is' : 's are'} faded: hover one and press Keep to bring it back.`) : null),
+    h('button', { class: 'chip fb-off', type: 'button', onclick: toggleFocus }, 'Show everything'));
+}
 function focusButton(key, { compact = false } = {}) {
   const on = focusOn(), n = on ? hiddenCount(key) : 0;
   return h('button', { class: `chip ${compact ? '' : 'ghost'} focus-btn ${on ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Focus', title: on ? 'Show everything again (F)' : 'Focus: hide what can wait (F)', onclick: toggleFocus },
@@ -305,7 +357,7 @@ function toggleFocus() {
   render();
   if (on) {
     const hidden = hiddenCount(anchor());
-    toast(hidden ? `Focus: ${hidden} thing${hidden === 1 ? '' : 's'} tucked away. Star (☆) anything you want to keep.` : 'Focus is on. Everything here already matters.', { duration: 4200 });
+    if (!hidden) toast('Focus is on. Everything here already matters.', { duration: 3200 });
   }
 }
 /** Star / un-star: the one-tap way to say "this matters". On a meeting (which counts already), un-starring lets it fade. */
@@ -705,7 +757,7 @@ export function render() {
   tbRight = h('div', { class: 'tb-right' });
   head.replaceChildren(
     h('div', { class: 'timely-top' },
-      h('h1', { class: 'view-title' }, 'Timely'),
+      viewTitle('timely'),
       seg([['schedule', 'Scheduling'], ['plan', 'Planning']], mode(), v => { zoom = null; store.setPref('timelyMode', v); render(); }, 'mode-toggle'),
       h('span', { class: 'head-spacer' })),
     h('div', { class: 'timely-toolbar' },
@@ -863,7 +915,7 @@ function renderDay() {
   body.replaceChildren(...[
     layout === 'desktop' ? actionRow(standardAdds(key), dayTools(key)) : null,
     h('div', { class: 'day-layout' },
-      h('div', { class: 'day-col' }, head, phoneActions, nudge, dayNotesStrip(key), allDay, scroll),
+      h('div', { class: 'day-col' }, head, focusBanner(key), phoneActions, nudge, dayNotesStrip(key), allDay, scroll),
       onPhone || (focusOn() && layout === 'desktop') ? null : sidePlan(key, { stack: layout === 'desktop' }))].filter(Boolean));
 
   // Size hours so 6am–8pm fills the visible window exactly.
@@ -1030,7 +1082,8 @@ function toggleDone(id) {
   store.updateCard(id, { meta: { done: on, completedAt: on ? new Date().toISOString() : null } }, { log: on, logLabel: 'Completed' });
   if (on) { checkSound(); toast(`Done: “${truncate(c.title, 32)}”`, { action: 'Undo', onAction: () => store.updateCard(id, { meta: { done: false, completedAt: null } }) }); }
 }
-const routineTag = c => h('span', { class: 'routine-tag' }, icon('repeat'), recurLabel(c.meta));
+// On a card a custom routine just says Custom; hover (or open it) for the full rule.
+const routineTag = c => h('span', { class: 'routine-tag', title: recurLabel(c.meta) }, icon('repeat'), c.meta?.recurrence === 'custom' ? 'Custom' : recurLabel(c.meta));
 
 function eventBlock(c, hourH, key, done, g = gridMin(c.meta.start)) {
   const m = c.meta;
@@ -1052,14 +1105,16 @@ function eventBlock(c, hourH, key, done, g = gridMin(c.meta.start)) {
   // Both edges stretch it: the top moves the start, the bottom moves the end. Tiny blocks are all grab.
   tiny ? null : h('div', { class: 'resize-handle top', 'aria-hidden': 'true' }),
   tiny ? null : h('div', { class: 'resize-handle', 'aria-hidden': 'true' }));
+  // In Focus, a faded block shows its name and one button to keep it in view.
+  if (focusOn() && !matters(c, done, key)) el.append(h('button', { class: 'keep-btn', type: 'button', title: 'Keep this in Focus (stars it)', onclick: e => { e.stopPropagation(); togglePriority(c.id); } }, icon('star'), 'Keep'));
   el.title = `${c.title} · ${fmtMinutes(m.start)}–${fmtMinutes(m.start + dur)}`;
   // Roomy blocks keep their hover tools; short ones stay clean so they're easy to grab.
   if (short) el.classList.add('bare');
-  else cardChrome(el, c, () => openEventEditor(c.id), { actions: quickActions(c) });
+  else cardChrome(el, c, () => openEventEditor(c.id, { on: key }), { actions: quickActions(c) });
   paintCat(el, c);
   selectable(el, c);
   // One way in, for every block, mouse or finger: click it to open its details (rename, change, delete there).
-  if (short) clickToOpen(el, c, () => openEventEditor(c.id)); // short blocks skip the card chrome but open and rename the same way
+  if (short) clickToOpen(el, c, () => openEventEditor(c.id, { on: key })); // short blocks skip the card chrome but open and rename the same way
   // Stretch in 15-minute steps, from either edge.
   el.querySelectorAll('.resize-handle').forEach(handle => handle.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
@@ -1080,10 +1135,14 @@ function eventBlock(c, hourH, key, done, g = gridMin(c.meta.start)) {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
       resizing = false; lastMoveEnd = Date.now();
       el.classList.remove('resizing');
-      if (ns !== m.start || nd !== dur) store.updateCard(c.id, { meta: { start: ns, dur: nd } });
+      if (ns !== m.start || nd !== dur) {
+        if (isRoutine(c)) changeRoutineDay(c.id, key, { start: ns, dur: nd });
+        else store.updateCard(c.id, { meta: { start: ns, dur: nd } });
+      }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   }));
+  if (isRoutine(c)) el.dataset.on = key;
   return el;
 }
 
@@ -1105,8 +1164,8 @@ function chip(c, { showTime = false, date = null, done = false } = {}) {
     starred(c) ? icon('star', 'ev-star') : null,
     h('span', { class: 't-chip-title' }, c.title),
     isRoutine(c) && !date ? icon('repeat', 'ev-repeat') : null);
-  if (date) { selectable(el, c); el.dataset.drag = 'card'; el.dataset.id = c.id; } // drag it to another hour, or onto Morning, Noon…
-  el.addEventListener('click', e => { if (!e.target.closest('button')) openEventEditor(c.id); });
+  if (date) { selectable(el, c); el.dataset.drag = 'card'; el.dataset.id = c.id; if (isRoutine(c)) el.dataset.on = date; } // drag it to another hour, or onto Morning, Noon…
+  el.addEventListener('click', e => { if (!e.target.closest('button')) openEventEditor(c.id, { on: date }); });
   return paintCat(el, c);
 }
 
@@ -1310,14 +1369,20 @@ const schedMeta = (c, patch) => {
   delete base.archivedAt;
   return { ...base, ...patch };
 };
-function placeSched(id, patch, label) {
+function placeSched(id, patch, label, el = null) {
   const c = store.getCard(id);
   if (!c) return false;
   if (patch.date && patch.date < todayKey()) { toast('Timely only looks forward. Pick today or later.', { code: 'TIMELY_PAST_DATE' }); return false; }
+  // Dragging one day of a routine moves that day only. Changing the routine itself is done in its details.
+  const on = el?.dataset?.on;
+  if (c.tool === 'timely' && isRoutine(c) && on) {
+    const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+    return changeRoutineDay(id, on, clean);
+  }
   if (c.tool !== 'timely') return routeCard(id, { tool: 'timely', type: 'event', meta: schedMeta(c, patch) });
   store.updateCard(id, { type: 'event', meta: schedMeta(c, patch) }, { replaceMeta: true, log: !!label, logLabel: label });
 }
-registerDrop('timely-day', ({ id, zone, y, gy, data }) => {
+registerDrop('timely-day', ({ id, zone, y, gy, data, el }) => {
   const hourH = parseFloat(getComputedStyle(zone).getPropertyValue('--hour')) || 48;
   const top = y - gy - zone.getBoundingClientRect().top;
   const g = clamp(Math.round(((top / hourH) * 60) / 15) * 15, 0, 24 * 60 - 15);
@@ -1329,7 +1394,7 @@ registerDrop('timely-day', ({ id, zone, y, gy, data }) => {
     return true;
   }
   const dur = isSched(c) && c.meta.dur ? c.meta.dur : 60;
-  return placeSched(id, { date: at.date, start: at.start, dur, slot: null, kind: c?.meta?.kind === 'reminder' && isSched(c) ? 'reminder' : undefined }, 'Rescheduled');
+  return placeSched(id, { date: at.date, start: at.start, dur, slot: null, kind: c?.meta?.kind === 'reminder' && isSched(c) ? 'reminder' : undefined }, 'Rescheduled', el);
 });
 registerDrop('timely-shiftday', ({ id, data }) => {
   const c = store.getCard(id);
@@ -1338,14 +1403,14 @@ registerDrop('timely-shiftday', ({ id, data }) => {
   shiftItems(ids, dayDiff(data.to, baseDay(ids)));
   return true;
 });
-registerDrop('timely-allday', ({ id, data }) => placeSched(id, { date: data.date, start: null, slot: null }, 'Rescheduled'));
+registerDrop('timely-allday', ({ id, data, el }) => placeSched(id, { date: data.date, start: null, slot: null }, 'Rescheduled', el));
 registerDrop('timely-cell', {
   accepts: ({ data }) => data.date >= todayKey(),
-  drop: ({ id, data }) => placeSched(id, { date: data.date, slot: data.slot, start: null }, 'Rescheduled'),
+  drop: ({ id, data, el }) => placeSched(id, { date: data.date, slot: data.slot, start: null }, 'Rescheduled', el),
 });
 registerDrop('timely-month', {
   accepts: ({ data }) => data.date >= todayKey(),
-  drop: ({ id, data }) => placeSched(id, { date: data.date }, 'Rescheduled'),
+  drop: ({ id, data, el }) => placeSched(id, { date: data.date }, 'Rescheduled', el),
 });
 registerDrop('timely-reminders', ({ id }) => {
   const c = store.getCard(id);
@@ -1354,6 +1419,16 @@ registerDrop('timely-reminders', ({ id }) => {
 
 // ---------- Calm cells: dots and a count; the cards live in the zoom view ----------
 const cellTitle = list => list.map(o => `${o.done ? '✓ ' : ''}${o.card.meta.start != null ? `${fmtMinutes(o.card.meta.start)} ` : ''}${o.card.title}`).join('\n');
+/** A month day, readable at a glance: the first two things by time, in words, then how many more. */
+function monthLines(list) {
+  if (!list.length) return null;
+  const sorted = [...list].sort((x, y) => (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
+  const MAX = 2;
+  return h('div', { class: 'm-lines' },
+    sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''}` },
+      o.card.meta.start != null ? h('b', {}, fmtMinutes(o.card.meta.start).replace(':00', '')) : null, h('span', {}, o.card.title)), o.card)),
+    sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null);
+}
 function cellDots(list, { compact = false } = {}) {
   if (!list.length) return null;
   const MAX = compact ? 5 : 7;
@@ -1367,14 +1442,17 @@ function cellDots(list, { compact = false } = {}) {
  *  of the day or another day. Past three, a quiet "+N" opens the cell. */
 function weekChips(list, { max = 3, onMore = null } = {}) {
   if (!list.length) return null;
+  // When there are more than fit, one row goes to "+N more" so it's never clipped out of sight.
+  if (list.length > max && max > 1) max -= 1;
   const chips = list.slice(0, max).map(o => {
     const c = o.card, m = c.meta || {};
     const el = h('div', { class: `wk-chip ${catClass(c)} it-${itemTypeOf(c)} ${o.done ? 'is-done' : ''} ${starred(c) ? 'is-starred' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, title: `${m.start != null ? `${fmtMinutes(m.start)} ` : ''}${c.title}` },
       starred(c) ? icon('star', 'wk-star') : null,
       m.start != null ? h('span', { class: 'wk-time' }, fmtMinutes(m.start).replace(/:00/, '')) : null,
       h('span', { class: 'wk-title' }, c.title));
-    el.addEventListener('click', e => { e.stopPropagation(); openEventEditor(c.id); });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); openEventEditor(c.id); } });
+    if (isRoutine(c) && o.date) el.dataset.on = o.date;
+    el.addEventListener('click', e => { e.stopPropagation(); openEventEditor(c.id, { on: o.date }); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); openEventEditor(c.id, { on: o.date }); } });
     return paintCat(el, c);
   });
   return h('div', { class: 'wk-chips' }, ...chips,
@@ -1498,7 +1576,7 @@ function renderWeekPhone() {
     } }, icon('checklist'), 'Weekly plan', planN ? h('small', {}, planN) : null));
   const list = h('div', { class: 'agenda' }, days.map(d => {
     const k = dateKey(d);
-    const occ = occurrencesOn(k);
+    const occ = occurrencesOn(k).filter(o => fitsView(o, 'week'));
     return h('section', { class: `ag-day ${k === today ? 'today' : ''}`, dataset: { drop: 'timely-month', accept: 'card', date: k }, 'data-list': '' },
       h('div', { class: 'ag-head' },
         h('span', { class: 'ag-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()]),
@@ -1522,11 +1600,16 @@ function renderWeek() {
   grid.append(h('div', { class: 'week-corner' }));
   for (const d of days) {
     const k = dateKey(d);
-    grid.append(h('div', { class: `week-day-head ${k === today ? 'today' : ''}` },
+    const dh = h('div', { class: `week-day-head ${k === today ? 'today' : ''} ${k >= today ? 'can-open' : ''}`, ...(k >= today ? { role: 'button', tabindex: 0, title: `See all of ${DAY_NAMES[d.getDay()]}` } : {}) },
       h('span', { class: 'wd-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', { class: 'wd-num' }, d.getDate()),
-      holidayTag(k)));
+      holidayTag(k));
+    if (k >= today) {
+      dh.addEventListener('click', () => openZoom('week', k, null, dh));
+      dh.addEventListener('keydown', e => { if (e.key === 'Enter') openZoom('week', k, null, dh); });
+    }
+    grid.append(dh);
   }
-  const byDay = Object.fromEntries(days.map(d => [dateKey(d), occurrencesOn(dateKey(d))]));
+  const byDay = Object.fromEntries(days.map(d => [dateKey(d), occurrencesOn(dateKey(d)).filter(o => fitsView(o, 'week'))]));
   // All day: trips, conferences and untimed things, so the parts of the day stay clean.
   grid.append(h('div', { class: 'week-slot-label allday-label' }, h('span', {}, 'All day')));
   for (const d of days) {
@@ -1560,7 +1643,7 @@ function renderWeek() {
       grid.append(cell);
     }
   }
-  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: `${MONTH_NAMES[days[0].getMonth()]} ${days[0].getFullYear()}` });
+  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: 'Daily routines stay in Daily. Click a day’s name to see all of it.' });
   const wk = weekPlanKey(ws);
   const layout = dayLayout();
   markTouch(layout);
@@ -1589,7 +1672,7 @@ function renderMonth() {
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(gridStart, i);
     const k = dateKey(d);
-    const occ = k >= today ? occurrencesOn(k) : [];
+    const occ = k >= today ? occurrencesOn(k).filter(o => fitsView(o, 'month')) : [];
     const inMonth = d.getMonth() === a.getMonth();
     const cell = h('div', {
       class: `month-cell ${inMonth ? '' : 'out'} ${k < today ? 'past' : ''} ${k === today ? 'today' : ''} ${occ.length ? 'has-items' : ''}`, role: 'button', tabindex: 0,
@@ -1598,7 +1681,7 @@ function renderMonth() {
     }, h('span', { class: 'month-num' }, d.getDate()),
     holidayTag(k),
     spanBars(occ, k),
-    cellDots(occ.filter(o => !o.card.meta.endDate)));
+    monthLines(occ.filter(o => !o.card.meta.endDate)));
     if (k >= today) {
       cell.append(h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add to ${DAY_NAMES[d.getDay()]}, ${fmtShortDate(d)}`, title: 'Add something to this day', onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k }); } }, icon('plus')));
       cell.addEventListener('click', e => { if (!e.target.closest('button')) openZoom('month', k, null, cell); });
@@ -1607,7 +1690,7 @@ function renderMonth() {
     grid.append(cell);
   }
   const label = `${MONTH_NAMES[a.getMonth()]} ${a.getFullYear()}`;
-  const head = navControl(label, n => { const m = addMonths(a, n); return dateKey(m < new Date() && n < 0 ? new Date() : m); });
+  const head = navControl(label, n => { const m = addMonths(a, n); return dateKey(m < new Date() && n < 0 ? new Date() : m); }, { sub: 'Monthly routines only. Click a day to see everything.' });
   const host = h('div', { class: 'zoom-host month-main' }, head, grid);
   const first0 = dateKey(a < parseKey(today) ? parseKey(today) : a);
   const adds = () => [
@@ -1651,19 +1734,20 @@ function closeZoom() {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && zoom && !document.querySelector('.modal-backdrop, .popover') && root?.isConnected) closeZoom(); });
 function zoomHours() {
-  if (zoom.view === 'month') return [...Array(18)].map((_, i) => i + 6); // 6am–11pm
+  if (zoom.view === 'month' || !zoom.slot) return [...Array(18)].map((_, i) => i + 6); // 6am–11pm
   const [a, b] = SLOT_HOURS[zoom.slot];
   return [...Array(b - a)].map((_, i) => (a + i) % 24);
 }
 function zoomPanel() {
   const { date, slot, view: v } = zoom;
   const all = occurrencesOn(date);
-  const inScope = o => (v === 'month' ? true : slotOf(o.card) === slot);
+  const whole = v === 'month' || !slot; // a month day, or a weekday opened from its name
+  const inScope = o => (whole ? true : slotOf(o.card) === slot);
   const occ = all.filter(inScope);
   const hours = zoomHours();
   const untimed = occ.filter(o => o.card.meta.start == null);
   const timed = occ.filter(o => o.card.meta.start != null);
-  const outside = v === 'month' ? timed.filter(o => !hours.includes(Math.floor(o.card.meta.start / 60))) : [];
+  const outside = whole ? timed.filter(o => !hours.includes(Math.floor(o.card.meta.start / 60))) : [];
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const isToday = date === todayKey();
   const addRowFor = (meta, placeholder) => {
@@ -1696,7 +1780,7 @@ function zoomPanel() {
     return row;
   };
   const title = v === 'month' ? dayName(date).replace('Today · ', 'Today, ') : `${dayName(date).replace('Today · ', 'Today, ')}`;
-  const sub = v === 'month' ? `${occ.length ? `${occ.length} planned` : 'Nothing planned yet'}` : `${SLOT_LABELS[slot]} · ${hourLabel(SLOT_HOURS[slot][0])}–${hourLabel(SLOT_HOURS[slot][1])}`;
+  const sub = whole ? `${occ.length ? `${occ.length} planned` : 'Nothing planned yet'}` : `${SLOT_LABELS[slot]} · ${hourLabel(SLOT_HOURS[slot][0])}–${hourLabel(SLOT_HOURS[slot][1])}`;
   const panel = h('section', { class: `zoom-panel ${zoom.anim ? 'opening' : ''}`, style: { transformOrigin: zoom.origin }, role: 'dialog', 'aria-label': `${title}, ${sub}` },
     h('header', { class: 'zoom-head' },
       h('button', { class: 'zoom-back', type: 'button', onclick: closeZoom }, icon('chevL'), v === 'month' ? 'Month' : 'Week'),
@@ -1705,8 +1789,8 @@ function zoomPanel() {
       h('button', { class: 'icon-btn sm', 'aria-label': 'Close', onclick: closeZoom }, icon('x'))),
     h('div', { class: 'zoom-body' },
       h('div', { class: 'zoom-any', dataset: { drop: 'timely-cell', accept: 'card', date, slot: v === 'week' ? slot : '' } },
-        h('span', { class: 'zh-time' }, v === 'week' ? 'Any time' : 'All day'),
-        h('div', { class: 'zh-items' }, untimed.map(o => chip(o.card, { date, done: o.done })), addRowFor(v === 'week' ? { slot, start: null } : { start: null, slot: null }, v === 'week' ? `Something for this ${SLOT_LABELS[slot].toLowerCase()}…` : 'Something for this day…'))),
+        h('span', { class: 'zh-time' }, v === 'week' && slot ? 'Any time' : 'All day'),
+        h('div', { class: 'zh-items' }, untimed.map(o => chip(o.card, { date, done: o.done })), addRowFor(v === 'week' && slot ? { slot, start: null } : { start: null, slot: null }, v === 'week' && slot ? `Something for this ${SLOT_LABELS[slot].toLowerCase()}…` : 'Something for this day…'))),
       outside.length ? h('div', { class: 'zoom-any' }, h('span', { class: 'zh-time' }, 'Outside'), h('div', { class: 'zh-items' }, outside.map(o => chip(o.card, { showTime: true, date, done: o.done })))) : null,
       h('div', { class: 'zoom-hours' }, hours.map(hourRow))));
   if (zoom.anim) { zoom.anim = false; }
@@ -1823,7 +1907,7 @@ function openTimePopover(anchorEl, id) {
   const m = c.meta || {};
   const time = h('input', { class: 'field-input sm', type: 'time', value: m.start != null ? `${pad(Math.floor(m.start / 60))}:${pad(m.start % 60)}` : '', 'aria-label': 'Time' });
   const date = daySelect(m.date && m.date >= todayKey() ? m.date : todayKey());
-  const durs = [15, 30, 45, 60, 90, 120, 180];
+  const durs = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
   const dur = h('select', { class: 'field-input sm', 'aria-label': 'Length' }, durs.map(v => h('option', { value: v, selected: (m.dur || 60) === v }, v < 60 ? `${v} min` : `${v / 60} hr`)));
   const save = () => {
     const [hh, mm] = time.value.split(':').map(Number);
@@ -1844,7 +1928,7 @@ function openTimePopover(anchorEl, id) {
 // ---------- New items and routines ----------
 function timeFields(start = null) {
   const time = h('input', { class: 'field-input sm', type: 'time', value: start != null ? `${pad(Math.floor(start / 60))}:${pad(start % 60)}` : '', 'aria-label': 'Time' });
-  const dur = h('select', { class: 'field-input sm', 'aria-label': 'Length' }, [15, 30, 45, 60, 90, 120, 180].map(v => h('option', { value: v, selected: v === 60 }, v < 60 ? `${v} min` : `${v / 60} hr`)));
+  const dur = h('select', { class: 'field-input sm', 'aria-label': 'Length' }, [5, 10, 15, 20, 30, 45, 60, 90, 120, 180].map(v => h('option', { value: v, selected: v === 60 }, v < 60 ? `${v} min` : `${v / 60} hr`)));
   const read = () => { const [hh, mm] = time.value.split(':').map(Number); return time.value ? hh * 60 + mm : null; };
   return { time, dur, read };
 }
@@ -2104,10 +2188,13 @@ function quickAdd(meta) {
 }
 
 // ---------- Event editor: time, type, routine, export ----------
-export function openEventEditor(id) {
+export function openEventEditor(id, { on = null } = {}) {
   const c = store.getCard(id);
   if (!c) return;
   let f = {};
+  // Opened from one day of a routine: changes can go to that day only, or to every day.
+  const dayChoice = isRoutine(c) && on && on >= todayKey();
+  let scope = 'day';
   let prio = c.meta?.priority ?? null; // the Star button in the details; saved with everything else
   const isRem = c.meta?.kind === 'reminder';
   openEditor(id, {
@@ -2118,7 +2205,7 @@ export function openEventEditor(id) {
       f.date = h('input', { class: 'field-input', type: 'date', ...(m.recurrence ? {} : { min: todayKey() }), value: m.date || '' });
       f.end = h('input', { class: 'field-input', type: 'date', min: m.date || todayKey(), value: m.endDate || '', 'aria-label': 'Until' });
       f.time = h('input', { class: 'field-input', type: 'time', value: m.start != null ? `${pad(Math.floor(m.start / 60))}:${pad(m.start % 60)}` : '' });
-      const durs = [...new Set([15, 30, 45, 60, 90, 120, 180, m.dur || 60])].sort((a, b) => a - b);
+      const durs = [...new Set([5, 10, 15, 20, 30, 45, 60, 90, 120, 180, m.dur || 60])].sort((a, b) => a - b);
       const durLabel = v => (v < 60 ? `${v} min` : v % 60 ? `${Math.floor(v / 60)} hr ${v % 60} min` : `${v / 60} hr`);
       f.dur = h('select', { class: 'field-input' }, durs.map(v => h('option', { value: v, selected: (m.dur || 60) === v }, durLabel(v))));
       f.slot = h('select', { class: 'field-input' }, h('option', { value: '' }, 'Any time'), SLOTS.map(s => h('option', { value: s, selected: m.slot === s }, SLOT_LABELS[s])));
@@ -2198,14 +2285,29 @@ export function openEventEditor(id) {
         dateField.querySelector('.field-label').textContent = span ? 'From' : dateLabel;
       };
       setTimeout(syncSpan, 0);
+      let scopeRow = null;
+      if (dayChoice) {
+        const dayLabel = on === todayKey() ? 'Just today' : `Just ${DAY_NAMES[parseKey(on).getDay()]}, ${fmtShortDate(parseKey(on))}`;
+        const note = h('p', { class: 'muted small scope-note' });
+        const paintScope = () => {
+          scopeRow.querySelectorAll('button').forEach(b => { const onB = b.dataset.v === scope; b.classList.toggle('on', onB); b.setAttribute('aria-checked', String(onB)); });
+          note.textContent = scope === 'day' ? 'Only this day changes. The routine carries on as before.' : 'Changes apply from today on. Days you already ticked stay ticked.';
+          dateField.hidden = scope === 'day'; f.rec.closest('.mini-field').hidden = scope === 'day'; f.custom.el.hidden = scope === 'day' || f.rec.value !== 'custom';
+        };
+        scopeRow = h('div', { class: 'mini-field scope-pick' }, h('span', { class: 'field-label' }, 'Change'),
+          h('div', { class: 'segmented sm', role: 'radiogroup', 'aria-label': 'Which days to change' },
+            [['day', dayLabel], ['all', 'Every day it repeats']].map(([v, l]) => h('button', { type: 'button', role: 'radio', dataset: { v }, onclick: () => { scope = v; paintScope(); } }, l))), note);
+        setTimeout(paintScope, 0);
+      }
       return h('div', { class: 'ical' },
+        scopeRow,
         h('div', { class: 'ical-row' }, dateField, untilField, field('Time', f.time), field('Length', f.dur)),
         typeRow ? h('div', { class: 'mini-field' }, h('span', { class: 'field-label' }, 'Type'), typeRow) : null,
         h('div', { class: 'mini-field' }, h('span', { class: 'field-label cat-label' }, 'Category',
           h('button', { class: 'linkish small', type: 'button', title: 'Rename types, and add, rename or recolor categories', onclick: e => openCatNames(e.currentTarget, repaintNames) }, 'Edit types and categories')), catRow),
         h('div', { class: 'ical-row' }, field('Part of day', f.slot), field('Repeat', f.rec)),
         f.custom.el,
-        isRoutine(card) ? h('p', { class: 'muted small' }, 'Changes apply from today on. Days you already ticked stay ticked.') : null,
+        isRoutine(card) && !dayChoice ? h('p', { class: 'muted small' }, 'Changes apply from today on. Days you already ticked stay ticked.') : null,
         h('div', { class: 'ical-actions' },
           (() => {
             const b = h('button', { class: `chip star-chip ${prio === true ? 'on' : ''}`, type: 'button', 'aria-pressed': String(prio === true), onclick: () => {
@@ -2219,9 +2321,19 @@ export function openEventEditor(id) {
           // SD-T12: Send to Reminders only for reminders.
           isRem ? h('button', { class: 'chip', type: 'button', onclick: () => sendToReminders(store.getCard(id)) }, icon('bell'), 'Send to Reminders') : null));
     },
-    collect: (refs, card) => {
+    onDelete: () => (dayChoice && scope === 'day' ? changeRoutineDay(id, on, null) : false),
+    collect: (refs, card, patch) => {
       const [hh, mm] = (f.time.value || '').split(':').map(Number);
       const start = f.time.value ? hh * 60 + mm : null;
+      if (dayChoice && scope === 'day') {
+        const dayPatch = { start, dur: start != null ? +f.dur.value : card.meta.dur, slot: start != null ? null : f.slot.value || null,
+          endDate: null, ...(f.type ? { itemType: f.type.value } : {}), cat: f.cat.value || null, priority: prio };
+        const m0 = card.meta;
+        const same = patch.title === card.title && patch.description === (card.description || '') && dayPatch.start === (m0.start ?? null)
+          && dayPatch.dur === m0.dur && dayPatch.slot === (m0.slot || null) && (dayPatch.itemType ?? m0.itemType) === m0.itemType && dayPatch.cat === (m0.cat || null) && prio === (m0.priority ?? null);
+        if (!same) changeRoutineDay(id, on, dayPatch, { title: patch.title, description: patch.description });
+        return { handled: true };
+      }
       return {
         meta: {
           ...card.meta, date: f.date.value || (card.meta.kind === 'reminder' ? null : card.meta.date),
@@ -2515,9 +2627,24 @@ function openArchive() {
         h('button', { class: 'icon-btn xs', 'aria-label': 'Delete now', onclick: () => { trashCard(c.id); fill(); } }, icon('trash')));
     }));
     if (!items.length) list.append(h('p', { class: 'muted' }, 'The archive is empty.'));
+    paintClear(items.length);
+  };
+  // Clear all asks first, right here: the button turns into "Delete all N?" with Yes and Cancel. One Undo brings them back.
+  const clearRow = h('div', { class: 'arch-clear' });
+  const paintClear = (n, asking = false) => {
+    if (!n) return clearRow.replaceChildren();
+    clearRow.replaceChildren(...(asking
+      ? [h('span', { class: 'arch-ask' }, `Delete all ${n} archived item${n === 1 ? '' : 's'}?`),
+        h('button', { class: 'chip', type: 'button', onclick: () => paintClear(n) }, 'Cancel'),
+        h('button', { class: 'chip danger', type: 'button', onclick: () => {
+          const gone = store.cardsWhere(c => isSched(c) && c.meta?.archivedAt).map(c => store.deleteCard(c.id, { silent: true })).filter(Boolean);
+          store.notify({ reason: 'delete' }); fill();
+          toast(`Deleted ${gone.length} archived`, { action: 'Undo', onAction: () => { gone.forEach(c => store.restoreCard(c)); fill(); } });
+        } }, 'Yes, delete all')]
+      : [h('button', { class: 'chip ghost', type: 'button', onclick: () => paintClear(n, true) }, icon('trash'), 'Clear all')]));
   };
   fill();
-  modal({ title: 'Archive', wide: true, body: h('div', {}, h('p', { class: 'muted small' }, 'Past items stay here for 30 days, then delete themselves. Need a long record? Export to your calendar.'), list) });
+  modal({ title: 'Archive', wide: true, body: h('div', {}, h('div', { class: 'arch-top' }, h('p', { class: 'muted small' }, 'Past items stay here for 30 days, then delete themselves. Need a long record? Export to your calendar.'), clearRow), list) });
 }
 
 // ---------- Planning: an animated carousel of lists you can add and reorder (SD-B8, SD-T5–T8) ----------
@@ -2609,7 +2736,11 @@ function renderPlan() {
   const label = h('span', { class: 'time-label plan-range' });
   const navEl = h('div', { class: 'time-nav plan-nav' }, h('div', { class: 'time-nav-main' }, left, label, right));
   tbRight.prepend(navEl);
-  body.replaceChildren(h('div', { class: 'plan' }, viewport));
+  // Big arrows at the board's edges, shown on hover, so every project is one click away without a trackpad.
+  const what = b === 'goals' ? 'goals' : 'projects';
+  const edgeL = h('button', { class: 'plan-edge plan-edge-l', type: 'button', 'aria-label': `Previous ${what}`, tabindex: -1 }, icon('chevL'));
+  const edgeR = h('button', { class: 'plan-edge plan-edge-r', type: 'button', 'aria-label': `Next ${what}`, tabindex: -1 }, icon('chevR'));
+  body.replaceChildren(h('div', { class: 'plan' }, viewport, edgeL, edgeR));
   // Native sideways scrolling with snapping: swipe on touch screens and trackpads, or use the arrows.
   requestAnimationFrame(() => {
     // Measure what's really on screen (column widths differ between phones, tablets and computers).
@@ -2621,6 +2752,7 @@ function renderPlan() {
       const x = viewport.scrollLeft, from = Math.min(list.length, Math.floor(x / step + 0.5) + 1);
       const to = Math.min(list.length, Math.floor((x + viewport.clientWidth + COL_GAP) / step));
       left.disabled = x <= 2; right.disabled = x >= maxScroll() - 2;
+      edgeL.hidden = left.disabled; edgeR.hidden = right.disabled;
       label.textContent = list.length ? (from >= to ? `${from} of ${list.length}` : `${from}–${to} of ${list.length}`) : '';
     };
     const go = d => viewport.scrollTo({ left: clamp(Math.round(viewport.scrollLeft / step + d) * step, 0, maxScroll()), behavior: 'smooth' });
@@ -2631,7 +2763,7 @@ function renderPlan() {
       clearTimeout(t);
       t = setTimeout(() => store.setPref('planOffset', { ...store.pref('planOffset', {}), [b]: Math.round(viewport.scrollLeft / step) }), 200);
     }, { passive: true });
-    left.onclick = () => go(-1); right.onclick = () => go(1);
+    left.onclick = edgeL.onclick = () => go(-1); right.onclick = edgeR.onclick = () => go(1);
     paint();
   });
 }
@@ -2734,14 +2866,16 @@ function goalEl(ct) {
     h('p', {}, 'No steps yet.'),
     h('button', { class: 'btn sm primary', onclick: () => openGoalWizard(ct.id) }, icon('breakDown'), 'Break it down')));
   return h('section', { class: 'ct goal-ct', dataset: { drag: 'ctcol', id: ct.id } },
-    listHead(b, ct, [h('span', { class: 'col-count' }, steps.length ? `${done}/${steps.length}` : '')]),
+    listHead(b, ct, []), // progress is said once, in words, just below
     h('div', { class: 'goal-meta' },
       h('div', { class: 'goal-progress', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, title: `${done} of ${steps.length} steps done` }, h('span', { style: { width: `${pct}%` } })),
       h('div', { class: 'goal-stats' },
-        h('span', {}, steps.length ? `${done}/${steps.length} steps` : 'Not broken down yet'),
-        daysLeft != null ? h('span', { class: `goal-due ${daysLeft < 0 ? 'late' : ''}` }, icon('flag'), daysLeft < 0 ? `${-daysLeft}d past due` : daysLeft === 0 ? 'Due today' : `${daysLeft}d left`) : null),
-      w.outcome ? h('p', { class: 'goal-line' }, h('b', {}, 'Outcome '), w.outcome) : null,
-      w.plan ? h('p', { class: 'goal-line ifthen' }, h('b', {}, 'If-then '), w.plan) : null,
+        h('span', {}, steps.length ? `${done} of ${steps.length} steps done` : 'Not broken down yet'),
+        daysLeft != null ? h('span', { class: `goal-due ${daysLeft < 0 ? 'late' : ''}` }, icon('flag'), daysLeft < 0 ? `${-daysLeft} days past due` : daysLeft === 0 ? 'Due today' : daysLeft === 1 ? '1 day left' : `${daysLeft} days left`) : null),
+      // The why, then the plan for the hard moment, each in plain words with a quiet label above.
+      w.outcome || w.plan ? h('div', { class: 'goal-why' },
+        w.outcome ? h('div', { class: 'gw-row' }, h('span', { class: 'gw-label' }, 'Why it matters'), h('p', {}, w.outcome)) : null,
+        w.plan ? h('div', { class: 'gw-row' }, h('span', { class: 'gw-label' }, 'When it gets hard'), h('p', {}, w.plan)) : null) : null,
       h('button', { class: 'chip ghost goal-frame-btn', onclick: () => openGoalWizard(ct.id) }, icon('frameGoal'), w.wish || w.outcome ? 'Edit the plan' : 'Frame this goal')),
     listEl);
 }
@@ -2774,22 +2908,33 @@ export function openGoalWizard(ctId) {
     ms: [0, 1, 2].map(i => input(['e.g. Run 5K without stopping', 'e.g. Run 8K', 'e.g. Sign up for the race'][i], '', { 'aria-label': `Milestone ${i + 1}` })),
     next: input('e.g. Put my running shoes by the door', '', { 'aria-label': 'Next action' }),
   };
-  // If-then: start the plan off with their own obstacle, so they only finish the sentence.
-  f.obstacle.addEventListener('change', () => { if (f.obstacle.value.trim() && !f.plan.value.trim()) f.plan.value = 'If that happens, I’ll '; });
-  const obstacleQuote = () => { const ob = f.obstacle.value.trim().replace(/[.!]$/, ''); return ob ? h('blockquote', { class: 'wz-quote' }, ob) : null; };
+  // Quick dates: one tap for the usual horizons; the date field is still there for anything else.
+  const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const yearEnd = () => `${new Date().getFullYear()}-12-31`;
+  const dueChips = h('div', { class: 'wz-chips' }, ...[['In a month', () => plusDays(30)], ['In 3 months', () => plusDays(91)], ['By year end', yearEnd]].map(([l, fn]) =>
+    h('button', { class: 'chip', type: 'button', onclick: e => { f.due.value = fn(); dueChips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === e.currentTarget)); } }, l)));
+  // The if-then plan, as one easy sentence to finish: "If … then I'll …".
+  const ifRow = h('div', { class: 'wz-if' }, h('span', { class: 'wz-if-word' }, 'If'), f.obstacle);
+  const thenRow = h('div', { class: 'wz-if' }, h('span', { class: 'wz-if-word' }, 'then I’ll'), f.plan);
+  f.obstacle.placeholder = 'e.g. I’m tired after work'; f.plan.placeholder = 'e.g. still run 15 easy minutes';
+  f.obstacle.rows = 1; f.plan.rows = 1;
+  // Editing a plan saved as one sentence: split it back into its two halves.
+  const split = /^if\s+(.+?),\s*then\s+i(?:’|')ll\s+(.+)$/i.exec(f.plan.value.trim());
+  if (split) { f.obstacle.value = split[1]; f.plan.value = split[2]; }
   const STEPS = [
-    { key: 'goal', q: 'What do you want to achieve?', tip: 'Make it specific and a bit of a stretch. Say what done looks like.', body: () => [f.name, h('label', { class: 'wz-sub' }, 'By when', h('span', { class: 'muted' }, ' (optional)')), f.due], focus: () => f.name },
-    { key: 'outcome', q: 'Picture the best result.', tip: 'How will it feel? What changes for you?', body: () => [f.outcome], focus: () => f.outcome },
-    { key: 'obstacle', q: 'What in you could get in the way?', tip: 'Be honest: the habit, feeling or excuse most likely to stop you.', body: () => [f.obstacle], focus: () => f.obstacle },
-    { key: 'plan', q: 'When that happens, what will you do?', tip: 'One small, concrete move. Plans written as “if …, I’ll …” are far more likely to stick.', body: () => [obstacleQuote(), f.plan].filter(Boolean), focus: () => f.plan },
-    ...(existing ? [] : [{ key: 'steps', q: 'Break it into steps.', tip: 'A few checkpoints you can see, then the smallest first move, something you could start in five minutes.', body: () => [
-      h('label', { class: 'wz-sub' }, 'Milestones'), ...f.ms, h('label', { class: 'wz-sub' }, 'Your first move'), f.next], focus: () => f.ms[0] }]),
+    { key: 'goal', q: 'What’s your goal?', tip: 'Say what done looks like.', body: () => [f.name, h('label', { class: 'wz-sub' }, 'By when', h('span', { class: 'muted' }, ' (optional)')), dueChips, f.due], focus: () => f.name },
+    { key: 'outcome', q: 'Why does it matter to you?', tip: 'One line about what changes when you get there.', body: () => [f.outcome], focus: () => f.outcome },
+    { key: 'plan', q: 'What could get in the way, and what will you do then?', tip: 'Think of the moment you’d most likely give up. A plan for it makes you far more likely to keep going.', body: () => [ifRow, thenRow], focus: () => f.obstacle },
+    ...(existing ? [] : [{ key: 'steps', q: 'What are the first steps?', tip: 'A few checkpoints, then one small move you could start today.', body: () => [
+      h('label', { class: 'wz-sub' }, 'Checkpoints'), ...f.ms, h('label', { class: 'wz-sub' }, 'Your first move'), f.next], focus: () => f.ms[0] }]),
   ];
   let i = 0;
   const dots = h('div', { class: 'wz-dots', role: 'tablist' });
   const stage = h('div', { class: 'wz-stage' });
   const back = h('button', { class: 'btn ghost', type: 'button', onclick: () => go(-1) }, 'Back');
   const nextBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => go(1) });
+  // Everything after the goal itself is optional: create it now and come back to the rest any time.
+  const nowBtn = h('button', { class: 'btn ghost wz-now', type: 'button', onclick: () => { if (!f.name.value.trim()) { i = 0; show(); return go(1); } finish(); m?.close(); } }, existing ? 'Save now' : 'Create goal now');
   const show = (dir = 0) => {
     const st = STEPS[i];
     dots.replaceChildren(...STEPS.map((x, k) => h('button', { class: `wz-dot ${k === i ? 'on' : ''} ${k < i ? 'done' : ''}`, type: 'button', 'aria-label': `Step ${k + 1}`, onclick: () => { i = k; show(); } })));
@@ -2797,6 +2942,7 @@ export function openGoalWizard(ctId) {
       h('span', { class: 'wz-count' }, `${i + 1} of ${STEPS.length}`),
       h('h3', { class: 'wz-q' }, st.q), h('p', { class: 'wz-tip' }, st.tip), ...st.body()));
     back.style.visibility = i ? 'visible' : 'hidden';
+    nowBtn.hidden = !i || i === STEPS.length - 1;
     nextBtn.textContent = i < STEPS.length - 1 ? 'Next' : existing ? 'Save' : 'Create goal';
     setTimeout(() => st.focus()?.focus(), 60);
   };
@@ -2806,8 +2952,14 @@ export function openGoalWizard(ctId) {
     if (d > 0 && i === STEPS.length - 1) { finish(); m?.close(); return; }
     i = clamp(i + d, 0, STEPS.length - 1); show(d);
   };
+  const planSentence = () => {
+    const ob = f.obstacle.value.trim().replace(/[.!]$/, ''), p = f.plan.value.trim().replace(/[.]$/, '');
+    if (!p) return '';
+    if (/^if\b/i.test(p) || !ob) return p; // an older plan already written as a full sentence
+    return `If ${ob.replace(/^([A-Z])(?=[a-z])/, c => c.toLowerCase())}, then I’ll ${p.replace(/^(then\s+)?i(’|')?ll\s+/i, '')}`;
+  };
   const finish = () => {
-    const woop = { wish: f.name.value.trim(), outcome: f.outcome.value.trim(), obstacle: f.obstacle.value.trim(), plan: f.plan.value.trim().replace(/^If that happens, I’ll\s*$/, '').trim() };
+    const woop = { wish: f.name.value.trim(), outcome: f.outcome.value.trim(), obstacle: f.obstacle.value.trim(), plan: planSentence() };
     const name = f.name.value.trim() || 'New goal';
     if (existing) { saveContainers('goals', boardContainers('goals').map(x => (x.id === ctId ? { ...x, name, woop, due: f.due.value || null } : x))); return; }
     const ct = { id: uuid(), name, woop, due: f.due.value || null };
@@ -2823,7 +2975,7 @@ export function openGoalWizard(ctId) {
     title: existing ? 'Goal plan' : 'New goal', className: 'goal-wizard-modal',
     body: h('div', { class: 'goal-wizard wz' }, dots, stage, h('div', { class: 'wz-foot' },
       h('button', { class: 'chip ghost wz-why', type: 'button', onclick: () => setTimeout(openGoalGuide, 150) }, 'Why this works'),
-      h('span', { class: 'head-spacer' }), back, nextBtn)),
+      h('span', { class: 'head-spacer' }), back, nowBtn, nextBtn)),
     actions: [],
   });
   show();
