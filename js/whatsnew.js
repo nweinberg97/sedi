@@ -94,6 +94,8 @@ const DEC29 = [
   { id: '2026-12-31-folder-palettes', where: 'brainly', target: '.brain-canvas > .b-folder .bf-color', go: view('brainly'), title: 'Palettes for your folders',
     body: 'Click a folder’s colour swatch. Under the colours are four calm palettes: Sky & sea, Earth, Dusk and Stone. One tap gives every folder a matching colour, with Undo.',
     show: () => document.querySelector('.brain-canvas > .b-folder .bf-color')?.click() },
+  { id: '2026-12-31-glossary', where: '*', target: '.help-btn, [data-navoro-help], .top-help', title: 'Glossary & practices',
+    body: 'Open Help and choose Glossary & practices: plain definitions of ideas like time blocking, WOOP and the weekly review, each with where it lives in Sedi, plus short practices like Plan tomorrow in 5 minutes.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

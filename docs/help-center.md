@@ -846,50 +846,107 @@ Resolution: Click **Open menu**, then **Other AI services**, add your key and cl
 
 ## Glossary
 
-- **Card** — Any task, goal, note, event, reminder or link. It lives in one tool and changes shape when moved.
-- **Taskly** — Tasks in five columns that never scroll: To do, In progress, Review, Completed and Backlog.
-- **Boardly** — Free-form boards for each part of your life, with goals, tasks and notes.
-- **Timely** — Your time: Daily, Weekly and Monthly views, Reminders, and Projects and Goals for planning.
-- **Brainly** — Notes, folders, links, PDFs and files, with search.
-- **Home** — The clock, weather, Next up and Recent activity.
-- **Universal Board** — The holding area for moving cards between tools.
-- **Tool buttons** — The buttons on the right edge that switch tools.
-- **Trash** — The bin in the bottom-right corner. Deletes can be undone from the message.
-- **Review timer** — When a card in Review comes back to the top of the column.
-- **SMART goal** — A goal that is Specific, Measurable, Achievable, Relevant and Time-bound.
-- **Routine** — A Timely item that repeats. Ticking a day never deletes it.
-- **Part of day** — Morning, Noon, Afternoon, Evening or Night.
-- **Today's plan** — The list beside the Daily view. It is Taskly's To do column.
-- **Archive** — Where past one-off Timely items wait for 30 days before deleting themselves.
-- **My links** — Brainly's column for links, PDFs and files.
-- **Assistant** — The atom at the bottom. Talk or type to ask about your cards or change them.
-- **Private voice** — On-device speech-to-text. Recordings are wiped after transcription.
-- **On-device AI** — Optional. A small AI model that runs in your browser, so the assistant can answer open questions and coach you without sending anything anywhere. Without it, the assistant still finds your cards, says what's next and makes changes you ask for.
-- **Other AI services** — Use Claude or another AI service with your own key instead of the on-device AI.
+Plain definitions of the planning ideas Sedi is built on, and where each one lives in Sedi.
 
+### Time blocking
 
-## Your data: where it lives and how to keep it safe
+Giving a task its own block of time on your calendar, so the plan for your day is also the plan for your hours. In Sedi: drag a task from Taskly or Today's plan onto a time in Timely's Daily view.
 
-Sedi has no accounts and no server. Everything you make is stored in this browser on this device, so your browser holds the only copy unless you save a backup.
+### Timeboxing
 
-1. Click **Open menu** in the top right.
-2. Click **Your data** to see where it's stored, when you last backed up, and what can erase it.
-3. Click **Download a backup** to save everything as one file. **Import a backup** restores it in any browser.
+Deciding in advance how long you'll spend on something, then stopping when the time is up. It keeps open-ended work from spreading. In Sedi: give a block a length (5, 10, 20 minutes or more) in Timely, and stop when it ends.
 
-What erases Sedi: clearing "cookies and site data" (Safari: "history and website data") for this site, closing a private or incognito window, or using a different browser, profile or device. Clearing only cached images and files does not. Safari can remove data from sites you haven't opened for about a week, so on a Mac or iPhone add Sedi to your Dock or Home Screen.
+### Eisenhower matrix
 
-Also asked as: where is my data stored; is my data safe; where does my data live; privacy of my data
+Sorting tasks by two questions: is it urgent, and is it important? Do what's both, schedule what's important but not urgent, hand off or shrink what's only urgent, and drop what's neither. In Sedi: star what's important; use Focus in Timely to hide what can wait.
 
-## How to bring back the tour cards
+### If-then plan
 
-1. Click the menu in the top right.
-2. Click **Restart the tour**.
-3. The numbered tour cards come back in every tool, and your own cards stay as they are.
+A plan written as “If this happens, then I'll do that”, also called an implementation intention. Research by psychologist Peter Gollwitzer found that if-then plans make people more likely to follow through. In Sedi: Timely's goal setup asks for one: “If … then I'll …”.
 
-Also asked as: restart the tour; reset tour cards; replay the tour; numbered cards again
+### WOOP
 
-## Feature: Holidays
+Wish, Outcome, Obstacle, Plan: a four-step way to set a goal, from psychologist Gabriele Oettingen. Name the wish, picture the best outcome, name the inner obstacle, and make an if-then plan for it. In Sedi: New goal in Timely follows these steps.
 
-Timely's Monthly view shows public holidays and well-known days, like Canada Day or Thanksgiving, in small text under the date, and Weekly shows them under the day's name. Public holidays are a little bolder. They're worked out on your device for Canada or the US, from your device's time zone, so nothing is fetched. BC gets BC Day. The major Jewish holidays show too: Rosh Hashanah, Yom Kippur, Sukkot, Simchat Torah, Hanukkah, Purim, Passover and Shavuot, each on its day (it begins at sundown the evening before).
+### SMART goal
 
+A goal that's Specific, Measurable, Achievable, Relevant and Time-bound. It turns a wish like “get fit” into something you can check off. In Sedi: open a goal in Boardly and click Shape it with SMART.
 
+### Brain dump
+
+Getting everything on your mind out in one go, without sorting it yet. Sorting comes after, which is easier once it's all in one place. In Sedi: open Atom and choose Unload, then talk or type.
+
+### Weekly review
+
+A short, regular look back and ahead: clear what's done, catch what slipped, and choose what matters next week. It comes from David Allen's Getting Things Done. In Sedi: try the Weekly review practice in this guide.
+
+### Two-minute rule
+
+If something takes less than two minutes, do it now instead of writing it down. Also from Getting Things Done. In Sedi: tick it off in Taskly straight away.
+
+### Pomodoro technique
+
+Working in focused stretches, classically 25 minutes, with a short break after each, from Francesco Cirillo. In Sedi: block 25 minutes in Timely, then a 5-minute break.
+
+### Habit stacking
+
+Attaching a new habit to one you already do: “After I pour my coffee, I'll write tomorrow's top three.” Popularised by James Clear. In Sedi: add it to a routine in Timely, right after the habit it follows.
+
+### Tiny habits
+
+Starting a new habit so small it's hard to skip, then letting it grow. From behaviour scientist BJ Fogg. In Sedi: make the routine a 5-minute block in Timely.
+
+### Deep work
+
+Focused, undistracted work on something demanding, a term from author Cal Newport. In Sedi: add a Focus block in Timely and turn on Focus to hide the rest.
+
+### Single-tasking
+
+Doing one thing at a time instead of switching between several. Switching has a cost: it takes time to get back into each task. In Sedi: keep one task at the top of To do, and work that one.
+
+## Practices
+
+Short practices you can do in Sedi.
+
+### Weekly review in 15 minutes
+
+1. Open Taskly and clear Completed.
+2. Look at Doing: move anything stuck back to To do, or delete it.
+3. Open Timely's Weekly view and look at next week.
+4. Pick your top three for the week and star them.
+5. Check one goal in Planning and choose its next step.
+
+### Plan tomorrow in 5 minutes
+
+1. Open Timely and go to tomorrow.
+2. Choose the one thing that matters most and give it a time.
+3. Add the fixed things: meetings, appointments, reminders.
+4. Leave some space empty. Plans need room to move.
+
+### Clear your head
+
+1. Open Atom and choose Unload.
+2. Say or type everything on your mind, without sorting.
+3. Review the cards Sedi suggests and send each where it belongs.
+4. Delete anything that doesn't need doing.
+
+### Write an if-then plan
+
+1. Pick one goal.
+2. Name the moment you're most likely to slip: “If I'm tired after work…”.
+3. Decide the small thing you'll do then: “…then I'll still walk for 10 minutes.”
+4. Save it with the goal in Timely, so you see it.
+
+### Find a goal's first move
+
+1. Open the goal in Timely's Planning.
+2. Ask: what's the smallest step I could start today?
+3. Add it as the goal's next action.
+4. Give it a time in your day.
+
+### Close the day
+
+1. Tick off what you finished in Taskly.
+2. Move anything unfinished to tomorrow, or let it go.
+3. Glance at tomorrow in Timely.
+4. Write one line in a note about what went well.
