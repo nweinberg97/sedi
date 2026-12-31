@@ -1643,42 +1643,64 @@ function glanceChip(o, k) {
 }
 function glanceGrid(days, byDay) {
   const today = todayKey(), nowM = new Date().getHours() * 60 + new Date().getMinutes(), curSlot = nowSlot();
-  return h('div', { class: 'wg' }, days.map(d => {
+  const showsToday = days.some(d => dateKey(d) === today);
+  const grid = h('div', { class: 'wk2' });
+  // Row labels once, on the left, so every day lines up: Any time, then the five parts of the day.
+  grid.append(h('div', { class: 'wk2-corner' }));
+  for (const d of days) {
     const k = dateKey(d), past = k < today, isToday = k === today;
-    const list = byDay[k];
-    const timed = list.filter(o => o.card.meta.start != null);
-    let free = past ? [] : freeWindows(timed);
-    if (isToday) free = free.map(([a, b]) => [Math.max(a, Math.ceil(nowM / 30) * 30), b]).filter(([a, b]) => b - a >= FREE_MIN);
-    const headEl = h('button', { class: 'wg-head', type: 'button', disabled: past, title: past ? '' : `See all of ${DAY_NAMES[d.getDay()]}, with times`, onclick: e => openZoom('week', k, null, e.currentTarget) },
-      h('span', { class: 'wg-name' }, isToday ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', {}, d.getDate()));
-    // Any time: trips and untimed things, at the top.
-    const loose = list.filter(o => partOf(o.card) === null);
-    const any = h('div', { class: `week-allday wg-any ${loose.length ? 'has-items' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '', title: past ? '' : 'Any time · click to add' },
-      h('small', { class: 'wg-part-label' }, 'Any time'),
-      spanBars(loose, k), ...loose.filter(o => !o.card.meta.endDate).slice(0, 3).map(o => glanceChip(o, k)),
-      loose.filter(o => !o.card.meta.endDate).length > 3 ? h('button', { class: 'wk-more', type: 'button', onclick: e => { e.stopPropagation(); openZoom('week', k, null, any); } }, `+${loose.filter(o => !o.card.meta.endDate).length - 3} more`) : null);
-    if (!past) any.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) openItemForm(any, { type: 'event', date: k, slot: null, allDay: true }); });
-    const parts = SLOTS.map(slot => {
-      const items = list.filter(o => partOf(o.card) === slot).sort((a, b) => (a.card.meta.start ?? 9999) - (b.card.meta.start ?? 9999));
-      const [h0, h1] = SLOT_HOURS[slot];
-      const room = free.map(([a, b]) => [Math.max(a, h0 * 60), Math.min(b, h1 * 60)]).filter(([a, b]) => b - a >= FREE_MIN).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
-      if (slot === 'night' && !items.length) return null;
+    grid.append(h('button', { class: `wk2-head ${isToday ? 'today' : ''} ${past ? 'past' : ''}`, type: 'button', disabled: past, title: past ? '' : `See all of ${DAY_NAMES[d.getDay()]}, with times`, onclick: e => openZoom('week', k, null, e.currentTarget) },
+      h('span', { class: 'wk2-name' }, isToday ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', {}, d.getDate()), h('span', { class: 'wk2-hol' }, holidayTag(k) || '')));
+  }
+  const chipsFor = (items, k, max, more) => {
+    const shown = items.length > max ? items.slice(0, max - 1) : items;
+    return [...shown.map(o => glanceChip(o, k)), items.length > max ? h('button', { class: 'wk-more', type: 'button', onclick: e => { e.stopPropagation(); more(); } }, `+${items.length - shown.length} more`) : null];
+  };
+  grid.append(h('div', { class: 'wk2-label any' }, 'Any time'));
+  for (const d of days) {
+    const k = dateKey(d), past = k < today;
+    const loose = byDay[k].filter(o => partOf(o.card) === null);
+    const cell = h('div', { class: `week-cell week-allday wk2-cell any ${k === today ? 'today' : ''} ${past ? 'past' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '', title: past ? '' : 'Any time · click to add' },
+      spanBars(loose, k), ...chipsFor(loose.filter(o => !o.card.meta.endDate), k, 2, () => openZoom('week', k, null, cell)));
+    if (!past) cell.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) openItemForm(cell, { type: 'event', date: k, slot: null, allDay: true }); });
+    grid.append(cell);
+  }
+  for (const slot of SLOTS) {
+    const [h0, h1] = SLOT_HOURS[slot];
+    const nowRow = showsToday && slot === curSlot;
+    grid.append(h('div', { class: `wk2-label ${nowRow ? 'now' : ''}` }, SLOT_LABELS[slot]));
+    for (const d of days) {
+      const k = dateKey(d), past = k < today, isToday = k === today;
+      const items = byDay[k].filter(o => partOf(o.card) === slot).sort((a, b) => (a.card.meta.start ?? 9999) - (b.card.meta.start ?? 9999));
+      // Free time in this part: its hours, less what's timed in it and what's waiting in it (30 minutes each,
+      // or their own length), and less what has already gone by today.
+      let from = h0 * 60, to = Math.min(h1, 24) * 60;
+      if (isToday) from = Math.max(from, Math.ceil(nowM / 15) * 15);
+      let free = Math.max(0, to - from);
+      for (const o of items) {
+        const m = o.card.meta;
+        if (m.start != null) free -= Math.max(0, Math.min(to, m.start + (m.dur || 60)) - Math.max(from, m.start));
+        else free -= m.dur || 30;
+      }
+      free = Math.max(0, Math.round(free / 30) * 30);
+      const firstGap = (() => {
+        let t = from;
+        for (const o of items.filter(o => o.card.meta.start != null)) { if (o.card.meta.start - t >= 30) return t; t = Math.max(t, o.card.meta.start + (o.card.meta.dur || 60)); }
+        return to - t >= 30 ? t : null;
+      })();
       const isNow = isToday && slot === curSlot;
-      const max = 4, shown = items.length > max ? items.slice(0, max - 1) : items;
-      const cell = h('div', { class: `week-cell wg-part ${isNow ? 'now' : ''} ${items.length ? 'has-items' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
-        title: past ? '' : `${SLOT_LABELS[slot]} · click to see the times` },
-        h('small', { class: 'wg-part-label' }, SLOT_LABELS[slot], isNow ? h('i', { class: 'wg-now' }, 'Now') : null),
-        ...shown.map(o => glanceChip(o, k)),
-        items.length > max ? h('button', { class: 'wk-more', type: 'button', onclick: e => { e.stopPropagation(); openZoom('week', k, slot, cell); } }, `+${items.length - shown.length} more`) : null,
-        room ? h('button', { class: 'wg-free', type: 'button', title: `Free ${fmtMinutes(room[0])}–${fmtMinutes(room[1])} · click to add, or drop a plan item here`,
-          dataset: { drop: 'timely-free', accept: 'card', date: k, start: room[0] },
-          onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, start: room[0] }); } }, h('span', {}, 'Free'), h('small', {}, hrs(room[1] - room[0]))) : null);
+      const cell = h('div', { class: `week-cell wk2-cell ${isToday ? 'today' : ''} ${isNow ? 'now' : ''} ${past ? 'past' : ''} ${items.length ? 'has-items' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
+        title: past ? '' : `${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot].toLowerCase()} · click to see the times` },
+        isNow ? h('span', { class: 'wk2-now' }, 'Now') : null,
+        ...chipsFor(items, k, 2, () => openZoom('week', k, slot, cell)),
+        !past && free >= 30 && firstGap != null ? h('button', { class: 'wk2-free', type: 'button', title: `Add something at ${fmtMinutes(firstGap)}, or drop a plan item here`,
+          dataset: { drop: 'timely-free', accept: 'card', date: k, start: firstGap },
+          onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, start: firstGap }); } }, `${hrs(free)} free`) : null);
       if (!past) cell.addEventListener('click', e => { if (!e.target.closest('.wk-chip, button')) openZoom('week', k, slot, cell); });
-      return cell;
-    }).filter(Boolean);
-    const hol = holidayTag(k);
-    return h('section', { class: `wg-day ${isToday ? 'today' : ''} ${past ? 'past' : ''}` }, headEl, hol ? h('div', { class: 'wg-hol' }, hol) : null, any, ...parts);
-  }));
+      grid.append(cell);
+    }
+  }
+  return grid;
 }
 registerDrop('timely-free', {
   accepts: ({ data }) => data.date >= todayKey(),
