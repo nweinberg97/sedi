@@ -1062,7 +1062,7 @@ function openFolder(fid) {
 
 // ---------- Note editor: rich text, dictation, colour, linked docs ----------
 const ALLOWED = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'H3', 'H4', 'UL', 'OL', 'LI', 'P', 'BR', 'DIV', 'BLOCKQUOTE']);
-function sanitize(html) {
+export function sanitize(html) {
   const tpl = document.createElement('template');
   tpl.innerHTML = html;
   const walk = node => {
