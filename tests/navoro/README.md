@@ -22,3 +22,8 @@ SHARD=0/3 python3 tests/navoro/sedi_sweep2.py 600                   # same at si
 how-to by the patterns in `navoro.config.json` → `launcher.browse` (first match wins, leftovers go to "More"),
 and the panel shows one tile per tool. Copy them over the engine in navoro-sedi before rebuilding with build-sedi.mjs.
 `sedi_questions_browse.json` asks every browse question and expects its own answer (81/81).
+
+## Sedi Help look (Dec 31)
+After rebuilding `navoro/navoro.js`, re-apply the Sedi Help patch: the header reads "Sedi Help · Answers and
+walkthroughs, on this device" (not "Guided by Navoro"), the colour tokens use Sedi's (white paper, soft lines, sky
+accent #7FB8E6 instead of lime), corners are 22px, and the mark is a "?" on Sedi's ink instead of the N.
