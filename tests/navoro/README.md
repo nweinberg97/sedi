@@ -1,16 +1,15 @@
 # Navoro in Sedi: build and tests
 
-`navoro/navoro.js` is built from the Navoro engine as improved in the Clicky-Lite repo (`engine/`), renamed back
-to Navoro and in Navoro's own look (no Clicky styling or wording). `navoro/navoro-pack.json` is built from
+`navoro/navoro.js` is built from the improved Navoro engine (`engine/`), in Navoro's own look. `navoro/navoro-pack.json` is built from
 `docs/help-center.md` with `navoro.config.json`.
 
-Build: copy Clicky-Lite's `engine/` next to `build-sedi.mjs`, apply the Navoro renames, `npm i esbuild@0.28.2`,
+Build: copy the improved Navoro `engine/` next to `build-sedi.mjs`, apply the Navoro renames, `npm i esbuild@0.28.2`,
 then `node build-sedi.mjs` (it writes both files into this repo).
 
 Tests (serve the repo root first: `python3 -m http.server 8800`):
 
 ```sh
-python3 tests/navoro/questions.py                                   # Clicky Lite's 255 phrasings
+python3 tests/navoro/questions.py                                   # 255 phrasings
 python3 tests/navoro/questions.py http://localhost:8800/#/home tests/navoro/heldout.json   # 60 unseen phrasings
 python3 tests/navoro/sedi_other.py                                  # troubleshooting, definitions, overviews, finder
 SHARD=0/3 python3 tests/navoro/sedi_sweep2.py 1280                  # every walkthrough clicked through (run 0/3, 1/3, 2/3)
