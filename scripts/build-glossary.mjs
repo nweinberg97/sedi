@@ -27,10 +27,19 @@ for (const g of GLOSSARY) {
     excerpt: `**${g.term}:** ${g.what} ${g.why} Here’s how to do it in Sedi.`,
     steps: [{ title: `What ${lower === 'priorities' || lower === 'smart goal' ? (lower === 'priorities' ? 'priorities are' : 'a SMART goal is') : `${lower} is`}`, instruction: `${g.what} ${g.why}`, targetKey: null },
       ...g.steps.map(([title, instruction, targetKey]) => ({ title, instruction, targetKey }))],
-    aliases: [...new Set([`what is ${lower}`, `what is a ${lower}`, `teach me ${lower}`, `show me ${lower}`, `try ${lower}`, `how do i do ${lower}`, ...asks.flatMap(a => [a.toLowerCase(), `what is ${a.toLowerCase()}`])])].slice(0, 30),
+    // Only questions about the idea itself ("what is…", "teach me…"); plain how-to questions keep their own walkthroughs.
+    aliases: [...new Set([`what is ${lower}`, `what is a ${lower}`, `whats ${lower}`, `teach me ${lower}`, `explain ${lower}`, `try ${lower}`, `define ${lower}`, ...asks.slice(1).flatMap(a => [`what is ${a.toLowerCase()}`, `what is a ${a.toLowerCase()}`])])].slice(0, 30),
   });
   pack.chunks.push({ id: `gl.${g.id}`, heading: g.term, text: `${g.what} ${g.why} In Sedi: ${g.steps.map(s => s[1]).join(' ')}`, sourceTitle: 'Sedi Help Center' });
 }
+// Plain how-to phrasings belong to the everyday walkthroughs, not the glossary: say so, so they keep winning.
+const HOWTO = {
+  'unload-everything-on-your-mind': ['brain dump', 'empty my brain', 'brain dump everything', 'do a brain dump'],
+  'add-a-routine': ['build a habit', 'i want to build a habit', 'track a daily habit', 'start a habit'],
+  'plan-your-week': ['weekly planning', 'plan my week'],
+  'add-to-today-s-plan': ['plan my day', 'how do i plan my day', 'make a plan for today'],
+};
+for (const w of pack.workflows) if (HOWTO[w.id]) w.aliases = [...new Set([...(w.aliases || []), ...HOWTO[w.id]])].slice(0, 30);
 const book = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H17"/></svg>';
 pack.launcher.browse.push({ label: 'Glossary', icon: book, items: GLOSSARY.map(g => ({ title: g.term, q: walkthroughQ(g) })) });
 writeFileSync(packUrl, JSON.stringify(pack));

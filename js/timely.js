@@ -685,7 +685,7 @@ function customRepeatFields(initial = {}, baseDate = todayKey()) {
 /** Everything happening on a day. Routine occurrences carry `done` when that day was ticked. */
 export function occurrencesOn(key) {
   const spans = m => m.endDate && m.date && key > m.date && key <= m.endDate; // trips and conferences cover every day in between
-  const out = store.cardsWhere(c => live(c) && !(c.meta.kind === 'reminder' && c.meta.done && !c.meta.recurrence) && (c.meta.date === key || spans(c.meta) || recursOn(c.meta, key)) && !(c.meta.recurrence && c.meta.skipDates?.includes(key)))
+  const out = store.cardsWhere(c => live(c) && !(c.meta.kind === 'reminder' && c.meta.done && !c.meta.recurrence) && (c.meta.recurrence ? recursOn(c.meta, key) : (c.meta.date === key || spans(c.meta))) && !(c.meta.recurrence && c.meta.skipDates?.includes(key)))
     .map(card => ({ card, date: key, done: card.meta.recurrence ? !!card.meta.doneDates?.includes(key) : !!card.meta.done }));
   const slotIdx = s => (s ? SLOTS.indexOf(s) : 9);
   return out.sort((a, b) => {
