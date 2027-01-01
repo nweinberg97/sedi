@@ -74,7 +74,7 @@ const DEC29 = [
   { id: '2026-12-29-month-calm', where: 'timely', target: '.month-grid', go: view('timely', { timelyMode: 'schedule', timelyView: 'month' }), title: 'A calmer month',
     body: 'Each day now says what’s on it in words, not dots. Monthly shows only monthly routines and one-off plans. Click a day to see all of it, routines included.',
     show: () => { const c = [...document.querySelectorAll('.month-cell.has-items:not(.past)')][1] || document.querySelector('.month-cell.has-items:not(.past)'); c?.click(); } },
-  { id: '2026-12-29-week-day', where: 'timely', target: '.week-day-head.can-open', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Open a whole day from the week',
+  { id: '2026-12-29-week-day', where: 'timely', target: '.wk2-head:not(.past)', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Open a whole day from the week',
     body: 'Click a day’s name to scan all of it, hour by hour. The week itself stays light: daily routines live in Daily.',
     show: () => document.querySelector('.week-day-head.can-open')?.click() },
   { id: '2026-12-29-short', where: 'timely', target: '.event-block', go: view('timely', { timelyMode: 'schedule', timelyView: 'day', timelyAnchor: tomorrow }), title: 'Shorter lengths',
@@ -85,9 +85,6 @@ const DEC29 = [
   { id: '2026-12-29-folder-sum', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Summarize a whole folder',
     body: 'Open a folder and press Summarize at the top. Its notes come back as one briefing, with what’s coming up. Inside a note, Summarize now stands out too.',
     show: () => { const f = [...document.querySelectorAll('.b-folder')].find(x => /Life admin/.test(x.textContent)) || document.querySelector('.b-folder'); f?.click(); setTimeout(() => document.querySelector('.fv-sum')?.click(), 700); } },
-  { id: '2026-12-29-folder-color', where: 'brainly', target: '.b-folder .bf-color', go: view('brainly'), title: 'Folder colours you can see',
-    body: 'Each folder’s colour is now a clear swatch in its corner. Click it to pick a new one. It’s also right by the name when the folder is open, and the dots for what’s inside are easier to read.',
-    show: () => document.querySelector('.b-folder .bf-color')?.click() },
   { id: '2026-12-29-brainly-look', where: 'brainly', target: '.brain-canvas > .b-folder', go: view('brainly'), title: 'A calmer, richer Brainly',
     body: 'Notes are clean sheets of paper now, with nothing running through the words. Folders look like real folders, with a page peeking out, so you can tell them apart at a glance.' },
   { id: '2026-12-29-folder-dots', where: 'brainly', target: '.brain-canvas > .b-folder .f-dots', go: view('brainly'), title: 'Dots that match what’s inside',
@@ -181,7 +178,7 @@ const DEC29 = [
     body: 'Locked notes and folders look like everything else on the board: a short lock animation plays when you lock one, and it asks for your passcode only when you open it. ⋯ More → Locked notes and folders lists them all.' },
   { id: '2027-01-01-palettes-v8', where: 'brainly', target: '.bt-more', go: view('brainly'), title: 'Soft palettes, or make your own',
     body: 'Under ⋯ More → Palette: Seafoam, Lagoon, Mint, Lilac, Peach and more. Or choose Make your own palette and pick four colours with the colour wheel, a hex code, or a name like coral.' },
-  { id: '2027-01-01-folder-colour', where: 'brainly', target: '.board-canvas', go: view('brainly'), title: 'Folder colour, inside the folder',
+  { id: '2027-01-01-folder-colour', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Folder colour, inside the folder',
     body: 'Open a folder and click the colour dot at the top to change its colour, with Undo if you change your mind. It works in My links folders too. PDFs and pictures now get an emoji instead of a tiny preview.' },
   { id: '2027-01-01-soft-icons', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Softer icons',
     body: 'Card icons now use the same soft tint as Boardly, Taskly, Timely and Brainly, and sit centred on each card.' },
@@ -446,3 +443,4 @@ function endTour() {
   showing?.close(); closeOpenThings();
   bar.classList.remove('in'); setTimeout(() => bar.remove(), 300);
 }
+export { DEC29 }; // for the tour check in tests

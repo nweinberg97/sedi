@@ -6250,8 +6250,12 @@ body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px 
 @keyframes lf-veil { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes lf-pop { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.08); opacity: 1; } 28% { transform: scale(1); } 72% { transform: scale(1); opacity: 1; } 100% { transform: scale(.7); opacity: 0; } }
 @keyframes lf-click { 0%, 30% { transform: translateY(-2px) rotate(-8deg); } 40% { transform: translateY(1px) rotate(0); } 48% { transform: translateY(0); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .lock-flourish, .lock-flourish * { animation-duration: .01s !important; } }
-.b-note, .b-folder { position: relative; }
+/* With Reduce motion on, the lock still shows clearly: it holds still, then fades, with no pop or movement */
+@media (prefers-reduced-motion: reduce) {
+  .lock-flourish { animation: lf-veil-still 1.5s linear forwards !important; }
+  .lock-flourish .lf-body, .lock-flourish svg { animation: none !important; }
+}
+@keyframes lf-veil-still { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 .glass-dot { display: grid; place-items: center; }
 .glass-dot::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 0 3px rgba(17,17,17,.08); }
 .bf-color { display: none !important; }
@@ -6290,3 +6294,6 @@ body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px 
 .mp-tab { position: absolute; top: -6px; left: 0; width: 42%; height: 12px; border-radius: 8px 8px 0 0; background: var(--f); }
 .mp-note { position: absolute; top: 10px; right: 10px; width: 22px; height: 18px; border-radius: 5px; box-shadow: 0 1px 2px rgba(17,17,17,.08); }
 .mp-folder b { font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--f) 30%, #1f2328); }
+/* A card that just landed keeps its place on the free-form boards (the .landed pop must not move it) */
+.brain-canvas > .landed, .board-canvas > .landed { position: absolute; }
+@media (max-width: 700px) { .brain-canvas > .landed { position: relative !important; } }
