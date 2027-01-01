@@ -18,7 +18,7 @@ export function seedIfEmpty() {
   store.setPref('boardlyTab', tabs[0].id);
   // Goals start as three worked examples, so the Goals board shows what a finished goal looks like.
   store.set('planContainers', { ...DEFAULT_CONTAINERS(), goals: [] }, { silent: true });
-  const ideas = { id: uuid(), name: 'Ideas', color: '#A796CB', x: 300, y: 40 };
+  const ideas = { id: uuid(), name: 'Ideas', x: 300, y: 40 };
   store.set('brainFolders', [ideas], { silent: true });
   const reading = { id: uuid(), name: 'Reading' };
   store.set('linkFolders', [reading], { silent: true });
@@ -55,7 +55,7 @@ function seedTour() {
   const first = tabs[0], chores = tabs.find(t => /chore/i.test(t.name)) || tabs[1] || first;
   const projects = store.get('planContainers', {})?.projects || [];
   const firstList = projects[0];
-  ensure('brainFolders', f => /ideas/i.test(f.name), () => ({ id: uuid(), name: 'Ideas', color: '#A796CB', x: 300, y: 40 }));
+  ensure('brainFolders', f => /ideas/i.test(f.name), () => ({ id: uuid(), name: 'Ideas', x: 300, y: 40 }));
   const c = (p) => store.createCard({ ...p, meta: { ...p.meta, tour: true } }, { silent: true, log: false });
   const now = new Date();
   const nextHour = Math.min(22, now.getHours() + 1) * 60;

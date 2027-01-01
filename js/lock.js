@@ -2,7 +2,7 @@
 // A note's text is encrypted on this device (AES-GCM, 256-bit) with a random key. That key is stored only wrapped:
 // once with a key made from the passcode, and once with a key made from the answer (PBKDF2, SHA-256).
 // Nobody can read a locked note without one of the two, including Forth. Forget both and the note can only be deleted.
-// After unlocking, the key stays in memory for this visit only, and is forgotten after 10 quiet minutes.
+// After unlocking, the key stays in memory only while that note is open, and is forgotten when it closes (or after 10 quiet minutes).
 import * as store from './store.js';
 import { h, modal, toast } from './util.js';
 
@@ -80,7 +80,16 @@ export async function open(cipher) {
 // ---------- The two small windows: set a passcode, and unlock ----------
 const field = (label, attrs = {}) => {
   const input = h('input', { class: 'field-input', autocomplete: 'off', ...attrs });
-  return { input, el: h('label', { class: 'lock-field' }, h('span', {}, label), input) };
+  if (attrs.type !== 'password') return { input, el: h('label', { class: 'lock-field' }, h('span', {}, label), input) };
+  // Optional: show what you typed.
+  const eye = h('button', { class: 'lock-eye', type: 'button', 'aria-label': 'Show passcode', title: 'Show passcode', onclick: e => {
+    e.preventDefault();
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.textContent = show ? 'Hide' : 'Show';
+    eye.setAttribute('aria-label', show ? 'Hide passcode' : 'Show passcode');
+  } }, 'Show');
+  return { input, el: h('label', { class: 'lock-field' }, h('span', {}, label), h('span', { class: 'lock-input' }, input, eye)) };
 };
 
 /** Set a passcode and a recovery question. Resolves true when done. */
@@ -117,7 +126,6 @@ export function askSetUp() {
 /** Ask for the passcode (or, after a few wrong tries, the answer). Resolves true when unlocked. */
 export function askUnlock(what = 'this note') {
   return new Promise(res => {
-    if (master) { touch(); res(true); return; }
     let ok = false, tries = 0, mode = 'pass';
     const pass = field('Passcode', { type: 'password' });
     const ans = field(question() || 'Your answer');
@@ -141,7 +149,7 @@ export function askUnlock(what = 'this note') {
     [pass.input, ans.input].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }));
     const m = modal({
       title: `Unlock ${what}`, className: 'lock-modal',
-      body: h('div', { class: 'lock-body' }, h('p', { class: 'muted' }, 'Locked notes stay open for this visit, and lock again after 10 quiet minutes.'), pass.el, ans.el, err, forgot),
+      body: h('div', { class: 'lock-body' }, h('p', { class: 'muted' }, 'Enter your passcode. The note locks again as soon as you close it.'), pass.el, ans.el, err, forgot),
       actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Unlock', kind: 'primary', keepOpen: true, onClick: () => { go(); return true; } }],
       onClose: () => res(ok),
     });
@@ -151,13 +159,14 @@ export function askUnlock(what = 'this note') {
 
 /** Lock or unlock a note's text. Used by the note window and the note's menu. */
 export async function lockNote(id, html) {
-  if (!hasPasscode() && !(await askSetUp())) return false;
-  if (!isUnlocked() && !(await askUnlock('your locked notes'))) return false;
+  if (!hasPasscode()) { if (!(await askSetUp())) return false; }
+  else if (!isUnlocked() && !(await askUnlock('to lock this note'))) return false;
   const c = store.getCard(id);
   if (!c) return false;
   const cipher = await seal(html ?? c.description ?? '');
   store.updateCard(id, { description: '', meta: { locked: true, cipher } }, { log: true, logLabel: 'Locked' });
-  toast(`Locked “${c.title}”. Only your passcode opens it.`);
+  lockNow();
+  toast(`Locked “${c.title}”. It opens only with your passcode.`);
   return true;
 }
 export async function unlockNote(id) {

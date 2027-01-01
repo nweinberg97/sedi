@@ -1232,7 +1232,7 @@ function sidePlan(key, { onChange = render, scheduleOn = null, stack = false, si
   const seg = h('div', { class: 'side-switch plan-switch', role: 'tablist', 'aria-label': 'Which plan' },
     [['today', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([v, label]) => {
       const n = planCount(v);
-      return h('button', { class: v === which ? 'on' : '', role: 'tab', 'aria-selected': String(v === which), type: 'button',
+      return h('button', { class: `pt-${v} ${v === which ? 'on' : ''}`, role: 'tab', 'aria-selected': String(v === which), type: 'button',
         title: v === which ? PLAN_HELP[v] : `${PLAN_HELP[v]} Drop an item here to move it.`,
         dataset: v === which ? {} : { drop: 'plan-spine', accept: 'card', plan: v, springClick: '' },
         onclick: () => { store.setPref(side, v); onChange(); } },
@@ -1264,18 +1264,51 @@ export function moveToPlan(id, plan, { quiet = false } = {}) {
   if (!quiet) toast(`Moved “${truncate(c.title, 40)}” to your ${PLAN_NAMES[plan].toLowerCase()}`);
   return true;
 }
-/** The row actions every plan item shares: move to another plan, and (on phones) give it a time. */
-function planRowActions(c, here, { onClock = null } = {}) {
+/** The one row action every plan item has: ↔ Move to another plan, or give it a day and time. */
+function planRowActions(c, here) {
   const others = ['today', 'week', 'month'].filter(v => v !== here);
-  const move = h('button', { class: 'icon-btn xs plan-move', type: 'button', title: 'Move to another plan', 'aria-label': `Move “${c.title}” to another plan`, onclick: e => {
+  const move = h('button', { class: 'icon-btn xs plan-move', type: 'button', title: 'Move or schedule', 'aria-label': `Move or schedule “${c.title}”`, onclick: e => {
     e.stopPropagation();
     popover(e.currentTarget, h('div', { class: 'plan-move-pop', role: 'menu' },
       h('p', { class: 'pm-head' }, 'Move to'),
       ...others.map(v => h('button', { class: `pm-row pm-${v}`, type: 'button', role: 'menuitem', disabled: planRoom(v) <= 0, onclick: () => { closePopovers(); moveToPlan(c.id, v); } },
-        h('span', { class: 'pm-dot' }), h('span', {}, PLAN_NAMES[v]), h('small', {}, planRoom(v) <= 0 ? 'Full' : `${planCount(v)} of ${PLAN_LIMIT[v]}`)))));
+        h('span', { class: 'pm-dot' }), h('span', {}, PLAN_NAMES[v]), h('small', {}, planRoom(v) <= 0 ? 'Full' : `${planCount(v)} of ${PLAN_LIMIT[v]}`))),
+      h('div', { class: 'pm-sep' }),
+      h('button', { class: 'pm-row pm-when', type: 'button', role: 'menuitem', onclick: () => { closePopovers(); askWhen(c.id); } },
+        icon('clock'), h('span', {}, 'Give it a day and time…'))));
   } }, icon('move'));
-  const clock = onClock ? h('button', { class: 'icon-btn xs', type: 'button', title: 'Give it a time', 'aria-label': `Schedule “${c.title}”`, onclick: e => { e.stopPropagation(); onClock(); } }, icon('clock')) : null;
-  return h('span', { class: 'plan-acts' }, move, clock);
+  return h('span', { class: 'plan-acts' }, move);
+}
+/** Asks when, then puts the item on the calendar. The same as dragging it onto a day, for when dragging isn't handy. */
+function askWhen(id) {
+  const c = store.getCard(id);
+  if (!c) return;
+  const day = h('input', { class: 'field-input', type: 'date', value: todayKey(), min: todayKey(), 'aria-label': 'Day' });
+  const time = h('input', { class: 'field-input', type: 'time', step: 900, 'aria-label': 'Time (optional)' });
+  let part = null;
+  const parts = h('div', { class: 'aw-parts', role: 'radiogroup', 'aria-label': 'Part of the day' },
+    ['morning', 'noon', 'afternoon', 'evening'].map(p => {
+      const b = h('button', { class: 'chip', type: 'button', role: 'radio', 'aria-checked': 'false', onclick: () => {
+        part = part === p ? null : p; time.value = '';
+        parts.querySelectorAll('button').forEach(x => { const on = x === b && part === p; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+      } }, SLOT_LABELS[p] || p);
+      return b;
+    }));
+  time.addEventListener('input', () => { if (time.value) { part = null; parts.querySelectorAll('button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); }); } });
+  modal({ title: 'When?', className: 'ask-when',
+    body: h('div', { class: 'aw-body' },
+      h('p', { class: 'aw-what' }, c.title),
+      h('label', { class: 'aw-field' }, h('span', {}, 'Day'), day),
+      h('div', { class: 'aw-field' }, h('span', {}, 'Part of the day'), parts),
+      h('label', { class: 'aw-field' }, h('span', {}, 'Or an exact time'), time),
+      h('p', { class: 'aw-hint' }, 'Leave both empty for any time that day.')),
+    actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Put it on the calendar', kind: 'primary', onClick: () => {
+      const date = day.value || todayKey();
+      const [hh, mm] = (time.value || '').split(':').map(Number);
+      const meta = time.value ? { date, start: hh * 60 + (mm || 0), dur: 30, slot: null, itemType: 'task' } : { date, start: null, slot: part, itemType: 'task' };
+      placeSched(id, meta, 'Scheduled');
+      toast(`“${truncate(c.title, 36)}” → ${fmtShortDate(parseKey(date))}${time.value ? ` · ${fmtMinutes(meta.start)}` : part ? ` · ${SLOT_LABELS[part] || part}` : ''}`);
+    } }] });
 }
 /** A short how-to shown once per plan, then never again (the Help walkthroughs keep it). */
 function planTip(v, text) {
@@ -1305,20 +1338,20 @@ function dayPlanPanel(key, { scheduleOn = null } = {}) {
     if (todoCards().length >= todoCapacity()) { toast('Taskly’s To do column is full. Finish or move something first.', { code: 'TASKLY_COLUMN_FULL' }); return; }
     store.createCard({ type: 'task', tool: 'taskly', title: text, meta: { columnId: 'todo', order: todoCards().length } });
   }, `plan-${key}`);
-  return h('aside', { class: 'day-plan calm-plan', dataset: { drop: 'day-plan', accept: 'card' }, 'data-list': '' },
+  return h('aside', { class: 'day-plan calm-plan plan-c-today', dataset: { drop: 'day-plan', accept: 'card' }, 'data-list': '' },
     h('div', { class: 'day-plan-head' },
-      h('h3', {}, 'Daily plan'),
+      h('h3', {}, h('i', { class: 'plan-dot' }), 'Daily plan'),
       h('span', { class: 'pp-count', title: 'The same list as Taskly’s To do' }, `${list.length} of ${PLAN_LIMIT.today}`)),
     add,
-    list.length ? planTip('today', matchMedia('(hover: none)').matches ? 'Tap the clock on a task to give it a time.' : 'Drag a task onto the day to give it a time. ↔ moves it to another plan.') : null,
+    list.length ? planTip('today', 'Drag onto the calendar to give it a time. ↔ moves it or asks when.') : null,
     h('div', { class: 'day-plan-list' }, list.map(c => {
       const el = h('div', { class: 'plan-item', dataset: { drag: 'card', id: c.id } },
         h('button', { class: 'plan-check', 'aria-label': `Complete “${c.title}”`, onclick: e => { e.stopPropagation(); e.currentTarget.classList.add('on'); celebrate(e.currentTarget); setTimeout(() => completeTask(c.id), 520); } }, icon('check')),
-        h('div', { class: 'plan-main' }, h('span', { class: 'plan-text', title: c.title, dataset: { fit: c.title } }, c.title), notesSnippet(c)),
-        planRowActions(c, 'today', { onClock: () => scheduleToday(c.id, scheduleOn || key) }));
+        h('div', { class: 'plan-main' }, h('span', { class: 'plan-text' }, c.title), notesSnippet(c)),
+        planRowActions(c, 'today'));
       return cardChrome(el, c, () => openEditor(c.id, { title: 'Plan item' }), { compact: true });
     })),
-    list.length ? null : h('p', { class: 'plan-empty' }, 'Nothing for today yet. It’s the same list as Taskly’s To do.'));
+    list.length ? null : h('p', { class: 'plan-empty' }, 'Nothing for today yet.'));
 }
 /** Put a plan task on the day at the next free half hour (moves it from Taskly into Timely). */
 function scheduleToday(id, key) {
@@ -1959,8 +1992,8 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
         if (!was) celebrate(btn);
         setTimeout(() => store.updateCard(c.id, { meta: { done: !was } }, { log: !was, logLabel: 'Completed' }), was ? 0 : 450);
       } }, icon('check')),
-      h('div', { class: 'plan-main' }, h('span', { class: 'plan-text', title: c.title, dataset: { fit: c.title } }, c.title), notesSnippet(c)),
-      c.meta.done ? null : planRowActions(c, v, { onClock: scheduleOn ? () => scheduleAt(c.id, scheduleOn) : null }));
+      h('div', { class: 'plan-main' }, h('span', { class: 'plan-text' }, c.title), notesSnippet(c)),
+      c.meta.done ? null : planRowActions(c, v));
     return cardChrome(el, c, () => openEditor(c.id, { title: 'Plan item' }), { compact: true });
   });
   const clearDone = done ? h('button', { class: 'chip xs pp-clear', type: 'button', title: 'Remove the ticked items (you can Undo)', onclick: () => {
@@ -1969,14 +2002,14 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
     toast(`Cleared ${gone.length} done`, { action: 'Undo', onAction: () => gone.forEach(c => store.restoreCard(c)) });
   } }, `Clear ${done} done`) : null;
   const open = list.length - done;
-  return h('aside', { class: `day-plan period-plan calm-plan plan-${kind}`, dataset: { drop: 'period-plan', accept: 'card', kind, key: '' }, 'data-list': '' },
+  return h('aside', { class: `day-plan period-plan calm-plan plan-${kind} plan-c-${v}`, dataset: { drop: 'period-plan', accept: 'card', kind, key: '' }, 'data-list': '' },
     h('div', { class: 'day-plan-head' },
-      h('h3', { title: PLAN_HELP[v] }, label),
+      h('h3', { title: PLAN_HELP[v] }, h('i', { class: 'plan-dot' }), label),
       h('span', { class: `pp-count ${open >= PLAN_LIMIT[v] ? 'full' : ''}`, title: `${done} done · holds up to ${PLAN_LIMIT[v]}` }, `${open} of ${PLAN_LIMIT[v]}`)),
     add,
-    list.length ? planTip(v, scheduleOn && matchMedia('(hover: none)').matches ? 'Tap the clock on an item to give it a day and time.' : 'Drag an item onto a day or time to schedule it. ↔ moves it to another plan.') : null,
+    list.length ? planTip(v, 'Drag onto the calendar to give it a time. ↔ moves it or asks when.') : null,
     h('div', { class: 'day-plan-list' }, items),
-    list.length ? null : h('p', { class: 'plan-empty' }, week ? 'Nothing this week yet. Start with a day, like “Thu dentist 2pm”, to put it straight on the calendar.' : 'Nothing this month yet. Add the bigger things here.'),
+    list.length ? null : h('p', { class: 'plan-empty' }, week ? 'Nothing this week yet.' : 'Nothing this month yet.'),
     clearDone ? h('div', { class: 'pp-foot' }, clearDone) : null);
 }
 const PLAN_STRIP = ['date', 'start', 'dur', 'slot', 'kind', 'recurrence', 'archivedAt', 'containerId', 'doneDates', 'itemType', 'columnId', 'completedAt', 'reviewUntil'];

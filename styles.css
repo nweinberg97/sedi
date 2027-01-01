@@ -6001,3 +6001,89 @@ body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px 
 .boardly .board-canvas > .tile.task-card:hover { border-color: #a9c1e3 !important; }
 .boardly .board-canvas > .note-card { border: 1px solid #f3e6c4 !important; background: linear-gradient(180deg, #fff6df, #fff 72%) !important; }
 .boardly .board-canvas > .note-card:hover { border-color: #e9d29a !important; }
+
+/* Round 9 — plans: one layout for all three, one left edge for everything, each plan in its own colour. */
+.calm-plan.plan-c-today { --pc: #4F9BD6; --pc-soft: rgba(79,155,214,.10); --pc-line: rgba(79,155,214,.28); }
+.calm-plan.plan-c-week  { --pc: #C29A5B; --pc-soft: rgba(194,154,91,.12); --pc-line: rgba(194,154,91,.32); }
+.calm-plan.plan-c-month { --pc: #9A7FD1; --pc-soft: rgba(154,127,209,.11); --pc-line: rgba(154,127,209,.30); }
+.side-plan .calm-plan { background: var(--paper, #fff) !important; background-image: none !important; border: 1px solid var(--pc-line) !important; box-shadow: 0 10px 28px -22px rgba(17,17,17,.35) !important; padding: 16px !important; gap: 10px !important; }
+.calm-plan .day-plan-head { padding: 0 !important; }
+.calm-plan .day-plan-head h3 { display: flex; align-items: center; gap: 8px; }
+.calm-plan .plan-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pc); flex: none; }
+.calm-plan .pp-count { background: var(--pc-soft) !important; color: var(--ink-2, #3b4350) !important; }
+.calm-plan .plan-adder, .calm-plan .plan-tip, .calm-plan .day-plan-list, .calm-plan .plan-empty, .calm-plan .pp-foot { margin-left: 0 !important; margin-right: 0 !important; }
+.calm-plan .plan-adder .field-input { padding-left: 12px !important; }
+.calm-plan .plan-adder .field-input:focus { border-color: var(--pc) !important; box-shadow: 0 0 0 3px var(--pc-soft) !important; }
+.calm-plan .plan-tip { background: var(--pc-soft) !important; padding: 9px 8px 9px 12px !important; }
+.calm-plan .plan-empty { margin: 2px 0 0 !important; padding: 0 12px !important; }
+.calm-plan .day-plan-list { margin-top: 2px; }
+.calm-plan .plan-item { padding: 8px 40px 8px 12px !important; gap: 10px !important; align-items: flex-start !important; }
+.calm-plan .plan-check { margin-top: 0; border-color: var(--pc-line) !important; }
+.calm-plan .plan-check:hover { border-color: var(--pc) !important; }
+.calm-plan .plan-check.on { background: var(--pc) !important; border-color: var(--pc) !important; }
+/* Full titles: they wrap onto more lines, never cut off. */
+.calm-plan .plan-text { display: block; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.35; padding-top: 1px; }
+.calm-plan .plan-acts { right: 34px; top: 6px; transform: none; }
+.plan-switch button { display: inline-flex; align-items: center; gap: 6px; }
+.plan-switch button::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--pc); opacity: .85; }
+.plan-switch .pt-today { --pc: #4F9BD6; } .plan-switch .pt-week { --pc: #C29A5B; } .plan-switch .pt-month { --pc: #9A7FD1; }
+.pm-today .pm-dot { background: #4F9BD6; } .pm-week .pm-dot { background: #C29A5B; } .pm-month .pm-dot { background: #9A7FD1; }
+.pm-sep { height: 1px; background: var(--line, rgba(0,0,0,.07)); margin: 4px 6px; }
+.pm-when svg { width: 15px; height: 15px; color: var(--muted, #777); }
+/* When? */
+.aw-body { display: flex; flex-direction: column; gap: 14px; min-width: min(380px, 80vw); }
+.aw-what { margin: 0; font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
+.aw-field { display: flex; flex-direction: column; gap: 6px; }
+.aw-field > span { font-size: .8rem; font-weight: 600; color: var(--ink-2, #444); }
+.aw-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.aw-parts .chip.on { background: var(--ink, #1c1d21); color: #fff; border-color: transparent; }
+.aw-hint { margin: 0; font-size: .78rem; color: var(--muted, #777); }
+
+/* Week and month: titles wrap instead of cutting off. */
+.wk2 .wk-chip { height: auto !important; min-height: 0 !important; align-items: flex-start !important; white-space: normal !important; }
+.wk2 .wk-chip::before { margin-top: 5px; }
+.wk2 .wk-chip .wk-title, .wk2 .wk-chip > span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.3; display: block; }
+.month-cell .m-line { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: flex !important; align-items: flex-start; gap: 5px; background: #fff !important; border: 0 !important; box-shadow: 0 1px 2px rgba(20,24,40,.07) !important; border-radius: 7px !important; padding: 3px 7px !important; line-height: 1.3; }
+.month-cell .m-line::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; background: var(--cat, var(--timely, #c29a5b)); }
+.month-cell .m-line > span, .month-cell .m-line > b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+.month-cell .m-line > b { font-weight: 600; color: var(--muted, #6b7280); flex: none; }
+.month-cell { height: auto !important; min-height: 104px; overflow: visible !important; }
+.month-cell .m-lines { display: flex; flex-direction: column; gap: 3px; overflow: visible !important; max-height: none !important; }
+.month-grid { grid-template-rows: auto repeat(var(--weeks, 5), minmax(96px, auto)) !important; align-content: start; }
+.month-main { overflow-y: auto; }
+.month-cell > *, .month-cell .m-lines > * { flex-shrink: 0 !important; }
+.month-cell { min-height: 0 !important; }
+/* Month: the time sits small above the title, and titles wrap by whole words. */
+.month-cell .m-line { display: block !important; position: relative; padding: 3px 7px 3px 18px !important; overflow-wrap: break-word; word-break: normal; }
+.month-cell .m-line::before { position: absolute; left: 7px; top: 5px; margin: 0; }
+.month-cell .m-line > b { display: block; font-size: 10.5px; line-height: 1.2; }
+.month-cell .m-line > span { display: block; overflow-wrap: break-word !important; word-break: normal !important; }
+.wk2 .wk-chip .wk-title { overflow-wrap: break-word !important; word-break: normal !important; }
+.calm-plan .plan-item { margin: 0 !important; padding-left: 8px !important; }
+.month-grid { grid-template-rows: auto repeat(var(--weeks, 5), auto) !important; }
+.month-grid > .month-cell { min-height: 96px !important; height: auto !important; max-height: none !important; }
+.month-main > .month-grid, .month-grid { flex: none !important; height: auto !important; min-height: 0 !important; }
+.month-cell .holiday { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }
+.calm-plan .card-snippet { white-space: normal !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; }
+.ask-when .aw-parts .chip.on { background: var(--ink, #1c1d21) !important; color: #fff !important; border-color: var(--ink, #1c1d21) !important; }
+
+/* Locked notes, round 2: a labelled Lock in the note's header, a clear locked tile, show-passcode. */
+.note-lock-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid var(--line-2, #e1e4e8); background: var(--paper, #fff); font: inherit; font-size: .84rem; font-weight: 600; color: var(--ink-2, #3b4350); cursor: pointer; margin-left: auto; margin-right: 6px; }
+.note-lock-btn:hover { background: var(--well, #f3f4f6); }
+.note-lock-btn svg { width: 14px; height: 14px; }
+.note-lock-btn.on { background: var(--ink, #1c1d21); border-color: var(--ink, #1c1d21); color: #fff; }
+.note-modal.has-lock .modal-head { align-items: center; }
+.lock-input { position: relative; display: flex; }
+.lock-input .field-input { flex: 1; padding-right: 64px; }
+.lock-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: var(--well, #f3f4f6); border-radius: 8px; padding: 5px 9px; font: inherit; font-size: .76rem; font-weight: 600; color: var(--ink-2, #444); cursor: pointer; }
+.b-note.is-locked { background: repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 6px, rgba(255,255,255,.25) 6px 12px), var(--note) !important; }
+.b-note.is-locked .b-note-lock { width: 30px; height: 30px; border-radius: 10px; background: var(--ink, #1c1d21); color: #fff; top: 10px; right: 10px; }
+.b-note.is-locked .b-note-lock svg { width: 15px; height: 15px; }
+.b-note.is-locked .b-note-snip { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--ink-2, #3b4350); }
+.fv2-icon { position: relative; }
+.fv2-lock { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; background: var(--ink, #1c1d21); color: #fff; box-shadow: 0 0 0 2px #fff; }
+.fv2-lock svg { width: 12px; height: 12px; }
+
+/* Brainly notes take Boardly's card look: a light tint at the top that fades to white, and a soft edge. */
+.brainly .brain-canvas > .b-note:not(.is-locked) { background: linear-gradient(180deg, var(--note), #fff 78%) !important; border: 1px solid color-mix(in srgb, var(--note) 55%, #c9a046 18%) !important; box-shadow: 0 1px 2px rgba(17,17,17,.05), 0 10px 22px -18px rgba(17,17,17,.3) !important; }
+.brainly .brain-canvas > .b-note:not(.is-locked):hover { border-color: color-mix(in srgb, var(--note) 40%, #c9a046 40%) !important; }
