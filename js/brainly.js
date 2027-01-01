@@ -34,7 +34,15 @@ const canvasNotes = () => store.cardsWhere(c => c.tool === 'brainly' && c.type !
 const folderNotes = fid => store.cardsWhere(c => c.tool === 'brainly' && c.type !== 'link' && c.meta?.folderId === fid);
 const links = lfid => store.cardsWhere(c => c.tool === 'brainly' && c.type === 'link' && (c.meta?.linkFolderId || null) === (lfid || null)).sort(byOrder);
 const descendants = fid => childFolders(fid).flatMap(f => [f.id, ...descendants(f.id)]);
-export const palette = () => { const id = store.pref('brainPalette'); return PALETTES.find(p => p.id === (RETIRED[id] || id)) || PALETTES[0]; };
+export const palette = () => { const id = store.pref('brainPalette'); if (id === 'custom' && customPalette()) return customPalette(); return PALETTES.find(p => p.id === (RETIRED[id] || id)) || PALETTES[0]; };
+// Your own palette: four folder colours you choose. Notes get very light tints of them, links deeper shades.
+const mixHex = (a, b, t) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+function customPalette() {
+  const f = store.pref('customPalette');
+  if (!Array.isArray(f) || f.length < 4 || !f.every(c => /^#[0-9a-f]{6}$/i.test(c))) return null;
+  const folders = [...f, f[0], f[2]].slice(0, 6);
+  return { id: 'custom', name: 'Yours', folders, notes: folders.map(c => mixHex(c, '#ffffff', 0.86)), links: folders.map(c => mixHex(c, '#1f2328', 0.28)) };
+}
 const mixWhite = (hex, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * t)); return `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`; };
 /** A note's colour: its own, or inside a folder a soft version of the folder's colour (so inside and the dots outside
  *  match), or else the palette's. */
@@ -222,18 +230,12 @@ function favicon(c) {
     return h('span', { class: 'link-badge custom', style: { background: color, '--tint': color } }, (ic.letter || (m.host || c.title || '?')[0]).toUpperCase());
   }
   const kind = kindOf(c);
-  if (kind === 'pdf') return h('span', { class: 'link-badge pdf-badge' }, 'PDF');
+  // PDFs and pictures get an emoji from their name on a soft tint, like links: never a tiny blurry preview.
+  if (kind === 'pdf') return h('span', { class: 'link-badge word-badge', style: { '--tint': m.color || '#D9825B' } }, smartEmoji(c.title.replace(/[-_.]+/g, ' '), null) || '📄');
   if (kind === 'text') return h('span', { class: 'link-badge', style: { background: '#9AA3AD' } }, '📄');
   if (kind === 'upload') {
     const [k, , , emoji, tint] = fileKind(m.upload);
-    const badge = h('span', { class: 'link-badge word-badge', style: { '--tint': tint } }, emoji);
-    if (k === 'image') store.getFile(m.upload.fileId).then(blob => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const img = h('img', { class: 'link-thumb', src: url, alt: '' });
-      img.addEventListener('load', () => { badge.replaceChildren(img); badge.classList.add('thumb'); });
-    }).catch(() => {});
-    return badge;
+    return h('span', { class: 'link-badge word-badge', style: { '--tint': m.color || tint } }, smartEmoji(c.title.replace(/[-_.]+/g, ' '), null) || emoji);
   }
   const letter = h('span', { class: 'link-badge', style: { background: linkColor(m, c), '--tint': linkColor(m, c) } }, (m.site || m.host || c.title || '?')[0].toUpperCase());
   // Worked out on this device from the address: the kind of site's emoji (news 📰, video 🎬, code 💻…), or one from the
@@ -437,6 +439,8 @@ function openLinkFolder(fid, fromEl) {
       h('div', { class: 'glass-top' },
         parent ? h('button', { class: 'glass-back', type: 'button', onclick: () => { glass.fid = parent.id; paint(); } }, icon('chevL'), parent.name) : h('span'),
         h('div', { class: 'glass-top-right' },
+          h('button', { class: 'glass-close glass-dot', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderTint(f) },
+            onclick: e => pickFolderColor(e.currentTarget, { ...f, color: f.color || folderTint(f) }, col => { saveLinkFolder(f.id, { color: col }); backdrop.style.setProperty('--fc', col || folderTint({ ...f, color: null })); }) }),
           h('button', { class: 'glass-close', type: 'button', 'aria-label': 'Folder options', title: 'Move out, delete', onclick: e => {
             const item = (ic, label, fn, cls = '') => h('button', { class: `cm-item ${cls}`, type: 'button', onclick: ev => { ev.stopPropagation(); closePopovers(); fn(); } }, icon(ic), label);
             popover(e.currentTarget, h('div', { class: 'card-menu', role: 'menu' },
@@ -753,19 +757,45 @@ function renderCanvas() {
   if (!nodes.length) canvas.append(h('div', { class: 'canvas-empty' }, q ? 'Nothing here matches.' : 'Start a note or a folder. Drag notes onto folders to file them.'));
 }
 
+// Locked things look like everything else on the board. When you lock one, its tile plays a short lock
+// animation once, then goes back to normal: only opening it shows that it's locked.
+// Waits until no window is open over the board, then plays once on that tile. The board can redraw while it
+// plays, so a redrawn tile picks the animation up where it was (lockBadge).
+let playing = { id: null, start: 0 };
+function lockBadge(el, id) {
+  const gone = Date.now() - playing.start;
+  if (playing.id !== id || gone > 1500) return;
+  const delay = `${-gone}ms`;
+  const badge = h('span', { class: 'lock-flourish', 'aria-hidden': 'true', style: { animationDelay: delay } }, h('span', { class: 'lf-body', style: { animationDelay: delay } }, icon('lock')));
+  badge.querySelector('svg')?.style.setProperty('animation-delay', delay);
+  el.append(badge);
+  setTimeout(() => badge.remove(), 1500 - gone);
+}
+export function markJustLocked(id) {
+  const started = Date.now();
+  const tryPlay = () => {
+    if (Date.now() - started > 15000) return;
+    const sel = `.b-note[data-id="${id}"], .b-folder[data-id="${id}"]`;
+    if (document.querySelector('.modal-backdrop') || !document.querySelector(sel)) { setTimeout(tryPlay, 200); return; }
+    setTimeout(() => { playing = { id, start: Date.now() }; const t = document.querySelector(sel); if (t) lockBadge(t, id); }, 250);
+  };
+  tryPlay();
+}
+addEventListener('sedi:locked', e => markJustLocked(e.detail));
 function noteEl(c) {
   const emoji = h('button', { class: 'note-emoji', 'aria-label': 'Change emoji', title: 'Change emoji', onclick: e => { e.stopPropagation(); pickEmoji(e.currentTarget, v => store.updateCard(c.id, { meta: { emoji: v } })); } }, c.meta?.emoji || smartEmoji(c.title));
   // The first line and the last edit show only in the phone list (styles hide them on the desktop canvas).
   const locked = !!c.meta?.locked;
-  const snip = locked ? 'Locked' : stripHtml(c.description || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-  const el = h('article', { class: `b-note ${locked ? 'is-locked' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, 'aria-label': locked ? `${c.title} (locked)` : c.title, style: { '--note': noteColor(c) } },
-    emoji, locked ? h('span', { class: 'b-note-lock', title: 'Locked note' }, icon('lock')) : null, h('span', { class: 'b-note-title' }, c.title),
+  const snip = locked ? '' : stripHtml(c.description || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  const el = h('article', { class: 'b-note', dataset: { drag: 'card', id: c.id }, tabindex: 0, 'aria-label': locked ? `${c.title} (locked)` : c.title, style: { '--note': noteColor(c) } },
+    emoji, h('span', { class: 'b-note-title' }, c.title),
     h('span', { class: 'b-note-snip' }, snip), h('span', { class: 'b-note-when' }, relTime(c.updatedAt)));
   // Duplicate on hover: the quickest way to start a new note from an old one.
   cardChrome(el, c, () => openNote(c.id), { onDuplicate: nid => { hidePeek(); duplicateNote(nid); } });
   // Speak into a note without opening it: a mic shows on hover, at the start of the card's bottom line.
   if (!locked) el.append(h('span', { class: 'b-note-mic' }, dictateButton(c.id)));
   el.removeAttribute('title');
+  lockBadge(el, c.id);
   el.addEventListener('click', e => { if (e.sediOpened) return; if (!e.target.closest('button')) { hidePeek(); openNote(c.id); } });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openNote(c.id); });
   el.addEventListener('pointerenter', () => showPeek(el, c.id));
@@ -789,12 +819,12 @@ function folderEl(f) {
   h('div', { class: 'bf-body' },
     h('button', { class: 'bf-emoji', 'aria-label': 'Change folder emoji', title: 'Change emoji', onclick: e => { e.stopPropagation(); pickEmoji(e.currentTarget, v => saveFolder(f.id, { emoji: v })); } }, emoji),
     name,
-    !folderLocked(f.id) && (notes.length || subs.length) ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: folderColor(s) })), ...notes]) : null,
-    h('span', { class: 'bf-count' }, folderLocked(f.id) ? 'Locked' : count)),
-  h('button', { class: 'bf-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
+    (notes.length || subs.length) ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: folderColor(s) })), ...notes]) : null,
+    h('span', { class: 'bf-count' }, count)));
   el.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openFolderGuarded(f.id); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openFolderGuarded(f.id); });
-  if (folderLocked(f.id)) { el.classList.add('is-locked'); el.append(h('span', { class: 'bf-lock', title: 'Locked folder' }, icon('lock'))); }
+  if (folderLocked(f.id)) el.setAttribute('aria-label', `${f.name} (locked)`);
+  lockBadge(el, f.id);
   return el;
 }
 
@@ -1129,19 +1159,66 @@ function pickPalette(anchor) {
   const cur = palette().id;
   popover(anchor, h('div', { class: 'pal-pop' },
     h('p', { class: 'pal-head' }, 'Palette for folders, notes and links'),
-    ...PALETTES.map(pal => h('button', { class: `pal-row ${pal.id === cur ? 'on' : ''}`, type: 'button', onclick: () => { closePopovers(); applyPalette(pal); } },
+    ...[...(customPalette() ? [customPalette()] : []), ...PALETTES].map(pal => h('button', { class: `pal-row ${pal.id === cur ? 'on' : ''}`, type: 'button', onclick: () => { closePopovers(); applyPalette(pal); } },
       h('span', { class: 'pal-swatch' },
         h('span', { class: 'pal-f' }, ...pal.folders.slice(0, 4).map(c => h('i', { style: { background: c } }))),
         h('span', { class: 'pal-n' }, ...pal.notes.slice(0, 4).map(c => h('i', { style: { background: c } })))),
       h('span', { class: 'pal-name' }, pal.name), pal.id === cur ? icon('check') : null)),
+    h('button', { class: 'pal-make', type: 'button', onclick: () => { closePopovers(); makePalette(); } }, icon('palette'), h('span', {}, customPalette() ? 'Change your own palette…' : 'Make your own palette…')),
     h('p', { class: 'pal-foot' }, 'Choosing one resets colours to it. You can still give any folder, note or link its own colour.')));
+}
+// Colour words Sedi knows beyond the browser's own names; names come out soft so they sit well together.
+const SOFT_WORDS = { seafoam: '#8FD3C1', sage: '#A9C3A6', mint: '#A8E0C8', sky: '#9CCBEE', blush: '#F2B8C0', sand: '#E3CFA8', butter: '#F3DE9A', peach: '#F4C2A1', lilac: '#C9B6E8', periwinkle: '#AEB9F0', coral: '#F4A896', lagoon: '#8FCFD9', clay: '#D9A58C', rose: '#EDB1BE', ocean: '#7FB3D9', forest: '#8FB59A', sun: '#F5CF7A', stone: '#B9BEC6', berry: '#C98BB2', honey: '#EFC97F' };
+function colourFrom(text) {
+  const t = (text || '').trim().toLowerCase();
+  if (/^#?[0-9a-f]{6}$/.test(t)) return { hex: t.startsWith('#') ? t : `#${t}`, soft: false };
+  if (/^#?[0-9a-f]{3}$/.test(t)) { const x = t.replace('#', ''); return { hex: '#' + [...x].map(c => c + c).join(''), soft: false }; }
+  const word = t.replace(/\s+/g, '');
+  if (SOFT_WORDS[word]) return { hex: SOFT_WORDS[word], soft: true, word };
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.fillStyle = '#010203'; ctx.fillStyle = word;
+  const got = ctx.fillStyle;
+  if (!word || got === '#010203' || !/^#[0-9a-f]{6}$/.test(got)) return null;
+  return { hex: mixHex(mixHex(got, '#9aa3ad', 0.18), '#ffffff', 0.45), soft: true }; // a named colour, softened to sit with the rest
+}
+/** Make your own palette: four colours, each from the colour picker, a hex code, or a colour's name. */
+function makePalette() {
+  const start = store.pref('customPalette') || palette().folders.slice(0, 4);
+  const cols = [...start];
+  const preview = h('div', { class: 'mp-preview' });
+  const paintPreview = () => preview.replaceChildren(...cols.map((c, i) => h('div', { class: 'mp-folder', style: { '--f': c } },
+    h('span', { class: 'mp-tab' }), h('span', { class: 'mp-note', style: { background: mixHex(c, '#ffffff', 0.86) } }), h('b', {}, ['Work', 'Home', 'Ideas', 'Travel'][i]))));
+  const slot = i => {
+    const picker = h('input', { type: 'color', class: 'mp-picker', value: cols[i], 'aria-label': `Colour ${i + 1}: pick on the colour wheel` });
+    const text = h('input', { class: 'mp-text', type: 'text', value: cols[i].toUpperCase(), placeholder: 'seafoam, coral, #8FD3C1', 'aria-label': `Colour ${i + 1}: a name or hex code`, spellcheck: false });
+    const note = h('small', { class: 'mp-note-line' });
+    const sw = h('label', { class: 'mp-swatch', style: { '--c': cols[i] } });
+    const set = (hex, from) => { cols[i] = hex.toLowerCase(); sw.style.setProperty('--c', cols[i]); if (from !== 'picker') picker.value = cols[i]; if (from !== 'text') text.value = cols[i].toUpperCase(); paintPreview(); };
+    picker.addEventListener('input', () => { set(picker.value, 'picker'); note.textContent = ''; });
+    text.addEventListener('input', () => { const c = colourFrom(text.value); text.classList.toggle('bad', !c && text.value.trim().length > 2); if (c) { set(c.hex, 'text'); note.textContent = c.word ? `Sedi’s ${c.word}: ${c.hex.toUpperCase()}` : c.soft ? `A soft ${text.value.trim().toLowerCase()}: ${c.hex.toUpperCase()}` : ''; } });
+    text.addEventListener('keydown', e => e.stopPropagation());
+    sw.append(picker);
+    return h('div', { class: 'mp-slot' }, sw, h('div', { class: 'mp-fields' }, text, note));
+  };
+  const slots = h('div', { class: 'mp-slots' }, ...cols.map((_, i) => slot(i)));
+  paintPreview();
+  modal({ title: 'Make your own palette', className: 'mp-modal',
+    body: h('div', { class: 'mp' },
+      h('p', { class: 'muted' }, 'Pick four colours for your folders. Click a circle for the colour wheel, or type a hex code like #8FD3C1 or a name like seafoam or coral. Notes get a light tint of each, and links a deeper shade.'),
+      slots, preview),
+    actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Use my palette', kind: 'primary', onClick: () => { store.setPref('customPalette', cols); applyPalette(customPalette()); } }] });
 }
 function pickFolderColor(anchor, f, save = col => saveFolder(f.id, { color: col })) {
   const pals = h('div', { class: 'pal-list' }, h('div', { class: 'pal-head' }, 'Palettes for everything'),
     ...PALETTES.map(pal => h('button', { class: 'pal-opt', type: 'button', title: `Use ${pal.name} for folders, notes and links`, onclick: () => { closePopovers(); applyPalette(pal); } },
       h('span', { class: 'pal-dots' }, ...pal.folders.slice(0, 4).map(c => h('i', { style: { background: c } })), ...pal.notes.slice(0, 2).map(c => h('i', { style: { background: c } }))), h('span', {}, pal.name))));
   const mine = palette().folders;
-  popover(anchor, h('div', { class: 'folder-color-pop' }, colorGrid([...mine, ...FOLDER_COLORS.filter(c => !mine.includes(c))], f.color || folderColor(f), col => { save(col); closePopovers(); }), pals));
+  const before = f.color || null;
+  const pick = col => {
+    save(col); closePopovers();
+    toast('Folder colour changed', { action: 'Undo', duration: 8000, onAction: () => save(before) });
+  };
+  popover(anchor, h('div', { class: 'folder-color-pop' }, colorGrid([...mine, ...FOLDER_COLORS.filter(c => !mine.includes(c))], f.color || folderColor(f), pick), pals));
 }
 /** A grid of swatches plus a Custom swatch that opens the system color picker. */
 export function colorGrid(colors, current, onPick, { size = '' } = {}) {
@@ -1178,6 +1255,7 @@ async function lockFolder(fid) {
     if (!ok || !(await lock.askSetUp())) return;
   } else if (!lock.isUnlocked() && !(await lock.askUnlock(`to lock “${f.name}”`))) return;
   await sealFolderNotes(fid);
+  markJustLocked(fid);
   saveFolder(fid, { locked: true });
   lock.lockNow();
   toast(`Locked “${f.name}”. It opens only with your passcode, and so does everything in it.`);
@@ -1259,8 +1337,8 @@ function openFolder(fid, guarded = false) {
       return t;
     };
     const noteTile = n => {
-      const el = h('article', { class: `fv2-item fv2-note ${n.meta?.locked ? 'is-locked' : ''}`, dataset: { drag: 'card', id: n.id }, tabindex: 0, title: n.meta?.locked ? `${n.title} (locked)` : n.title },
-        h('span', { class: 'fv2-icon', style: { '--nc': mixWhite(noteAccent(n), 0.62), '--ac': noteAccent(n) } }, n.meta?.emoji || smartEmoji(n.title) || '📝', n.meta?.locked ? h('i', { class: 'fv2-lock' }, icon('lock')) : null),
+      const el = h('article', { class: 'fv2-item fv2-note', dataset: { drag: 'card', id: n.id }, tabindex: 0, title: n.meta?.locked ? `${n.title} (locked)` : n.title },
+        h('span', { class: 'fv2-icon', style: { '--nc': mixWhite(noteAccent(n), 0.62), '--ac': noteAccent(n) } }, n.meta?.emoji || smartEmoji(n.title) || '📝'),
         h('span', { class: 'fv2-label' }, n.title || 'Untitled'));
       el.addEventListener('click', () => { hidePeek(); openNote(n.id); });
       el.addEventListener('keydown', e => { if (e.key === 'Enter') openNote(n.id); });

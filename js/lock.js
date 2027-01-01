@@ -164,6 +164,7 @@ export async function lockNote(id, html) {
   const c = store.getCard(id);
   if (!c) return false;
   const cipher = await seal(html ?? c.description ?? '');
+  dispatchEvent(new CustomEvent('sedi:locked', { detail: id })); // the tile plays its lock animation once
   store.updateCard(id, { description: '', meta: { locked: true, cipher } }, { log: true, logLabel: 'Locked' });
   lockNow();
   toast(`Locked “${c.title}”. It opens only with your passcode.`);

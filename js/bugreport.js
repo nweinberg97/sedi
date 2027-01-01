@@ -58,7 +58,7 @@ export function writeUp(r, version, browser) {
   return { subject, body: lines.join('\n') };
 }
 
-export async function openBugReport(preset = {}) {
+export async function openBugReport(preset = {}, mount = null) {
   const r = { area: preset.area || null, often: 'every', happened: preset.happened || '', expected: '', shot: null };
   const [email, version] = await Promise.all([supportEmail(), sediVersion()]);
   const browser = browserName();
@@ -153,7 +153,7 @@ export async function openBugReport(preset = {}) {
       h('h3', {}, 'Your email draft is open'),
       h('p', {}, copied ? 'Your screenshot is copied: paste it into the email. Then look it over and press Send when you’re ready.' : 'Look it over in your mail app and press Send when you’re ready.'),
       h('p', { class: 'muted' }, 'Sedi has cleared the form and kept nothing. No mail app opened? Use Copy the email next time.'),
-      h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Close')));
+      h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, mount ? 'Back to Sedi Help' : 'Close')));
   }
 
   paintAreas(); paintOften(); paintShot();
@@ -166,12 +166,41 @@ export async function openBugReport(preset = {}) {
     h('div', { class: 'br-actions' }, send, copy), note);
   paint();
   box.addEventListener('paste', onPaste);
-  m = modal({ title: 'Report a bug', body: box, className: 'br-modal', onClose: () => { if (r.shot?.url) URL.revokeObjectURL(r.shot.url); } });
+  const cleanup = () => { if (r.shot?.url) URL.revokeObjectURL(r.shot.url); };
+  m = mount ? mount(box, cleanup) : modal({ title: 'Report a bug', body: box, className: 'br-modal', onClose: cleanup });
   setTimeout(() => (r.area ? happened : areaGrid.querySelector('button'))?.focus(), 60);
 }
 
 /** Where the support page lives, next to the app. */
 export const SUPPORT_URL = new URL('../support/', import.meta.url).href;
+
+// Report a bug opens as a page inside Sedi Help, over the Help panel, with a way back. It lives outside Help's own
+// shadow root so it uses Sedi's styles, and it sits exactly over the panel.
+function helpPage(root) {
+  return (box, cleanup) => {
+    const panel = root.querySelector('[data-navoro-panel]');
+    const page = h('div', { class: 'help-page', role: 'dialog', 'aria-label': 'Report a bug' });
+    const place = () => {
+      const r = panel?.getBoundingClientRect();
+      if (!r || !r.width) return close();
+      Object.assign(page.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    };
+    const close = () => { cleanup(); page.remove(); removeEventListener('resize', place); clearInterval(watch); root.querySelector('[data-navoro-panel] .form input')?.focus(); };
+    page.append(
+      h('div', { class: 'hp-top' },
+        h('button', { class: 'hp-back', type: 'button', onclick: close }, icon('chevL'), h('span', {}, 'Sedi Help')),
+        h('strong', { class: 'hp-title' }, 'Report a bug')),
+      h('div', { class: 'hp-body' }, box));
+    document.body.append(page);
+    place();
+    addEventListener('resize', place);
+    // Help can be moved or closed while the page is up: follow it, or go away with it.
+    const watch = setInterval(() => { if (!document.body.contains(page)) return clearInterval(watch); if (panel.hidden) close(); else place(); }, 300);
+    page.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    setTimeout(() => page.querySelector('.br-area')?.focus(), 60);
+    return { close };
+  };
+}
 
 // When Help hands a question to support, offer the bug report right there, like Temro's Help.
 const REPORT_Q = /\b(report|found|send|tell|log|file)\b.*\b(bug|issue|problem|crash)|\bbug report\b|^\s*bugs?\s*$/i;
@@ -188,7 +217,7 @@ function watchHandoff(root) {
       ? 'Sounds like something isn’t working. Report it here: Sedi writes it up as a short email, and you send it from your own mail app.'
       : 'Help can only show you how to do things in Sedi. For anything else, the support page has common fixes and how to reach us.';
     const btn = Object.assign(document.createElement('button'), { type: 'button', className: `sedi-bugbtn${broken ? '' : ' quiet'}`, textContent: broken ? 'Start a bug report' : 'Report a bug instead' });
-    btn.addEventListener('click', () => openBugReport({ happened: REPORT_Q.test(q) ? '' : q }));
+    btn.addEventListener('click', () => openBugReport({ happened: REPORT_Q.test(q) ? '' : q }, helpPage(root)));
     hand.querySelector('p')?.after(btn);
     const p = hand.querySelector('p');
     if (p) p.textContent = broken ? 'Or see common fixes:' : 'Support can take it from here:';
@@ -218,7 +247,7 @@ export function addHelpFooter() {
     foot.className = 'sedi-helpfoot';
     const report = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Report a bug' });
     report.setAttribute('data-navoro-id', 'help.report');
-    report.addEventListener('click', () => openBugReport());
+    report.addEventListener('click', () => openBugReport({}, helpPage(root)));
     const support = Object.assign(document.createElement('a'), { href: SUPPORT_URL, target: '_blank', rel: 'noopener noreferrer', textContent: 'Support page' });
     support.setAttribute('data-navoro-id', 'help.support');
     foot.append(report, Object.assign(document.createElement('span'), { textContent: '·' }), support);
