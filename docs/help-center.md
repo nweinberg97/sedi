@@ -51,8 +51,25 @@ By default, voice starts right away with your browser's speech recognition (in C
 1. Click **Help** in the top right, next to the menu.
 2. Ask how to do something, by typing or with the mic.
 3. Follow the highlighted steps. The guide moves on when you click the highlighted control.
+4. For anything else, click **Support page** under the question box in Help, or in the menu.
 
 Also asked as: get help; ask for help; how does this work; i'm stuck
+
+## How to report a bug
+
+1. Click **Open menu** in the top right.
+2. Click **Report a bug**. It's also under the question box in Help.
+3. Pick the part of Sedi that isn't working, say what happened, and add a screenshot if you have one. Sedi writes it up as a short email.
+4. Click **Open email draft**. It opens in your own mail app, and nothing is sent until you press Send. Sedi keeps no copy, and none of your cards or notes are included.
+
+Also asked as: report a bug; found a bug; bug; bug report; something is broken; it crashed; sedi crashed; send feedback; give feedback; feedback; report an issue; report a problem; something's wrong with sedi; glitch; it's buggy; send you a screenshot; tell you about a problem; who do i tell about a bug; contact the developer; email support
+
+## How to open the support page
+
+1. Click **Open menu** in the top right.
+2. Click **Support page**. It opens in a new tab, with common fixes and how to reach us.
+
+Also asked as: support; support page; contact support; contact; contact us; more help; talk to someone; common problems; faq page; customer support
 
 ## How to browse all help topics
 

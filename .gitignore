@@ -6,3 +6,6 @@
 .DS_Store
 node_modules/
 tests/test-results/
+
+# The support address is written at deploy time from a secret; never commit it
+support-contact.json

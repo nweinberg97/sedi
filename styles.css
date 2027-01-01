@@ -6203,3 +6203,41 @@ body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px 
 .lv-empty { margin: 0; padding: 12px; border: 1px dashed var(--line, #e5e7eb); border-radius: 12px; color: var(--ink-3, #6b7280); font-size: 13px; }
 .lv-foot { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line, #eef0f3); display: flex; justify-content: flex-end; }
 .lv-pick .lv-list { max-height: 50vh; overflow: auto; }
+/* Report a bug */
+.br-modal { width: min(560px, 95vw); }
+.br-modal .modal-body, .br-modal { max-height: 92vh; }
+.br { display: flex; flex-direction: column; gap: 18px; }
+.br-lede { margin: 0; color: var(--ink-3, #6b7280); font-size: 14px; line-height: 1.5; }
+.br-step { display: flex; flex-direction: column; gap: 8px; }
+.br-step h4 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.br-n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #3f7fb8; background: color-mix(in srgb, #7FB8E6 22%, white); }
+.br-areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.br-area { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; color: inherit; cursor: pointer; text-align: left; }
+.br-area svg { width: 16px; height: 16px; color: #6b7a8c; flex: none; }
+.br-area:hover { background: #f7f9fc; }
+.br-area.on { border-color: #7FB8E6; background: color-mix(in srgb, #7FB8E6 14%, white); box-shadow: inset 0 0 0 1px #7FB8E6; }
+.br-area.on svg { color: #3f7fb8; }
+.br-text, .br-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; padding: 9px 11px; background: #fff; color: inherit; resize: vertical; }
+.br-text:focus, .br-input:focus { outline: none; border-color: #7FB8E6; box-shadow: 0 0 0 3px color-mix(in srgb, #7FB8E6 22%, transparent); }
+.br-often-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-3, #6b7280); }
+.br-often { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--well, #f2f4f7); gap: 2px; }
+.br-often button { border: 0; background: transparent; font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; cursor: pointer; color: inherit; }
+.br-often button.on { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 550; }
+.br-shot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.br-shot small { color: var(--ink-3, #6b7280); font-size: 12px; }
+.br-shot img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line, #e5e7eb); }
+.br-shot-name { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-preview { border: 1px solid var(--line, #e5e7eb); border-radius: 12px; background: #fafbfc; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.br-row { display: flex; gap: 8px; font-size: 13px; }
+.br-row b { width: 58px; flex: none; color: var(--ink-3, #6b7280); font-weight: 600; font-size: 12px; }
+.br-ph { color: #9aa3af; font-style: italic; }
+.br-body { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line, #eef0f3); font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; color: var(--ink, #1f2328); max-height: 180px; overflow: auto; }
+.br-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.br-send { gap: 8px; }
+.br-send:disabled { opacity: .45; cursor: not-allowed; }
+.br-note { margin: -8px 0 0; font-size: 12px; color: var(--ink-3, #6b7280); line-height: 1.45; }
+.br-done { text-align: center; padding: 10px 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.br-done-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #2f7d5b; background: color-mix(in srgb, #3F9A72 16%, white); }
+.br-done h3 { margin: 4px 0 0; font-size: 17px; }
+.br-done p { margin: 0; font-size: 14px; max-width: 380px; }
+@media (max-width: 480px) { .br-areas { grid-template-columns: 1fr 1fr; } .br-often-row { flex-wrap: wrap; } }

@@ -17,7 +17,7 @@ with sync_playwright() as p:
             good = not a.lower().startswith("here's how to") and not a.lower().startswith('hmm')
         elif kind == 'term': good = a.lower().startswith(want.lower() + ':')
         elif kind == 'overview': good = a.lower().startswith(want.lower())
-        elif kind == 'handoff': good = 'support' in a.lower()
+        elif kind == 'handoff': good = 'support' in a.lower() or ('report' in a.lower() and 'email' in a.lower())  # bug questions get the bug report (js/bugreport.js)
         else: good = s['ring'] and want.lower() in (a + s['card']).lower()
         ok += bool(good)
         if not good: print(f"MISS {q!r} ({kind}) -> {a[:100]!r}")

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support · Sedi</title>
+<meta name="description" content="Quick fixes for Sedi: where your data lives, backups, voice, plans, locked notes, and how to report a bug.">
+<meta name="theme-color" content="#F7F9FC">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #1F2328; --ink-2: #4A5260; --ink-3: #6B7480; --paper: #FFFFFF; --bg: #F7F9FC; --line: #E6EAF0;
+    --sky: #7FB8E6; --sky-ink: #3F7FB8; --sky-tint: #EEF5FC; --gold-tint: #FBF6EC; --green-tint: #EEF7F2;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16.5px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--sky-ink); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; border-radius: 6px; }
+  nav { max-width: 760px; margin: 0 auto; padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; color: var(--ink); text-decoration: none; }
+  .brand img { width: 26px; height: 26px; }
+  .open { font-size: 14.5px; font-weight: 600; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: #fff; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 24px 90px; }
+  h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 12px; }
+  .lede { font-size: 18.5px; color: var(--ink-2); margin: 0 0 30px; }
+  h2 { font-size: 21px; letter-spacing: -0.01em; margin: 42px 0 10px; }
+  p, li { color: var(--ink-2); }
+  li { margin: 6px 0; }
+  b { color: var(--ink); font-weight: 600; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .card p { margin: 0; font-size: 15px; }
+  .card.sky { background: linear-gradient(180deg, var(--sky-tint), #fff 70%); }
+  .card.gold { background: linear-gradient(180deg, var(--gold-tint), #fff 70%); }
+  .card.green { background: linear-gradient(180deg, var(--green-tint), #fff 70%); }
+  .contact { margin: 0 0 8px; }
+  .contact[hidden] { display: none; }
+  ol { padding-left: 22px; }
+  details { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; margin: 8px 0; }
+  summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; color: var(--ink); }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--sky-ink); font-weight: 500; }
+  details[open] summary::after { content: "–"; }
+  details p { margin: 0 0 14px; }
+  kbd { font: 500 0.85em var(--sans); background: #fff; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  .muted { color: var(--ink-3); font-size: 14.5px; }
+  footer { border-top: 1px solid var(--line); padding: 26px 24px 40px; text-align: center; color: var(--ink-3); font-size: 14px; }
+  footer a { color: var(--ink-3); margin: 0 10px; }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="../"><img src="../icon.svg" alt="">Sedi</a>
+  <a class="open" href="../">Open Sedi</a>
+</nav>
+<main>
+<h1>Support</h1>
+<p class="lede">Quick fixes when something’s off. For step-by-step answers, open Sedi and click <b>Help</b> in the top right: ask in your own words and it points to each step. It works offline.</p>
+
+<div class="card sky contact" data-contact hidden>
+  <h3>Need a hand?</h3>
+  <p>Email <a data-email href="#"></a>. Say which browser you use and what you tried.</p>
+</div>
+
+<h2>Found a bug?</h2>
+<ol>
+  <li>In Sedi, click <b>Help</b> in the top right, then <b>Report a bug</b> under the question box. It’s also in the menu (☰ → <b>Report a bug</b>).</li>
+  <li>Pick the part that isn’t working, say what happened, and add a screenshot if you have one. Sedi writes it up as a short email.</li>
+  <li>Click <b>Open email draft</b>. It opens in your own mail app, and nothing is sent until you press Send. Sedi doesn’t keep a copy, and none of your cards or notes are included.</li>
+</ol>
+
+<h2>Your data</h2>
+<div class="cards">
+  <div class="card"><h3>Where it lives</h3><p>Sedi has no account and no server. Everything you make stays in this browser on this device. That keeps it private, and it means your browser holds the only copy unless you save a backup.</p></div>
+  <div class="card"><h3>Back it up</h3><p>Menu → <b>Download data</b> saves everything (cards, notes, plans and PDFs) as one .json file. Keep it somewhere you trust, like iCloud Drive or Google Drive.</p></div>
+  <div class="card"><h3>Move to another browser</h3><p>Each browser starts empty, and Sedi doesn’t sync yet. Download your data on one, then Menu → <b>Import data</b> on the other. <b>Merge</b> adds to what’s there; <b>Replace</b> swaps it in.</p></div>
+  <div class="card"><h3>Keep Safari from clearing it</h3><p>Safari can delete a site’s data if you haven’t opened it for about a week. Add Sedi to your Dock (Mac: File → Add to Dock) or Home Screen (iPhone: Share → Add to Home Screen), and keep a backup.</p></div>
+</div>
+
+<h2>Common questions</h2>
+<details><summary>My cards are gone</summary>
+  <p>Check you’re in the same browser, on the same device, and not in a private window: each keeps its own Sedi, and a private window forgets everything when it closes. Clearing “cookies and site data” also deletes it. If you have a backup, Menu → <b>Import data</b> brings it back.</p></details>
+<details><summary>Does clearing my browser history delete Sedi?</summary>
+  <p>Usually not. Clearing “cached images and files” leaves Sedi alone. Clearing “cookies and site data”, or all history and website data, deletes it.</p></details>
+<details><summary>“This column is full”</summary>
+  <p>Taskly columns never scroll, on purpose: each holds as many cards as fit in your window, shown as a count like 8/8. Complete a task, drag one to another column, park it on the Universal Board, or drop it on the Trash bin. A taller window fits more.</p></details>
+<details><summary>A plan says it’s full</summary>
+  <p>The Daily plan holds 10 things, the Weekly plan 15 and the Monthly plan 20, so each stays doable. Finish or delete one, or click ↔ on an item to move it to another plan or give it a day and time.</p></details>
+<details><summary>“Timely only looks forward”</summary>
+  <p>Timely is for what’s coming up, so items can’t be scheduled before today. Pick today or later. Past items live in the Archive for 30 days.</p></details>
+<details><summary>The microphone doesn’t work</summary>
+  <p>Allow the microphone for this site in your browser’s site settings, then try again. If your browser says voice input isn’t supported, use Chrome or Safari, or type instead. For voice that never leaves your device, choose <b>Private, on this device</b> in Voice and hearing.</p></details>
+<details><summary>“Not enough browser storage”</summary>
+  <p>Your browser’s space for Sedi is full. Delete large files you no longer need from Brainly, remove voice downloads in Voice and hearing, or remove the on-device AI in the menu. Brainly files can be up to 25 MB each.</p></details>
+<details><summary>I forgot the passcode for a locked note</summary>
+  <p>Choose <b>Forgot the passcode?</b> and answer your recovery question. Locked notes are scrambled on your device, so if you forget both, nobody can open them, including us: you can only delete them.</p></details>
+<details><summary>The weather shows the wrong place</summary>
+  <p>Search a city in the Weather panel, or allow location for your browser (on a Mac: System Settings → Privacy &amp; Security → Location Services).</p></details>
+<details><summary>“That file isn’t a Sedi export”</summary>
+  <p>Import only takes the .json file made by <b>Download data</b>. Import the original, unedited file.</p></details>
+<details><summary>Google Docs won’t connect</summary>
+  <p>Google Docs and Drive need an internet connection. Get online, then Menu → <b>Google Docs</b> → <b>Connect</b>.</p></details>
+<details><summary>Does Sedi work offline?</summary>
+  <p>Yes. After your first visit, Sedi opens and works without internet. The weather, Google Docs and outside AI services need a connection, and so does your browser’s own voice recognition. Private voice on this device works offline once it’s downloaded.</p></details>
+<details><summary>Start over</summary>
+  <p>Menu → <b>Clear storage</b> erases everything on this device. It asks twice first. Download your data before, in case you change your mind.</p></details>
+
+</main>
+<footer><a href="../">Sedi</a><a href="./">Support</a><span>Made by Forth</span></footer>
+<script>
+  // The support address is written at deploy time into support-contact.json (never committed to the repo).
+  fetch('../support-contact.json', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : {}))
+    .then(j => {
+      const email = typeof j.email === 'string' ? j.email.trim() : '';
+      if (!/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(email)) return;
+      document.querySelectorAll('[data-contact]').forEach(el => {
+        el.hidden = false;
+        el.querySelectorAll('a[data-email]').forEach(a => { a.href = 'mailto:' + email; a.textContent = email; });
+      });
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>

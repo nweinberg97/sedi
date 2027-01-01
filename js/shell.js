@@ -73,6 +73,9 @@ export function buildDrawer() {
       item('home', 'Reset button positions', 'Put moved buttons back in place', resetPositions),
       item('repeat', 'Restart the tour', 'Bring back the numbered starter cards', () => import('./onboarding.js').then(m => m.resetTour())),
       h('div', { class: 'drawer-sep' }),
+      item('flag', 'Report a bug', 'Writes a short email you send yourself', () => import('./bugreport.js').then(m => m.openBugReport()), '', 'menu.report'),
+      item('external', 'Support page', 'Common fixes and how to reach us', () => import('./bugreport.js').then(m => window.open(m.SUPPORT_URL, '_blank', 'noopener')), '', 'menu.support'),
+      h('div', { class: 'drawer-sep' }),
       item('trash', 'Clear storage', 'Erase everything on this device', clearStorage, 'danger', 'menu.clear')),
     fileInput);
   document.addEventListener('pointerdown', e => {

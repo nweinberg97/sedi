@@ -185,6 +185,8 @@ const DEC29 = [
     body: 'Card icons now use the same soft tint as Boardly, Taskly, Timely and Brainly, and sit centred on each card.' },
   { id: '2027-01-01-board-colors-v2', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Cards with their Add icons',
     body: 'Each card on a board wears its Add colour and icon: goals a green target, tasks a blue tick box, notes a yellow pencil.' },
+  { id: '2027-01-01-report-bug', where: 'home', target: '.help-btn', go: view('home'), title: 'Report a bug',
+    body: 'Something not working? Open Help and click Report a bug under the question box, or find it in the menu. Sedi writes a short email you send from your own mail app, with nothing from your cards or notes.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

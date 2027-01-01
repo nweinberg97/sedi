@@ -44,6 +44,7 @@ async function boot() {
   document.body.append(h('div', { id: 'toasts', class: 'toasts', 'aria-live': 'polite' }));
 
   initDnd(navigate);
+  import('./js/bugreport.js').then(m => m.addHelpFooter()); // Report a bug · Support page, under Sedi Help
   addEventListener('hashchange', mountRoute);
   mountRoute();
   renderUniversal();
