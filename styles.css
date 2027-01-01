@@ -5918,3 +5918,86 @@ body.is-dragging .plan-edge { display: none; }
 .boardly .board-canvas > .note-card { width: 208px; }
 .modal.note-modal.expanded { width: min(860px, calc(100vw - 48px)); }
 .note-title-row > .mic-field { flex: 1; min-width: 0; display: flex; align-items: flex-start; } .note-title-row > .mic-field > .note-title-area { width: 100%; }
+
+/* Round 8 — plans: calm lists. Add field on top, plain rows (no box per item), actions on hover,
+   a count out of the plan's limit, and the how-to shown once. Same for Daily, Weekly and Monthly. */
+.calm-plan { gap: 8px !important; padding: 14px 12px !important; }
+.calm-plan .day-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; min-height: 0 !important; }
+.calm-plan .day-plan-head h3 { margin: 0; font-size: var(--fs-md, 15px); font-weight: 650; }
+.calm-plan .pp-count { font-size: var(--fs-2xs, 11px); font-weight: 600; color: var(--muted, #777); background: var(--well, #f2f3f5); border-radius: 999px; padding: 3px 9px; border: 0 !important; }
+.calm-plan .pp-count.full { color: #b4532a; background: #fbeee6; }
+.calm-plan .plan-adder .field-input { height: 38px; border-radius: 12px; background: var(--well, #f4f5f7); border-color: transparent; }
+.calm-plan .plan-adder .field-input:focus { background: var(--paper, #fff); border-color: var(--line-2, #dfe2e6); }
+.calm-plan .plan-adder .field-input:disabled { opacity: .75; cursor: not-allowed; }
+.calm-plan .day-plan-list { display: flex; flex-direction: column; gap: 1px; }
+.calm-plan .plan-item { border: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 10px !important; padding: 7px 6px 7px 4px !important; gap: 10px; min-height: 0; }
+.calm-plan .plan-item:hover { background: var(--well, #f4f5f7) !important; }
+.calm-plan .plan-item + .plan-item { box-shadow: 0 -1px 0 rgba(17,17,17,.045) !important; }
+.calm-plan .plan-item:hover + .plan-item, .calm-plan .plan-item:hover { box-shadow: none !important; }
+.calm-plan .plan-text { font-size: var(--fs-sm, 14px); line-height: 1.3; }
+.calm-plan .plan-check { width: 20px; height: 20px; flex: none; }
+.calm-plan .plan-acts { display: inline-flex; gap: 2px; margin-left: auto; opacity: 0; transition: opacity .15s; }
+.calm-plan .plan-item:hover .plan-acts, .calm-plan .plan-item:focus-within .plan-acts { opacity: 1; }
+@media (hover: none) { .calm-plan .plan-acts { opacity: 1; } }
+.calm-plan .plan-item.is-done .plan-text { color: var(--faint, #9aa0a6); text-decoration: line-through; }
+.plan-tip { display: flex; align-items: flex-start; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: rgba(79,155,214,.08); color: var(--ink-2, #3b4350); font-size: var(--fs-xs, 12.5px); line-height: 1.4; }
+.plan-tip span { flex: 1; }
+.plan-tip-x { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--muted, #777); }
+.plan-tip-x:hover { background: rgba(79,155,214,.14); }
+.plan-tip-x svg { width: 13px; height: 13px; }
+.plan-empty { margin: 4px; font-size: var(--fs-xs, 12.5px); color: var(--muted, #777); line-height: 1.45; }
+.calm-plan .pp-foot { display: flex; justify-content: flex-end; padding: 0 4px; }
+.plan-switch small { background: rgba(17,17,17,.06); }
+.plan-switch small.full { background: #fbeee6; color: #b4532a; }
+.plan-switch button.drop-over, .plan-switch button.drag-over, .plan-switch button[data-drop].over { background: rgba(79,155,214,.16) !important; color: var(--ink, #222); }
+.plan-holder { display: contents; }
+.plan-move-pop { min-width: 210px; padding: 6px; }
+.pm-head { margin: 4px 8px 6px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--faint, #999); }
+.pm-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; cursor: pointer; font-size: .88rem; }
+.pm-row:hover:not([disabled]), .pm-row:focus-visible { background: var(--well, #f3f4f6); }
+.pm-row[disabled] { opacity: .5; cursor: not-allowed; }
+.pm-row small { margin-left: auto; color: var(--muted, #777); font-size: .74rem; }
+.pm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--taskly, #4F9BD6); }
+.pm-week .pm-dot { background: var(--timely, #c29a5b); }
+.pm-month .pm-dot { background: #9A7FD1; }
+body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px rgba(79,155,214,.45); color: var(--ink, #222); }
+.calm-plan .plan-adder .field-input { background: var(--paper, #fff) !important; border: 1px solid var(--line-2, #e1e4e8) !important; box-shadow: 0 1px 2px rgba(17,17,17,.04); }
+.calm-plan .plan-adder .mic-field { display: flex; width: 100%; }
+.calm-plan .plan-adder .mic-field .field-input { flex: 1; width: 100%; }
+.calm-plan .plan-item { padding-right: 36px !important; }
+.calm-plan .plan-acts .icon-btn { width: 26px; height: 26px; }
+.calm-plan { overflow: hidden !important; }
+.calm-plan .day-plan-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.calm-plan .day-plan-list > * { flex-shrink: 0; }
+.calm-plan > .day-plan-head, .calm-plan > .plan-adder, .calm-plan > .plan-tip, .calm-plan > .pp-foot, .calm-plan > .plan-empty { flex-shrink: 0; }
+/* Row actions float over the right end on hover, so titles get the full width and stay on one line. */
+.calm-plan .plan-item { padding: 6px 8px 6px 4px !important; }
+.calm-plan .plan-acts { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); background: var(--well, #f4f5f7); border-radius: 8px; padding: 1px; }
+.calm-plan .plan-item .card-menu-btn, .calm-plan .plan-item > .cc-more { opacity: 0; }
+.calm-plan .plan-item:hover .card-menu-btn, .calm-plan .plan-item:hover > .cc-more { opacity: 1; }
+.calm-plan .plan-main { min-width: 0; flex: 1; }
+.calm-plan .plan-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Locked notes */
+.note-lock { color: var(--muted, #777); }
+.note-lock.on { color: #fff; background: var(--ink, #1c1d21); }
+.note-lock svg { width: 16px; height: 16px; }
+.b-note.is-locked .b-note-snip { font-style: normal; color: var(--muted, #777); }
+.b-note-lock { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,255,255,.75); color: var(--ink, #222); }
+.b-note-lock svg { width: 13px; height: 13px; }
+.lock-modal .lock-body { display: flex; flex-direction: column; gap: 12px; min-width: min(420px, 80vw); }
+.lock-field { display: flex; flex-direction: column; gap: 5px; }
+.lock-field > span { font-size: .8rem; font-weight: 600; color: var(--ink-2, #444); }
+.lock-field[hidden] { display: none; }
+.lock-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fdf6e7; color: #6b5423; font-size: .82rem; line-height: 1.45; }
+.lock-err { margin: 0; min-height: 1.2em; font-size: .82rem; color: #b4532a; }
+.bs-note { margin: 0 8px 6px; font-size: .78rem; color: var(--muted, #777); line-height: 1.4; max-width: 240px; }
+
+/* Boardly: each kind of card wears its Add-bar colour, the way notes already do. Goals green, tasks blue, notes yellow. */
+.boardly .board-canvas > .tile.goal-card { background: linear-gradient(180deg, #eef8f2, #fff 72%) !important; border: 1px solid #d3ebdd !important; border-left-width: 1px !important; box-shadow: 0 1px 2px rgba(63,154,114,.07) !important; }
+.boardly .board-canvas > .tile.goal-card:hover { border-color: #a9d6bd !important; }
+.boardly .board-canvas > .tile.goal-card .type-icon, .boardly .board-canvas > .tile.goal-card .goal-ic { color: #2f8560; background: #dcf0e4; }
+.boardly .board-canvas > .tile.task-card { background: linear-gradient(180deg, #eef4fc, #fff 72%) !important; border: 1px solid #d3e1f3 !important; }
+.boardly .board-canvas > .tile.task-card:hover { border-color: #a9c1e3 !important; }
+.boardly .board-canvas > .note-card { border: 1px solid #f3e6c4 !important; background: linear-gradient(180deg, #fff6df, #fff 72%) !important; }
+.boardly .board-canvas > .note-card:hover { border-color: #e9d29a !important; }

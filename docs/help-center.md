@@ -919,3 +919,22 @@ A stretch of time protected for one thing, with everything else out of sight. Sw
 2. Click Focus (or press F). Everything that can wait fades.
 3. Hover a faded item and click Keep to leave it in view.
 4. Click Focus again, or Show everything, when you’re done.
+
+## How to lock a note
+
+1. Choose **Brainly** in the tool buttons (right edge, or the bottom bar on phones).
+2. Open the note you want to lock.
+3. Click the lock next to the note's title. The first time, set a passcode and a question only you can answer.
+4. A locked note asks for your passcode. It stays open for this visit and locks again after 10 quiet minutes. Forgot it? Choose **Forgot the passcode?** and answer your question. If you forget both, you can only delete the note.
+
+Locked notes are scrambled on your device. Atom, search and summaries never read them, and nobody can recover them, including Forth. Change the passcode, or lock everything now, under **⋯ More → Locked notes** in Brainly.
+
+Also asked as: lock a note; password protect a note; private note; hide a note; passcode for notes; forgot my passcode; unlock a note; change my passcode
+
+## How to move something between your daily, weekly and monthly plans
+
+1. Choose **Timely** in the tool buttons (right edge, or the bottom bar on phones).
+2. Beside the day, week or month, pick **Daily**, **Weekly** or **Monthly** above the plan.
+3. Drag an item onto another plan's tab, or point at it, click ↔ and choose the plan. Daily holds 10, Weekly 15 and Monthly 20.
+
+Also asked as: move to weekly plan; move to daily plan; move between plans; plan limit; weekly plan full

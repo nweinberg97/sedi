@@ -2,6 +2,7 @@
 // of notes (rounded squares) and folders (which can hold folders).
 
 import * as store from './store.js';
+import * as lock from './lock.js';
 import {
   h, icon, uuid, clamp, toast, modal, popover, closePopovers, editInline, stripHtml, relTime, confirmModal,
   colorFor, smartEmoji, mostCommonEmoji, prettyUrl, EMOJI_CHOICES, debounce, hashStr, listMode, safeUrl,
@@ -108,6 +109,39 @@ function brainTools() {
     h('span', { class: 'bt-sep', 'aria-hidden': 'true' }),
     tool('bt-more', 'more', 'More', 'Brainly settings', e => brainSettings(e.currentTarget)));
 }
+/** Locked notes: set a passcode, change it, or lock everything again now. */
+async function lockSettings(anchor) {
+  closePopovers();
+  if (!lock.hasPasscode()) { if (await lock.askSetUp()) toast('Passcode set. Open a note and tap the lock to lock it.'); return; }
+  const rows = [
+    h('p', { class: 'bs-head' }, 'Locked notes'),
+    h('p', { class: 'bs-note' }, `${store.cardsWhere(c => c.meta?.locked).length} locked. To lock a note, open it and tap the lock next to its title.`),
+    h('button', { class: 'bs-row', type: 'button', onclick: async () => {
+      closePopovers();
+      if (!(await lock.askUnlock('to change the passcode'))) return;
+      const next = await askNewPasscode();
+      if (next && (await lock.changePasscode(next))) toast('Passcode changed.');
+    } }, h('span', { class: 'bs-ic' }, icon('gear')), h('span', { class: 'bs-text' }, h('strong', {}, 'Change passcode'))),
+    lock.isUnlocked() ? h('button', { class: 'bs-row', type: 'button', onclick: () => { closePopovers(); lock.lockNow(); toast('Locked. Your passcode opens them again.'); } },
+      h('span', { class: 'bs-ic' }, icon('lock')), h('span', { class: 'bs-text' }, h('strong', {}, 'Lock them all now'), h('small', {}, 'They lock by themselves after 10 quiet minutes'))) : null,
+  ];
+  popover(anchor, h('div', { class: 'bs-pop' }, ...rows), { className: 'bs-pop-wrap' });
+}
+function askNewPasscode() {
+  return new Promise(res => {
+    let val = null;
+    const a = h('input', { class: 'field-input', type: 'password', placeholder: 'New passcode, at least 4 characters', autocomplete: 'off' });
+    const b = h('input', { class: 'field-input', type: 'password', placeholder: 'Type it again', autocomplete: 'off' });
+    const err = h('p', { class: 'lock-err', role: 'alert' });
+    modal({ title: 'New passcode', className: 'lock-modal', body: h('div', { class: 'lock-body' }, a, b, err),
+      actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Save', kind: 'primary', onClick: () => {
+        if (a.value.length < 4) { err.textContent = 'Use at least 4 characters.'; return true; }
+        if (a.value !== b.value) { err.textContent = 'They don’t match.'; return true; }
+        val = a.value; return false;
+      } }], onClose: () => res(val) });
+    setTimeout(() => a.focus(), 60);
+  });
+}
 /** Brainly's settings. Kept to what's real today: the palette. This is where more settings go as they arrive. */
 function brainSettings(anchor) {
   const pal = palette();
@@ -115,6 +149,7 @@ function brainSettings(anchor) {
     h('span', { class: 'bs-ic' }, icon(ic)), h('span', { class: 'bs-text' }, h('strong', {}, label), sub ? h('small', {}, sub) : null), extra);
   popover(anchor, h('div', { class: 'bs-pop', role: 'menu', 'data-navoro-id': 'brainly.settings' },
     h('p', { class: 'bs-head' }, 'Brainly'),
+    row('lock', 'Locked notes', lock.hasPasscode() ? (lock.isUnlocked() ? 'Unlocked for now' : 'Passcode set') : 'Set a passcode', () => lockSettings(anchor)),
     row('palette', 'Palette', pal.name, () => pickPalette(anchor),
       h('span', { class: 'pal-swatch bs-sw' }, h('span', { class: 'pal-f' }, ...pal.folders.slice(0, 3).map(c => h('i', { style: { background: c } })))))), { className: 'bs-pop-wrap' });
 }
@@ -686,14 +721,15 @@ function renderCanvas() {
 function noteEl(c) {
   const emoji = h('button', { class: 'note-emoji', 'aria-label': 'Change emoji', title: 'Change emoji', onclick: e => { e.stopPropagation(); pickEmoji(e.currentTarget, v => store.updateCard(c.id, { meta: { emoji: v } })); } }, c.meta?.emoji || smartEmoji(c.title));
   // The first line and the last edit show only in the phone list (styles hide them on the desktop canvas).
-  const snip = stripHtml(c.description || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-  const el = h('article', { class: 'b-note', dataset: { drag: 'card', id: c.id }, tabindex: 0, 'aria-label': c.title, style: { '--note': noteColor(c) } },
-    emoji, h('span', { class: 'b-note-title' }, c.title),
+  const locked = !!c.meta?.locked;
+  const snip = locked ? 'Locked' : stripHtml(c.description || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  const el = h('article', { class: `b-note ${locked ? 'is-locked' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0, 'aria-label': locked ? `${c.title} (locked)` : c.title, style: { '--note': noteColor(c) } },
+    emoji, locked ? h('span', { class: 'b-note-lock', title: 'Locked note' }, icon('lock')) : null, h('span', { class: 'b-note-title' }, c.title),
     h('span', { class: 'b-note-snip' }, snip), h('span', { class: 'b-note-when' }, relTime(c.updatedAt)));
   // Duplicate on hover: the quickest way to start a new note from an old one.
   cardChrome(el, c, () => openNote(c.id), { onDuplicate: nid => { hidePeek(); duplicateNote(nid); } });
   // Speak into a note without opening it: a mic shows on hover, at the start of the card's bottom line.
-  el.append(h('span', { class: 'b-note-mic' }, dictateButton(c.id)));
+  if (!locked) el.append(h('span', { class: 'b-note-mic' }, dictateButton(c.id)));
   el.removeAttribute('title');
   el.addEventListener('click', e => { if (e.sediOpened) return; if (!e.target.closest('button')) { hidePeek(); openNote(c.id); } });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openNote(c.id); });
@@ -760,7 +796,7 @@ function showPeek(anchor, id) {
   peekTimer = setTimeout(() => {
     if (document.body.classList.contains('is-dragging') || !anchor.isConnected) return;
     const c = store.getCard(id);
-    if (!c) return;
+    if (!c || c.meta?.locked) return;
     hidePeek(false);
     const text = h('p', { class: 'note-peek-text' });
     const label = h('span', { class: 'note-peek-label' });
@@ -1011,19 +1047,18 @@ export const FOLDER_COLORS = ['#A796CB', '#8E9BC9', '#7FA3D6', '#7FAEBE', '#6FB5
 // and links a middle set for their badges. A palette is the default for anything you haven't coloured yourself;
 // choosing one resets everything to it (with Undo), and any folder, note or link can still take a custom colour.
 export const PALETTES = [
-  { id: 'sedi', name: 'Sedi', folders: ['#4F9BD6', '#3F9A72', '#E0A526', '#9A7FD1', '#D9825B', '#6E7A8A'], notes: ['#f9efd8', '#dfedf8', '#dcede6', '#ede8f7', '#f8e8e1', '#e5e7ea'], links: ['#4F9BD6', '#3F9A72', '#C9A046', '#9A7FD1', '#D9825B', '#6E7A8A'] },
-  { id: 'sky', name: 'Morning sky', folders: ['#7FB8E6', '#5FA3DB', '#A9C8EE', '#F2B48C', '#E9A3A0', '#B9A6DA'], notes: ['#fdefe5', '#fbf2de', '#e2eef9', '#fae9e9', '#ede9f7', '#e2f1f3'], links: ['#4F9BD6', '#E38F6A', '#C96B7E', '#9A7FD1', '#5FA8B8', '#6E7A8A'] },
-  { id: 'tide', name: 'Tide', folders: ['#1F5C9C', '#2F7BBF', '#3E8E9B', '#5FA8B8', '#7FB8E6', '#2E6F7E'], notes: ['#f8efe2', '#faece4', '#e2eef4', '#f5ede5', '#e2f1f1', '#f8f1e6'], links: ['#1F5C9C', '#3E8E9B', '#C9A046', '#5FA8B8', '#D9825B', '#2F7BBF'] },
-  { id: 'orchard', name: 'Orchard', folders: ['#5E9E6E', '#8FB564', '#E0A526', '#D9825B', '#7FAE95', '#B59A4E'], notes: ['#f9efd8', '#ebf2e3', '#faebe4', '#f5f2de', '#e2f0eb', '#f8efe2'], links: ['#3F9A72', '#8FB564', '#C9A046', '#D9825B', '#5FA8B8', '#6E7A8A'] },
-  { id: 'twilight', name: 'Twilight', folders: ['#5B5FC7', '#8A73D0', '#B87FB4', '#4F86C9', '#7E8FCF', '#A68CD6'], notes: ['#eae6f7', '#f7e8ef', '#e2e9f7', '#efeaf8', '#faece4', '#e8edf2'], links: ['#5B5FC7', '#8A73D0', '#C96B9E', '#4F86C9', '#D9825B', '#6E7A8A'] },
-  { id: 'citrus', name: 'Citrus', folders: ['#E0A526', '#EDBB45', '#E38F6A', '#D9B24A', '#9DB86F', '#F0A58A'], notes: ['#fbf1d7', '#fbe9e1', '#ebf2e3', '#fbf4de', '#fbede7', '#e5eff8'], links: ['#C9A046', '#E38F6A', '#9DB86F', '#D9825B', '#4F9BD6', '#6E7A8A'] },
-  { id: 'blossom', name: 'Blossom', folders: ['#E09AB1', '#D58AA0', '#C4A1D8', '#EFAF8C', '#E2B98A', '#A796CB'], notes: ['#f9e9ee', '#f2eaf8', '#fbede5', '#f9f1e2', '#ebebf8', '#f8eaf1'], links: ['#C96B7E', '#9A7FD1', '#D9825B', '#C9A046', '#5B8FD6', '#6E7A8A'] },
-  { id: 'ink', name: 'Paper & ink', folders: ['#2C3440', '#4A5566', '#6E7A8A', '#98A2AE', '#1F5C9C', '#B08A3E'], notes: ['#f2efea', '#ebedef', '#f4f0e9', '#edeff1', '#f2ede6', '#ebeef2'], links: ['#2C3440', '#1F5C9C', '#56657A', '#B08A3E', '#6E7A8A', '#3E8E9B'] },
-  { id: 'classic', name: 'Classic', folders: ['#A796CB', '#8E9BC9', '#86AE95', '#C9A46E', '#C98E8E', '#7FAEBE'], notes: ['#fdf0d8', '#ece5fb', '#dff0fb', '#e2f3e4', '#fde2da', '#eef0f3'], links: ['#5B8FD6', '#4FA3A5', '#6FAE7A', '#C9A046', '#D9825B', '#C96B7E', '#9A7FD1', '#6E7A8A'] },
+  { id: 'sky', name: 'Sky & sea', folders: ['#7FB8E6', '#4F9BD6', '#2F7BBF', '#1F5C9C', '#5FA8B8', '#8CC7D9'], notes: ['#fbf1de', '#f7e9d6', '#fdf6e8', '#f3ead9', '#fcefe3', '#eef4fa'], links: ['#4F9BD6', '#2F7BBF', '#5FA8B8', '#C9A046', '#D9825B', '#6E7A8A'] },
+  { id: 'sedi', name: 'Sedi', folders: ['#4F9BD6', '#3F9A72', '#E0A526', '#9A7FD1', '#D9825B', '#6E7A8A'], notes: ['#f9ecc9', '#dcebf7', '#d8ebe2', '#ebe5f6', '#f7e0d3', '#e2e4e8'], links: ['#4F9BD6', '#3F9A72', '#C9A046', '#9A7FD1', '#D9825B', '#6E7A8A'] },
+  { id: 'slate', name: 'Slate', folders: ['#6F8BA8', '#8BA3BC', '#5E7E9E', '#9DB0C2', '#7A96A6', '#A7B6C6'], notes: ['#f3efe6', '#eef1f4', '#f1ede4', '#e9eef2', '#f4f1ea', '#eceff3'], links: ['#4F7FAE', '#5E7E9E', '#C9A046', '#5FA8B8', '#D9825B', '#6E7A8A'] },
+  { id: 'forest', name: 'Forest', folders: ['#5E9E7E', '#7FAE95', '#8FB08A', '#4F8E84', '#A3B88F', '#6FA3A0'], notes: ['#f5efe1', '#eef3ec', '#f3ecdf', '#e8f0ec', '#f6f1e6', '#edf1ea'], links: ['#3F9A72', '#5FA8B8', '#C9A046', '#8FB564', '#D9825B', '#6E7A8A'] },
+  { id: 'tide', name: 'Tide', folders: ['#1F5C9C', '#2F7BBF', '#3E8E9B', '#5FA8B8', '#7FB8E6', '#2E6F7E'], notes: ['#f7ecdb', '#f9e9e0', '#dfecf3', '#f4ebe2', '#dff0f0', '#f7efe3'], links: ['#1F5C9C', '#3E8E9B', '#C9A046', '#5FA8B8', '#D9825B', '#2F7BBF'] },
+  { id: 'desert', name: 'Desert', folders: ['#C9A46E', '#D9825B', '#B98A6A', '#D8B07A', '#7FA3C2', '#A9906F'], notes: ['#eef3f8', '#f6efe4', '#eef1ec', '#f8f0e6', '#ecf0f5', '#f4ede6'], links: ['#C9A046', '#D9825B', '#4F9BD6', '#8FB564', '#B98A6A', '#6E7A8A'] },
+  { id: 'glacier', name: 'Glacier', folders: ['#A9CBE6', '#8CC7D9', '#B9C7DA', '#9FB8D6', '#C3D9E8', '#7FB8E6'], notes: ['#f9f4ec', '#f4f0f7', '#f1f6f3', '#fbf6ef', '#f2f4f7', '#f7f1ee'], links: ['#4F9BD6', '#5FA8B8', '#8E9BC9', '#6E7A8A', '#C9A046', '#2F7BBF'] },
+  { id: 'orchard', name: 'Orchard', folders: ['#5E9E6E', '#8FB564', '#E0A526', '#D9825B', '#7FAE95', '#B59A4E'], notes: ['#f9ecc9', '#e9f0dc', '#f9e3d9', '#f4f0cf', '#dbeee6', '#f7ebd6'], links: ['#3F9A72', '#8FB564', '#C9A046', '#D9825B', '#5FA8B8', '#6E7A8A'] },
 ];
-const PAL_ORDER = ['sedi', 'sky', 'tide', 'orchard', 'twilight', 'citrus', 'blossom', 'ink', 'classic'];
+const PAL_ORDER = ['sky', 'sedi', 'slate', 'forest', 'tide', 'desert', 'glacier', 'orchard'];
 // Palettes that were retired keep working: anyone who chose one gets its closest new palette.
-const RETIRED = { harbor: 'tide', glacier: 'sky', sunrise: 'sky', dusk: 'twilight', lavender: 'twilight', meadow: 'orchard', earth: 'orchard', stone: 'ink' };
+const RETIRED = { harbor: 'tide', sunrise: 'desert', dusk: 'sky', lavender: 'sky', meadow: 'forest', earth: 'forest', stone: 'slate', ink: 'slate', classic: 'sky', twilight: 'slate', citrus: 'desert', blossom: 'sky' };
 PALETTES.sort((a, b) => PAL_ORDER.indexOf(a.id) - PAL_ORDER.indexOf(b.id));
 export const FOLDER_PALETTES = PALETTES.map(p => ({ name: p.name, colors: p.folders }));
 function applyPalette(pal) {
@@ -1169,9 +1204,20 @@ export function sanitize(html) {
 const DOC_KINDS = { gdoc: { label: 'Google Doc', test: /docs\.google\.com\/document/ }, gdrive: { label: 'Google Drive', test: /drive\.google\.com/ }, applenotes: { label: 'Apple Notes', test: /icloud\.com\/notes|^applenotes:|^mobilenotes:/ } };
 const docKind = url => Object.entries(DOC_KINDS).find(([, v]) => v.test.test(url))?.[0] || 'link';
 
-export function openNote(id, isNew = false, { expanded = false } = {}) {
+/** Open a note. A locked note asks for the passcode first, and its text is decrypted only into this window. */
+export async function openNote(id, isNew = false, opts = {}) {
   const c = store.getCard(id);
   if (!c) return;
+  if (!c.meta?.locked) return openNoteNow(id, isNew, opts, null);
+  if (!(await lock.askUnlock(`“${c.title}”`))) return;
+  let plain = '';
+  try { plain = await lock.open(store.getCard(id)?.meta?.cipher); } catch { toast('Couldn’t open this note. Try the passcode again.'); lock.lockNow(); return; }
+  return openNoteNow(id, isNew, opts, plain);
+}
+function openNoteNow(id, isNew = false, { expanded = false } = {}, plain = null) {
+  const c = store.getCard(id);
+  if (!c) return;
+  let isLocked = plain != null;
   // The title wraps onto more lines instead of cutting off, so a long title is always readable in full.
   const title = h('textarea', { class: 'field-input title-input note-title-area', rows: 1, placeholder: 'Title', 'aria-label': 'Note title', 'data-navoro-id': 'note.title', spellcheck: true });
   title.value = isNew ? '' : c.title;
@@ -1183,7 +1229,9 @@ export function openNote(id, isNew = false, { expanded = false } = {}) {
   withMic(title, { label: 'Dictate the title', subtle: true });
   const emojiBtn = h('button', { class: 'note-emoji lg', 'aria-label': 'Change emoji', onclick: e => pickEmoji(e.currentTarget, v => { store.updateCard(id, { meta: { emoji: v } }); emojiBtn.textContent = v; }) }, c.meta?.emoji || smartEmoji(c.title));
   const editor = h('div', { class: 'rich-editor', contenteditable: 'true', 'aria-label': 'Note body', role: 'textbox', 'aria-multiline': 'true', 'data-navoro-id': 'note.body' });
-  editor.innerHTML = /<\/?[a-z][\s\S]*>/i.test(c.description || '') ? sanitize(c.description) : (c.description || '').split('\n').map(l => `<div>${escapeHtml(l) || '<br>'}</div>`).join('');
+  const source = isLocked ? plain : c.description || '';
+  editor.innerHTML = /<\/?[a-z][\s\S]*>/i.test(source) ? sanitize(source) : source.split('\n').map(l => `<div>${escapeHtml(l) || '<br>'}</div>`).join('');
+  let lastPlain = isLocked ? sanitize(plain) : null;
   const cmd = (name, val) => { editor.focus(); document.execCommand(name, false, val); };
   const interim = h('span', { class: 'interim' });
   const wave = h('span', { class: 'wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i'));
@@ -1313,9 +1361,34 @@ export function openNote(id, isNew = false, { expanded = false } = {}) {
     const current = before.meta?.emoji;
     const emoji = current && current !== '📝' ? current : smartEmoji(`${t} ${editor.textContent}`, '📝');
     const html = sanitize(editor.innerHTML);
+    if (isLocked) {
+      // A locked note's text is saved only encrypted. Nothing readable is written to the device.
+      if (before.title === t && lastPlain === html && current === emoji) return;
+      lastPlain = html;
+      lock.seal(html).then(cipher => store.updateCard(id, { title: t, description: '', meta: { emoji, cipher, locked: true } }, { log: true }))
+        .catch(() => toast('Couldn’t save the locked note: it locked itself. Copy your text, unlock and try again.'));
+      return;
+    }
     if (before.title === t && before.description === html && current === emoji) return;
     store.updateCard(id, { title: t, description: html, meta: { emoji } }, { log: true });
   };
+  // Lock or unlock this note, right from its window.
+  const lockBtn = c.tool === 'brainly' ? h('button', { class: `icon-btn note-lock ${isLocked ? 'on' : ''}`, type: 'button', title: isLocked ? 'Locked. Click to remove the lock' : 'Lock this note with your passcode', 'aria-label': isLocked ? 'Remove the lock' : 'Lock this note', onclick: async () => {
+    if (!isLocked) {
+      save();
+      if (!(await lock.lockNote(id, sanitize(editor.innerHTML)))) return;
+      isLocked = true; lastPlain = sanitize(editor.innerHTML);
+    } else {
+      const ok = await confirmModal('Remove the lock?', 'The note goes back to normal: Atom, search and summaries can read it again.', 'Remove lock');
+      if (!ok) return;
+      isLocked = false; lastPlain = null;
+      store.updateCard(id, { description: sanitize(editor.innerHTML), meta: { locked: false, cipher: null } }, { log: true, logLabel: 'Unlocked' });
+      toast('The lock is off.');
+    }
+    lockBtn.classList.toggle('on', isLocked);
+    lockBtn.title = isLocked ? 'Locked. Click to remove the lock' : 'Lock this note with your passcode';
+    lockBtn.setAttribute('aria-label', isLocked ? 'Remove the lock' : 'Lock this note');
+  } }, icon('lock')) : null;
   editor.addEventListener('keydown', e => e.stopPropagation());
   title.addEventListener('keydown', e => e.stopPropagation());
   // Opened from inside a folder: a Back button returns to that folder (the folder stays open underneath).
@@ -1323,7 +1396,7 @@ export function openNote(id, isNew = false, { expanded = false } = {}) {
   const backBar = inFolder ? h('button', { class: 'note-back', type: 'button', title: `Back to ${inFolder.name}`, onclick: () => noteModal.close() }, icon('chevL'), h('span', {}, inFolder.name)) : null;
   const noteModal = modal({
     title: '', wide: true, className: `note-modal ${inFolder ? 'has-back' : ''}`,
-    body: h('div', { class: 'note-editor' }, h('div', { class: 'note-title-row' }, emojiBtn, title, c.tool === 'brainly' ? colors : null, expandBtn), toolbar, editor, docs),
+    body: h('div', { class: 'note-editor' }, h('div', { class: 'note-title-row' }, emojiBtn, title, c.tool === 'brainly' ? colors : null, lockBtn, expandBtn), toolbar, editor, docs),
     actions: [
       { label: 'Duplicate', kind: 'ghost', onClick: () => { save(); duplicateNote(id); } },
       { label: 'Move to…', kind: 'ghost', onClick: () => { save(); setTimeout(() => openMoveDialog(id), 200); } },
