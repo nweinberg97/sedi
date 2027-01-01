@@ -109,22 +109,58 @@ function brainTools() {
     h('span', { class: 'bt-sep', 'aria-hidden': 'true' }),
     tool('bt-more', 'more', 'More', 'Brainly settings', e => brainSettings(e.currentTarget)));
 }
-/** Locked notes: set a passcode, change it, or lock everything again now. */
-async function lockSettings(anchor) {
+/** Locked notes and folders, all in one place: what's locked, open any of it, lock more, change the passcode. */
+async function lockSettings() {
   closePopovers();
-  if (!lock.hasPasscode()) { if (await lock.askSetUp()) { lock.lockNow(); toast('Passcode set. Open a note and click Lock at the top to lock it.'); } return; }
-  const rows = [
-    h('p', { class: 'bs-head' }, 'Locked notes'),
-    h('p', { class: 'bs-note' }, `${store.cardsWhere(c => c.meta?.locked).length} locked. To lock a note, open it and click Lock at the top. It then opens only with your passcode.`),
-    h('button', { class: 'bs-row', type: 'button', onclick: async () => {
-      closePopovers();
-      if (!(await lock.askUnlock('to change the passcode'))) return;
-      const next = await askNewPasscode();
-      if (next && (await lock.changePasscode(next))) toast('Passcode changed.');
-      lock.lockNow();
-    } }, h('span', { class: 'bs-ic' }, icon('gear')), h('span', { class: 'bs-text' }, h('strong', {}, 'Change passcode'))),
-  ];
-  popover(anchor, h('div', { class: 'bs-pop' }, ...rows), { className: 'bs-pop-wrap' });
+  if (!lock.hasPasscode()) {
+    const ok = await confirmModal('Lock notes and folders', 'Locked notes and folders open only with your passcode. First, set one passcode and a question only you can answer, in case you forget it.', 'Set a passcode');
+    if (ok && (await lock.askSetUp())) { lock.lockNow(); openLockedView(); }
+    return;
+  }
+  openLockedView();
+}
+function openLockedView() {
+  const box = h('div', { class: 'lv' });
+  let m;
+  const paint = () => {
+    const lockedFolders = folders().filter(f => f.locked);
+    const lockedNotes = store.cardsWhere(c => c.tool === 'brainly' && c.meta?.locked && !inLockedFolder(c));
+    const row = (ic, name, sub, fn) => h('button', { class: 'lv-row', type: 'button', onclick: fn },
+      h('span', { class: 'lv-ic' }, ic), h('span', { class: 'lv-text' }, h('strong', {}, name), sub ? h('small', {}, sub) : null), h('span', { class: 'lv-lock' }, icon('lock')));
+    const empty = t => h('p', { class: 'lv-empty' }, t);
+    box.replaceChildren(
+      h('p', { class: 'lv-lede' }, 'These open only with your passcode. Atom, search and summaries never read them.'),
+      h('div', { class: 'lv-sec' },
+        h('div', { class: 'lv-sec-head' }, h('h4', {}, `Folders · ${lockedFolders.length}`), h('button', { class: 'chip sm', type: 'button', onclick: () => pickToLock('folder') }, icon('plus'), 'Lock a folder')),
+        lockedFolders.length ? h('div', { class: 'lv-list' }, lockedFolders.map(f => row(folderEmoji(f), f.name, `${folderNotes(f.id).length} note${folderNotes(f.id).length === 1 ? '' : 's'}`, () => { m.close(); openFolderGuarded(f.id); })))
+          : empty('No locked folders yet. A folder like Personal or Passwords is a good one to lock.')),
+      h('div', { class: 'lv-sec' },
+        h('div', { class: 'lv-sec-head' }, h('h4', {}, `Notes · ${lockedNotes.length}`), h('button', { class: 'chip sm', type: 'button', onclick: () => pickToLock('note') }, icon('plus'), 'Lock a note')),
+        lockedNotes.length ? h('div', { class: 'lv-list' }, lockedNotes.map(n => row(n.meta?.emoji || '📝', n.title, n.meta?.folderId && folderById(n.meta.folderId) ? `In ${folderById(n.meta.folderId).name}` : null, () => { m.close(); openNote(n.id); })))
+          : empty('No locked notes yet. Open any note and click Lock at the top, or pick one here.')),
+      h('div', { class: 'lv-foot' },
+        h('button', { class: 'chip ghost sm', type: 'button', onclick: async () => {
+          if (!(await lock.askUnlock('to change the passcode'))) return;
+          const next = await askNewPasscode();
+          if (next && (await lock.changePasscode(next))) toast('Passcode changed.');
+          lock.lockNow();
+        } }, icon('gear'), 'Change passcode')));
+  };
+  // Pick a folder or note to lock, from a short list of the ones that aren't locked yet.
+  const pickToLock = kind => {
+    const items = kind === 'folder' ? folders().filter(f => !folderLocked(f.id)) : store.cardsWhere(c => c.tool === 'brainly' && c.type === 'note' && !c.meta?.locked);
+    if (!items.length) { toast(kind === 'folder' ? 'Every folder is already locked.' : 'Every note is already locked.'); return; }
+    let pm;
+    pm = modal({ title: kind === 'folder' ? 'Lock a folder' : 'Lock a note', className: 'lv-pick',
+      body: h('div', { class: 'lv-list' }, items.map(it => h('button', { class: 'lv-row', type: 'button', onclick: async () => {
+        pm.close();
+        if (kind === 'folder') await lockFolder(it.id); else await lock.lockNote(it.id, it.description || '');
+        paint();
+      } }, h('span', { class: 'lv-ic' }, kind === 'folder' ? folderEmoji(it) : (it.meta?.emoji || '📝')), h('span', { class: 'lv-text' }, h('strong', {}, kind === 'folder' ? it.name : it.title))))) });
+  };
+  paint();
+  const off = store.on(() => { if (box.isConnected) paint(); });
+  m = modal({ title: 'Locked notes and folders', body: box, className: 'lv-modal', onClose: () => off() });
 }
 function askNewPasscode() {
   return new Promise(res => {
@@ -148,7 +184,7 @@ function brainSettings(anchor) {
     h('span', { class: 'bs-ic' }, icon(ic)), h('span', { class: 'bs-text' }, h('strong', {}, label), sub ? h('small', {}, sub) : null), extra);
   popover(anchor, h('div', { class: 'bs-pop', role: 'menu', 'data-navoro-id': 'brainly.settings' },
     h('p', { class: 'bs-head' }, 'Brainly'),
-    row('lock', 'Locked notes', lock.hasPasscode() ? `${store.cardsWhere(c => c.meta?.locked).length} locked · passcode set` : 'Set a passcode', () => lockSettings(anchor)),
+    row('lock', 'Locked notes and folders', lock.hasPasscode() ? (() => { const nf = folders().filter(f => f.locked).length, nn = store.cardsWhere(c => c.tool === 'brainly' && c.meta?.locked && !inLockedFolder(c)).length; return `${nf} folder${nf === 1 ? '' : 's'} · ${nn} note${nn === 1 ? '' : 's'}`; })() : 'Keep private things private', () => lockSettings()),
     row('palette', 'Palette', pal.name, () => pickPalette(anchor),
       h('span', { class: 'pal-swatch bs-sw' }, h('span', { class: 'pal-f' }, ...pal.folders.slice(0, 3).map(c => h('i', { style: { background: c } })))))), { className: 'bs-pop-wrap' });
 }
@@ -1058,17 +1094,19 @@ export const PALETTES = [
   { id: 'tide', name: 'Tide', folders: ['#7DA0C6', '#86B2DA', '#8FBDC5', '#A2CDD6', '#B5D6F0', '#86ABB4'], notes: ['#f7ecdb', '#f9e9e0', '#dfecf3', '#f4ebe2', '#dff0f0', '#f7efe3'], links: ['#2F7BBF', '#3E8E9B', '#C9A046', '#5FA8B8', '#D9825B', '#4F9BD6'] },
   { id: 'glacier', name: 'Glacier', folders: ['#A9CBE6', '#8CC7D9', '#B9C7DA', '#9FB8D6', '#C3D9E8', '#7FB8E6'], notes: ['#f9f4ec', '#f4f0f7', '#f1f6f3', '#fbf6ef', '#f2f4f7', '#f7f1ee'], links: ['#4F9BD6', '#5FA8B8', '#8E9BC9', '#6E7A8A', '#C9A046', '#2F7BBF'] },
   { id: 'orchard', name: 'Orchard', folders: ['#96C0A1', '#B6CF9A', '#EBC472', '#E6AE94', '#ACCABA', '#CFBD8C'], notes: ['#fbf0d4', '#eef4e4', '#fbeae2', '#f7f3da', '#e5f2ec', '#f9f0df'], links: ['#3F9A72', '#8FB564', '#C9A046', '#D9825B', '#5FA8B8', '#6E7A8A'] },
-  { id: 'sage', name: 'Sage', folders: ['#A9C8B4', '#B9D1B0', '#9FC2B8', '#C4D3B8', '#A7C6C2', '#B3C9A8'], notes: ['#f6f3e6', '#eef4ea', '#f4f1e9', '#ebf3ee', '#f7f5ec', '#eff3e6'], links: ['#3F9A72', '#5FA8B8', '#8FB564', '#C9A046', '#6E7A8A', '#4F9BD6'] },
-  { id: 'mist', name: 'Mist', folders: ['#B7C4D6', '#C4CFDD', '#A9BBD0', '#BFC9D3', '#B1C6CF', '#C9CFDB'], notes: ['#f5f6f8', '#f1f3f7', '#f6f4f1', '#eef2f5', '#f4f5f2', '#f2f1f6'], links: ['#4F7FAE', '#5FA8B8', '#8E9BC9', '#6E7A8A', '#C9A046', '#3F9A72'] },
   { id: 'lilac', name: 'Lilac', folders: ['#C3B8E3', '#B9C3EA', '#D0BEE0', '#BDB1DE', '#C9C8EC', '#B6BFE0'], notes: ['#f6f2fb', '#f1f3fc', '#f9f3f7', '#f3f0fa', '#f5f5fb', '#f8f4f0'], links: ['#8A73D0', '#5B8FD6', '#C96B9E', '#5FA8B8', '#C9A046', '#6E7A8A'] },
   { id: 'peach', name: 'Peach', folders: ['#F2C4A8', '#F0CFA0', '#EDB9A6', '#F3D3B5', '#E9C3B3', '#F1C99A'], notes: ['#fdf3ec', '#fdf6e9', '#fcefec', '#fbf5ee', '#fdf1e6', '#f9f1ef'], links: ['#D9825B', '#C9A046', '#C96B7E', '#4F9BD6', '#3F9A72', '#6E7A8A'] },
   { id: 'seafoam', name: 'Seafoam', folders: ['#A3D4CC', '#B2DCD3', '#9CCBD6', '#BCE0D5', '#A8D2DE', '#B5D8C8'], notes: ['#effaf7', '#f1f8fb', '#f6faf2', '#eef7f8', '#f4faf6', '#f1f6fa'], links: ['#3E8E9B', '#5FA8B8', '#3F9A72', '#4F9BD6', '#C9A046', '#6E7A8A'] },
-  { id: 'sand', name: 'Sand', folders: ['#D9C7A8', '#E2D0B0', '#CDBFA6', '#E6D6BC', '#D4C3B0', '#DCCCA6'], notes: ['#fbf8f1', '#f8f5ee', '#f9f6f0', '#fbf7ed', '#f6f4ef', '#faf6f0'], links: ['#C9A046', '#B98A6A', '#4F9BD6', '#3F9A72', '#D9825B', '#6E7A8A'] },
   { id: 'dawn', name: 'Dawn', folders: ['#B7CDEB', '#F0C9B2', '#C8C0E6', '#F2D7A8', '#ACD3D4', '#E8BFC8'], notes: ['#fdf4ea', '#f2f4fc', '#fcf0f1', '#f1f8f6', '#fbf6e8', '#f5f1fa'], links: ['#4F9BD6', '#D9825B', '#8A73D0', '#C9A046', '#3E8E9B', '#C96B7E'] },
+  { id: 'lagoon', name: 'Lagoon', folders: ['#9ED3E0', '#A9C9F0', '#8FD0CB', '#B7DDEB', '#A3BFE8', '#9FD8D5'], notes: ['#eef8fb', '#f0f5fd', '#effaf8', '#fdf6ea', '#f3f7fc', '#f0faf9'], links: ['#2F86A6', '#4F9BD6', '#3E8E9B', '#C9A046', '#D9825B', '#6E7A8A'] },
+  { id: 'mint', name: 'Mint', folders: ['#A8E0C8', '#B6E3D9', '#C2E6C4', '#A0D8D2', '#BFE3E0', '#B3DCC2'], notes: ['#f0fbf5', '#f1faf8', '#f6fbef', '#eef9f9', '#fbf8ee', '#f2f7fb'], links: ['#3F9A72', '#3E8E9B', '#8FB564', '#4F9BD6', '#C9A046', '#6E7A8A'] },
+  { id: 'periwinkle', name: 'Periwinkle', folders: ['#B3C2F0', '#A9B8E8', '#C3C9F2', '#B0CBEF', '#BDB5EA', '#A7C4E6'], notes: ['#f3f5fd', '#f1f3fc', '#f6f3fd', '#eef5fc', '#fdf7ee', '#f4f2fb'], links: ['#5B7FD6', '#8A73D0', '#4F9BD6', '#3E8E9B', '#C9A046', '#6E7A8A'] },
+  { id: 'coral', name: 'Coral', folders: ['#F4B8A6', '#A9CDEB', '#F2C9A4', '#B6D9D6', '#EFB6B8', '#C4D2EE'], notes: ['#fdf2ee', '#f1f6fc', '#fdf6ec', '#f0f9f8', '#fcf1f2', '#f4f6fc'], links: ['#D9825B', '#4F9BD6', '#C9A046', '#3E8E9B', '#C96B7E', '#6E7A8A'] },
+  { id: 'honey', name: 'Honey', folders: ['#F3D49A', '#F1C9A0', '#E9D9A6', '#F6DDB0', '#EBCB9C', '#F0E1B8'], notes: ['#fef8ea', '#fdf4ec', '#fbf8ec', '#fef9ef', '#fbf3e9', '#fdfaf1'], links: ['#C9A046', '#D9825B', '#4F9BD6', '#3F9A72', '#B98A6A', '#6E7A8A'] },
 ];
-const PAL_ORDER = ['sedi', 'sky', 'tide', 'glacier', 'mist', 'seafoam', 'sage', 'orchard', 'sand', 'peach', 'lilac', 'dawn'];
+const PAL_ORDER = ['sedi', 'sky', 'seafoam', 'lagoon', 'mint', 'tide', 'glacier', 'periwinkle', 'lilac', 'peach', 'coral', 'honey', 'dawn', 'orchard'];
 // Palettes that were retired keep working: anyone who chose one gets its closest new palette.
-const RETIRED = { harbor: 'tide', sunrise: 'peach', dusk: 'sky', lavender: 'lilac', meadow: 'sage', earth: 'orchard', stone: 'mist', ink: 'tide', classic: 'sedi', twilight: 'lilac', citrus: 'orchard', blossom: 'dawn', slate: 'mist', forest: 'sage', desert: 'sand' };
+const RETIRED = { mist: 'glacier', sage: 'mint', sand: 'honey', harbor: 'tide', sunrise: 'peach', dusk: 'sky', lavender: 'lilac', meadow: 'mint', earth: 'orchard', stone: 'glacier', ink: 'tide', classic: 'sedi', twilight: 'lilac', citrus: 'orchard', blossom: 'dawn', slate: 'glacier', forest: 'mint', desert: 'honey' };
 PALETTES.sort((a, b) => PAL_ORDER.indexOf(a.id) - PAL_ORDER.indexOf(b.id));
 export const FOLDER_PALETTES = PALETTES.map(p => ({ name: p.name, colors: p.folders }));
 function applyPalette(pal) {
@@ -1135,8 +1173,10 @@ async function sealFolderNotes(fid) {
 async function lockFolder(fid) {
   const f = folderById(fid);
   if (!f) return;
-  if (!lock.hasPasscode()) { if (!(await lock.askSetUp())) return; }
-  else if (!(await lock.askUnlock(`to lock “${f.name}”`))) return;
+  if (!lock.hasPasscode()) {
+    const ok = await confirmModal(`Lock “${f.name}”?`, 'A locked folder, and every note in it, opens only with your passcode. You don’t have one yet, so next you’ll pick one, plus a question only you can answer in case you forget it.', 'Pick a passcode');
+    if (!ok || !(await lock.askSetUp())) return;
+  } else if (!lock.isUnlocked() && !(await lock.askUnlock(`to lock “${f.name}”`))) return;
   await sealFolderNotes(fid);
   saveFolder(fid, { locked: true });
   lock.lockNow();

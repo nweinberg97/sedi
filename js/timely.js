@@ -2003,7 +2003,7 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
   return h('aside', { class: `day-plan period-plan calm-plan plan-${kind} plan-c-${v}`, dataset: { drop: 'period-plan', accept: 'card', kind, key: '' }, 'data-list': '' },
     h('div', { class: 'day-plan-head' },
       h('h3', { title: PLAN_HELP[v] }, label),
-      null),
+      h('span', { class: `pp-count ${open >= PLAN_LIMIT[v] ? 'full' : ''}`, title: `${done} done · holds up to ${PLAN_LIMIT[v]}` }, `${open} of ${PLAN_LIMIT[v]}`)),
     add,
     h('div', { class: 'day-plan-list' }, items),
     list.length ? null : h('p', { class: 'plan-empty' }, week ? 'Nothing this week yet.' : 'Nothing this month yet.'),

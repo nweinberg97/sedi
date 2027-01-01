@@ -929,7 +929,7 @@ A stretch of time protected for one thing, with everything else out of sight. Sw
 
 To lock a whole folder, open it, click its ⋯ menu and choose **Lock folder…**. Everything in it opens only with your passcode.
 
-Locked notes are scrambled on your device. Atom, search and summaries never read them, and nobody can recover them, including Forth. Change the passcode under **⋯ More → Locked notes** in Brainly.
+Locked notes are scrambled on your device. Atom, search and summaries never read them, and nobody can recover them, including Forth. To see everything you’ve locked, lock another note or folder, or change the passcode, open **⋯ More → Locked notes and folders** in Brainly.
 
 Also asked as: lock a note; password protect a note; private note; hide a note; passcode for notes; forgot my passcode; unlock a note; change my passcode
 

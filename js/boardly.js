@@ -565,11 +565,13 @@ function tileEl(c) {
 // Notes open in the same note view as Brainly: rich text, formatting tools only when wanted, and an expanded mode.
 function noteEl(c) {
   const first = stripHtml(c.description || '').replace(/\s+/g, ' ').trim();
+  // The icon sits centred beside the note's title and first line, like the goal and task cards.
   const el = h('article', { class: 'tile note-card', dataset: { drag: 'card', id: c.id } },
-    h('div', { class: 'note-head' },
-      h('span', { class: 'tile-ic note-ic' }, icon('pencil', 'type-icon')), titleSpan(c, { fit: false }),
-      h('button', { class: 'icon-btn sm note-toggle', type: 'button', 'aria-label': 'Open note full screen', title: 'Open full screen', onclick: e => { e.stopPropagation(); openNote(c.id, false, { expanded: true }); } }, icon('expand'))),
-    h('div', { class: 'note-preview' }, first || ' '));
+    h('span', { class: 'tile-ic note-ic' }, icon('pencil', 'type-icon')),
+    h('div', { class: 'note-body' },
+      h('div', { class: 'note-head' }, titleSpan(c, { fit: false }),
+        h('button', { class: 'icon-btn sm note-toggle', type: 'button', 'aria-label': 'Open note full screen', title: 'Open full screen', onclick: e => { e.stopPropagation(); openNote(c.id, false, { expanded: true }); } }, icon('expand'))),
+      h('div', { class: 'note-preview' }, first || ' ')));
   cardChrome(el, c, () => openNote(c.id));
   return el;
 }

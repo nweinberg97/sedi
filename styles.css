@@ -6135,3 +6135,71 @@ body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px 
 .month-grid > .month-cell .month-num { line-height: 1.2; min-height: 0; }
 .month-grid > .month-cell .m-lines { gap: 2px !important; }
 .month-grid > .month-cell .holiday { font-size: 10.5px; }
+
+/* Round 11 — each plan is a soft gradient card in its own colour: Daily blue, Weekly gold, Monthly green.
+   The tabs above stay plain. */
+.side-plan .calm-plan.plan-c-today { --pc: #4F9BD6; --pc-tint: #E6F1FB; --pc-soft: rgba(79,155,214,.12); --pc-line: #CFE2F4; }
+.side-plan .calm-plan.plan-c-week  { --pc: #C29A5B; --pc-tint: #F8EEDC; --pc-soft: rgba(194,154,91,.14); --pc-line: #EEDDC0; }
+.side-plan .calm-plan.plan-c-month { --pc: #3F9A72; --pc-tint: #E2F2E9; --pc-soft: rgba(63,154,114,.12); --pc-line: #CBE6D7; }
+.side-plan .calm-plan { background: linear-gradient(180deg, var(--pc-tint) 0%, #fff 46%) !important; border: 1px solid var(--pc-line) !important; box-shadow: 0 14px 32px -24px rgba(17,17,17,.35) !important; }
+.side-plan .calm-plan .day-plan-head h3 { color: var(--ink, #1c1d21); }
+.side-plan .calm-plan .pp-count { background: rgba(255,255,255,.8) !important; box-shadow: inset 0 0 0 1px var(--pc-line); color: var(--ink-2, #3b4350) !important; }
+.side-plan .calm-plan .pp-count.full { background: #fbeee6 !important; color: #b4532a !important; box-shadow: none; }
+.side-plan .calm-plan .plan-check { border-color: var(--pc-line) !important; }
+.side-plan .calm-plan .plan-check:hover { border-color: var(--pc) !important; }
+.side-plan .calm-plan .plan-check.on { background: var(--pc) !important; border-color: var(--pc) !important; }
+.side-plan .calm-plan .plan-adder .field-input:focus { border-color: var(--pc) !important; box-shadow: 0 0 0 3px var(--pc-soft) !important; }
+.side-plan .calm-plan .plan-item:hover { background: rgba(255,255,255,.7) !important; }
+
+/* Round 11 — one icon style across Sedi: the soft look of the tool icons (a light tint of the colour,
+   the glyph in the colour, a fine ring). Goals green, tasks blue, notes yellow, folders blue. */
+.soft-ic, .boardly .board-canvas > .tile .tile-ic, .boardly .board-canvas > .tile.task-card > .check, .vtools .vt-icon, .btools .bt-icon {
+  color: color-mix(in srgb, var(--ic) 82%, #1c1d21) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 20%, white), color-mix(in srgb, var(--ic) 11%, white)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 26%, transparent) !important; border: 0 !important; }
+.boardly .board-canvas > .tile .tile-ic svg, .boardly .board-canvas > .tile .tile-ic svg *, .vtools .vt-icon svg, .btools .bt-icon svg { stroke: currentColor !important; color: inherit !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic, .vtools .vt-goal .vt-icon { --ic: #3f9a72; }
+.boardly .board-canvas > .note-card .note-ic, .vtools .vt-note .vt-icon, .btools .bt-note .bt-icon { --ic: #e0a526; }
+.boardly .board-canvas > .tile.task-card > .check, .vtools .vt-task .vt-icon { --ic: #3c6aa3; }
+.btools .bt-folder .bt-icon { --ic: #4F9BD6; }
+.btools .bt-more .bt-icon { --ic: #8a93a0; }
+.boardly .board-canvas > .note-card .note-ic, .vtools .vt-note .vt-icon { color: #a27414 !important; }
+.btools .bt-note .bt-icon { color: #a27414 !important; }
+.boardly .board-canvas > .tile.task-card > .check { color: transparent !important; }
+.boardly .board-canvas > .tile.task-card > .check:hover { color: color-mix(in srgb, #3c6aa3 55%, white) !important; }
+.boardly .board-canvas > .tile.task-card > .check.on { background: linear-gradient(180deg, #5b86bf, #3c6aa3) !important; color: #fff !important; box-shadow: none !important; }
+/* Boardly note card: icon centred beside the title and first line. */
+.boardly .board-canvas > .note-card { flex-direction: row !important; align-items: center !important; gap: 12px !important; padding: 12px 12px 12px 14px !important; }
+.boardly .board-canvas > .note-card .note-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.boardly .board-canvas > .note-card .note-head { display: flex; align-items: flex-start; gap: 6px; }
+.boardly .board-canvas > .note-card .note-head .tile-title { flex: 1; min-width: 0; }
+.boardly .board-canvas > .note-card .note-preview { padding-left: 0 !important; margin-left: 0 !important; }
+/* Brainly: a note's emoji and a folder's emoji sit on the same soft square as the icons. */
+.brainly .b-note .note-emoji { --ic: #e0a526; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; line-height: 1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 20%, white), color-mix(in srgb, var(--ic) 11%, white)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 26%, transparent) !important; }
+.brainly .b-folder .bf-emoji { --ic: var(--folder, #4F9BD6); width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; line-height: 1;
+  background: rgba(255,255,255,.7) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 35%, transparent) !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic, .boardly .board-canvas > .note-card .note-ic { background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 20%, white), color-mix(in srgb, var(--ic) 11%, white)) !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic { color: #2f7d5b !important; }
+.boardly .board-canvas > .note-card .note-ic { color: #a27414 !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic svg, .boardly .board-canvas > .tile.goal-card .goal-ic svg *, .boardly .board-canvas > .note-card .note-ic svg, .boardly .board-canvas > .note-card .note-ic svg * { stroke: currentColor !important; color: inherit !important; }
+.brainly .b-note .note-emoji, .brainly .b-folder .bf-emoji { width: 30px !important; height: 30px !important; font-size: 16px !important; border-radius: 9px !important; margin-bottom: 2px; }
+.boardly .board-canvas > .tile.note-card .tile-ic.note-ic .type-icon, .boardly .board-canvas > .tile.note-card .tile-ic.note-ic .type-icon *, .boardly .board-canvas > .tile.goal-card .tile-ic.goal-ic .type-icon, .boardly .board-canvas > .tile.goal-card .tile-ic.goal-ic .type-icon * { stroke: currentColor !important; color: inherit !important; }
+/* Locked notes and folders window */
+.lv-modal { width: min(460px, 94vw); }
+.lv-lede { margin: 0 0 14px; color: var(--ink-3, #6b7280); font-size: 13.5px; line-height: 1.45; }
+.lv-sec + .lv-sec { margin-top: 16px; }
+.lv-sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.lv-sec-head h4 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3, #6b7280); }
+.lv-list { display: flex; flex-direction: column; gap: 6px; }
+.lv-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; background: #fff; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.lv-row:hover { background: #f7f9fc; border-color: #d6dde8; }
+.lv-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(180deg, #f1f4f9, #e9eef5); font-size: 16px; }
+.lv-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lv-text strong { font-weight: 550; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-text small { color: var(--ink-3, #6b7280); font-size: 12px; }
+.lv-lock { color: #9aa3af; display: grid; place-items: center; }
+.lv-lock svg { width: 15px; height: 15px; }
+.lv-empty { margin: 0; padding: 12px; border: 1px dashed var(--line, #e5e7eb); border-radius: 12px; color: var(--ink-3, #6b7280); font-size: 13px; }
+.lv-foot { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line, #eef0f3); display: flex; justify-content: flex-end; }
+.lv-pick .lv-list { max-height: 50vh; overflow: auto; }
