@@ -5,7 +5,7 @@
 // People new to Sedi don't get these: the welcome tour already covers everything.
 
 import * as store from './store.js';
-import { h } from './util.js';
+import { h, icon, modal } from './util.js';
 
 const GAP_MS = 3 * 60e3;      // at least this long between two of them
 const SETTLE_MS = 1400;       // you've been still on the page this long
@@ -19,6 +19,36 @@ const view = (route, prefs = {}) => async () => {
   store.notify();
 };
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// Live demos for the writing helpers: a real budget note, opened, so the step can point at the real thing.
+async function budgetNote() {
+  await view('brainly')();
+  let c = store.cardsWhere(x => x.tool === 'brainly' && x.title === 'January budget')[0];
+  if (!c) c = store.createCard({ type: 'note', tool: 'brainly', title: 'January budget', description: '<div>Rent: $1,450</div><div>Groceries: $380.50</div><div>Phone: $45</div><div>Save for the trip in March, and ask Sam about splitting the cabin.</div><div>Each month: $1,450 + 380.50 + 45 = $1,875.50</div>', meta: { emoji: '💳' } });
+  (await import('./brainly.js')).openNote(c.id);
+  await new Promise(r => setTimeout(r, 650));
+  return document.querySelector('.modal .rich-editor');
+}
+const demoHighlight = async () => {
+  const ed = await budgetNote();
+  const line = ed && [...ed.querySelectorAll('div')].find(d => /trip/.test(d.textContent));
+  if (!line) return;
+  const r = document.createRange(); r.selectNodeContents(line);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  document.dispatchEvent(new MouseEvent('mouseup'));
+  await new Promise(res => setTimeout(res, 150));
+};
+const demoMove = async () => {
+  await view('home')();
+  let c = store.cardsWhere(x => x.title === 'Book flights to Lisbon')[0];
+  if (!c) c = store.createCard({ type: 'task', tool: 'taskly', title: 'Book flights to Lisbon', meta: { columnId: 'backlog' } });
+  (await import('./cards.js')).openMoveDialog(c.id);
+  await new Promise(r => setTimeout(r, 400));
+  [...document.querySelectorAll('.modal .mp-tab')].find(t => /Timely/.test(t.textContent))?.click();
+  await new Promise(r => setTimeout(r, 600)); // let the dialog finish opening, so the highlight lands on the button
+  document.querySelector('.modal .mp-track')?.scrollTo({ left: 0 });
+};
+
 const DEC29 = [
   { id: '2026-12-29-ask-notes', where: '*', target: '.assistant-token', go: view('home'), title: 'Ask about your notes',
     body: 'Ask Atom a question, like “when does my car insurance renew?” It answers with the line from your note, and a link to it. Locked notes are never read.',
@@ -38,7 +68,7 @@ const DEC29 = [
   { id: '2026-12-29-plan-scroll', where: 'timely', target: '.plan-weekplan', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Long plans scroll',
     body: 'The Weekly and Monthly plans used to cut off after about ten items, along with the box to add more. Now the list scrolls and the box stays put.',
     show: () => { const l = document.querySelector('.plan-weekplan .day-plan-list'); l?.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); } },
-  { id: '2026-12-29-more', where: 'timely', target: '.wk-more', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', timelyAnchor: () => tomorrow() }), title: 'Nothing hides in a full slot',
+  { id: '2026-12-29-more', where: 'timely', target: '.wk-more', go: view('timely', { timelyMode: 'schedule', timelyView: 'week', weekMode: 'parts', timelyAnchor: () => tomorrow() }), title: 'Nothing hides in a full slot',
     body: 'When a part of the day is full, “+N more” always shows. Before, it could be cut off at the bottom of the cell.',
     show: () => document.querySelector('.wk-more')?.click() },
   { id: '2026-12-29-month-calm', where: 'timely', target: '.month-grid', go: view('timely', { timelyMode: 'schedule', timelyView: 'month' }), title: 'A calmer month',
@@ -78,7 +108,7 @@ const DEC29 = [
     body: 'New goal now asks four plain questions. Tap a date like In 3 months, finish one “If … then I’ll …” sentence, and press Create goal now whenever you’ve said enough.' },
   { id: '2026-12-29-focus-clear', where: 'timely', target: '.focus-switch', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Focus that explains itself',
     body: 'Turn on Focus and a note says what’s showing and how much is tucked away. Faded things keep their names: hover one and press Keep to bring it back, or Show everything.' },
-  { id: '2026-12-29-anytime-line', where: 'timely', target: '.allday', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Any time, lined up',
+  { id: '2026-12-29-anytime-line', where: 'timely', target: '.allday:not(.empty), .day-scroll', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'Any time, lined up',
     body: 'The Any time row is now the top of the day itself, lined up with the hours and the blocks below it.' },
   { id: '2026-12-29-taskly-cards', where: 'taskly', target: '.task-card', go: view('taskly'), title: 'Sharper task cards',
     body: 'Task cards now match the rest of Sedi: a crisp title, a plain preview line, a finer circle and a soft lift when you hover.' },
@@ -88,6 +118,53 @@ const DEC29 = [
     body: 'Cards in every tool now share one style: white, softly lifted, with the same type and spacing. Moving between tools feels like one app.' },
   { id: '2026-12-29-link-labels', where: 'brainly', target: '.links-dash', go: view('brainly'), title: 'Links that name themselves',
     body: 'Paste a link anywhere in Brainly with ⌘V, or drag one onto a folder. Sedi names it from the address, on your device: the site, a readable title and an emoji. Nothing is fetched from the site.' },
+  { id: '2026-12-31-link-colors', where: 'brainly', target: '.links-dash .link-card', go: view('brainly'), title: 'Give a link a colour',
+    body: 'Click a link’s icon: a row of colours sits above the emoji. Pick one and the link takes on a soft tint, so links are easy to tell apart.',
+    show: () => document.querySelector('.links-dash .link-card .link-badge-btn')?.click() },
+  { id: '2026-12-31-folder-palettes-v2', where: 'brainly', target: '.pal-btn', go: view('brainly'), title: 'Palettes for all of Brainly',
+    body: 'Tap Palette to colour everything at once. There are now 11: Sky & sea, Harbor, Glacier, Sunrise, Dusk, Lavender, Meadow, Earth, Stone, Ink and Classic. Folders get the deeper colours, notes a soft matching set, and links follow along. Any single folder, note or link can still have its own colour.' },
+  { id: '2026-12-31-glossary', where: '*', target: '.assistant-token', go: view('home'), title: 'Ask Atom what something means',
+    body: 'Ask Atom “What is time blocking?” (or a brain dump, a weekly review, a SMART goal…). It explains it in a line, then Show me how walks you through doing it in Sedi. The same list is under Help → Glossary.' },
+  { id: '2026-12-31-quick-view', where: 'boardly', target: '.tab-quick', go: view('boardly'), title: 'Quick view for a board',
+    body: 'Tap Quick view to see a board at a glance: what you starred as a priority, what needs a look (just a title, or untouched for two weeks), and a one-line summary of every card.' },
+  { id: '2026-12-31-all-areas', where: 'boardly', target: '.areas-btn', go: view('boardly'), title: 'All areas at a glance',
+    body: 'Tap All areas to see every life area side by side: its goals, what needs a look, and the next deadline. Deadlines across all areas are listed at the top, soonest first, taken from dates and each goal’s Time-bound line.' },
+  { id: '2026-12-31-board-focus', where: 'boardly', target: '.tab-focus', go: view('boardly'), title: 'Focus for a board',
+    body: 'Tap Focus (or press F) and only your priorities and anything due in the next two weeks stay bright. Everything else fades. Hover a faded card and tap Keep to star it.' },
+  { id: '2026-12-31-board-tips', where: 'boardly', target: '.tab-quick', go: view('boardly'), title: 'Suggestions for each board',
+    body: 'Quick view now suggests what would help this board most: a goal with no deadline, nothing starred, too many open tasks. Each suggestion has Show me, which walks you through doing it in Sedi.' },
+  { id: '2026-12-31-week-glance-v3', where: 'timely', target: '.wk2', go: view('timely', { timelyMode: 'schedule', timelyView: 'week' }), title: 'One clean week',
+    body: 'Weekly lines up the whole week: Any time on top, then Morning, Noon, Afternoon, Evening and Night for every day. Today and the part of the day you’re in are highlighted. Each part says how much time is free, and it goes down as you add things. Click a day or a part to see the times.' },
+  { id: '2026-12-31-plan-detail', where: 'timely', target: '.ct-detail', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects', planLayout: { projects: 'columns', goals: 'columns' } }), title: 'Details for a project or goal',
+    body: 'The open button on any project or goal opens its details: a logo, name, priority, a finish-by date, a description you can format with headings, bold, italics and lists, and every task or step.' },
+  { id: '2026-12-31-plan-priority', where: 'timely', target: '.plan-focus', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects', planLayout: { projects: 'columns', goals: 'columns' } }), title: 'Priorities and Focus for projects',
+    body: 'Tap the star on a project or goal to make it high priority. Focus then shows only the high-priority ones, so the board is just what matters now.' },
+  { id: '2026-12-31-plan-cards', where: 'timely', target: '.pcards', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects', planLayout: { projects: 'cards', goals: 'cards' } }), title: 'Projects as cards',
+    body: 'Switch to Cards for a visual board: each project has a logo, its progress and finish-by date. Hover a card to see its open tasks; click it for the details.' },
+  { id: '2026-12-31-goal-cards', where: 'timely', target: '.pcards', go: view('timely', { timelyMode: 'plan', timelyPlan: 'goals', planLayout: { projects: 'cards', goals: 'cards' } }), title: 'Goals as cards',
+    body: 'Goals as cards show progress, the deadline and the next step. Click one to open it into its steps.' },
+  { id: '2026-12-31-habits-boxes', where: 'timely', target: '.pcards', go: view('timely', { timelyMode: 'plan', timelyPlan: 'goals', planLayout: { projects: 'cards', goals: 'cards' } }), title: 'Turn a step into a habit or a time box',
+    body: 'In a goal’s details, any step can become a small habit (daily, weekdays or weekly, in Daily) or a time box: 30 minutes in your next free slot. “What’s a habit?” walks you through it.' },
+  { id: '2026-12-31-builder-per-project', where: 'timely', target: '.builder-switch', go: view('timely', { timelyMode: 'plan', timelyPlan: 'projects', planLayout: { projects: 'columns', goals: 'columns' } }), title: 'Builder mode per project',
+    body: 'With Builder mode on, each project’s details have a switch to turn it off for just that project, so the repo and Ship buttons only show where you build.' },
+  { id: '2026-12-31-highlight-card-v2', where: 'brainly', target: '.sel-card-chip', go: demoHighlight, title: 'Highlight to make a card',
+    body: 'Select any passage in a note (here, the line about the trip) and a Make it a card button appears. Tap it and that passage becomes its own card on the Universal Board, with Move to send it anywhere.' },
+  { id: '2026-12-31-calculator-v2', where: 'brainly', target: '.modal .calc-res, .modal .calc-total', go: budgetNote, title: 'A calculator in your notes',
+    body: 'Type a sum in a note, like “1450 + 380.50 + 45”. The answer floats beside it as you type; press = and it settles into the line. A note with a few amounts, like this budget, shows their total underneath.' },
+  { id: '2026-12-31-move-new-v2', where: '*', target: '.modal .mp-new', go: demoMove, title: 'Make a new place from Move to',
+    body: 'In Move to…, each tool’s row starts with New: a category, a project, a goal or a folder. Tap it, type a name, press Enter, and the card moves straight into it when you tap Move.' },
+  { id: '2026-12-31-shortcuts-v3', where: '*', target: '.assistant-token', go: view('home'), title: 'Keyboard shortcuts',
+    body: 'One key, one meaning, and only when you’re not typing: T task, G goal, N note, P project, F Focus. H goes Home, A talks to Atom, / types to Atom, S dictates a note. Press K to see them all.' },
+  { id: '2026-12-31-folders-v3', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Folders, redesigned inside',
+    body: 'Open a folder and everything inside is a tile with its name underneath, like an app folder: folders first, then notes, then New note and New folder at the end. The folder is frosted and tinted in its own colour. Link folders match.' },
+  { id: '2026-12-31-sedi-help-v2', where: '*', target: '.help-btn, [data-navoro-trigger]', go: view('home'), title: 'Sedi Help',
+    body: 'Help is now Sedi Help, in Sedi’s own look. Ask how to do anything, or browse by tool, and it walks you through it on screen. It runs on this device.' },
+  { id: '2026-12-31-week-rank-v2', where: 'timely', target: '.wk2', go: view('timely', { timelyMode: 'schedule', timelyView: 'week' }), title: 'A calmer, ranked week',
+    body: 'Each part of the day shows what matters first: starred things, then meetings and appointments, then tasks. Routines fold into one quiet line, the rest wait behind “+N more”, and pointing at an empty part shows a dashed Free slot with the room left (today shows them all). Night only appears when something’s in it. Monthly ranks the same way.' },
+  { id: '2026-12-31-folder-back-v2', where: 'brainly', target: '.b-folder', go: view('brainly'), title: 'Folders: Back, Move out and matching colours',
+    body: 'Inside a folder within a folder, Back takes you up a level. Move out lives in the folder’s ⋯ menu and says where it goes. Notes in a folder share its colour: the swatch, the dots outside and the tiles inside are the same colour, unless you give a note its own.' },
+  { id: '2026-12-31-quiet-nudge', where: 'timely', target: '.view-head, .timely-head', go: view('timely', { timelyMode: 'schedule', timelyView: 'day' }), title: 'A quieter “running behind”',
+    body: 'If things slip by, Daily mentions it once a day, quietly. × hides it for today, and “Don’t remind me” turns it off (you can turn it back on in Push back). Push back always works by hand.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },
@@ -125,8 +202,13 @@ export function initWhatsNew({ fresh = false } = {}) {
   // Sandbox only: the Sandbox badge walks through what's new, and it plays by itself the first time.
   if (window.SEDI_SANDBOX) {
     const pill = document.querySelector('.sandbox-pill');
-    if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', () => playTour()); }
-    if (!store.pref('tourDec29e')) setTimeout(() => { store.setPref('tourDec29e', true); playTour({ fromNew: true }); }, 1600);
+    if (pill) { pill.setAttribute('role', 'button'); pill.tabIndex = 0; pill.title = 'See what’s new'; pill.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openUpdates(); }); paintPill(); }
+    // First time with this list: if you've already had the earlier tour, count those steps as seen (today's are new).
+    if (store.pref('tourSeen') == null && store.pref('tourDec31')) store.setPref('tourSeen', DEC29.filter(f => dateOf(f) < '2026-12-31').map(f => f.id));
+    paintPill();
+    // Anything added since you last looked plays by itself, just those steps.
+    const fresh = unseenSteps();
+    if (fresh.length) setTimeout(() => playTour({ only: fresh.map(f => f.id) }), 1600);
   }
   // Sandbox only: Shift+N plays them again, for reviewing.
   if (window.SEDI_SANDBOX) document.addEventListener('keydown', e => {
@@ -253,7 +335,7 @@ async function seedDemo() {
   const t = tomorrow();
   add({ type: 'event', tool: 'timely', title: 'Morning walk', meta: { date: t, start: 7 * 60 + 30, dur: 30, recurrence: 'daily', itemType: 'task' } });
   ['Reply to Priya', 'Book the movers', 'Pay the phone bill', 'Call the bank', 'Order oat milk', 'Water the plants'].forEach((title, i) => add({ type: 'event', tool: 'timely', title, meta: { date: t, start: 9 * 60 + i * 15, dur: 15, itemType: 'task' } }));
-  ['Finish the pricing page', 'Onboarding one-pager', 'Pick a beta list', 'Clean the inbox', 'Plan the weekend', 'Gym three times', 'Call Mom', 'Fix the bike', 'Read 50 pages', 'Back up the laptop', 'Sort receipts', 'Buy a birthday gift', 'Book a haircut', 'Update the portfolio']
+  ['Finish the pricing page', 'Onboarding one-pager', 'Pick a beta list', 'Clean the inbox', 'Plan the weekend', 'Book a gym class', 'Call Mom', 'Fix the bike', 'Read 50 pages', 'Back up the laptop', 'Sort receipts', 'Buy a birthday gift', 'Book a haircut', 'Update the portfolio']
     .forEach((title, i) => add({ type: 'task', tool: 'timely', title, meta: { board: 'weekplan', planKey: null, order: i, done: false } }));
   const plan = store.get('planContainers', { projects: [], goals: [] });
   const more = ['Launch', 'Move apartments', 'Taxes', 'Garden', 'Website', 'Reading list'].map((name, i) => ({ id: `demo-p${i}`, name }));
@@ -266,34 +348,70 @@ function closeOpenThings() {
   atom().then(m => m.atomDemo({ close: true }));
   showing?.close();
 }
-export async function playTour({ fromNew = false } = {}) {
+// Which tour steps you've been shown (sandbox), so new ones can be pointed out.
+const tourSeen = () => new Set(store.pref('tourSeen', []));
+const markTourSeen = id => { const s = tourSeen(); if (s.has(id)) return; s.add(id); store.setPref('tourSeen', [...s]); paintPill(); };
+const unseenSteps = () => { const s = tourSeen(); return DEC29.filter(f => !s.has(f.id)); };
+const dateOf = f => (/^(\d{4}-\d{2}-\d{2})/.exec(f.id) || [])[1] || '';
+function paintPill() {
+  const pill = document.querySelector('.sandbox-pill');
+  if (!pill) return;
+  const n = unseenSteps().length;
+  pill.replaceChildren('Sandbox', n ? h('span', { class: 'sandbox-new' }, `${n} new`) : '');
+}
+/** The list of every update, newest first: tap one to see it, or play the new ones. */
+function openUpdates() {
   if (tour) return;
-  const done = seen();
-  const first = fromNew ? Math.max(0, DEC29.findIndex(f => !done.has(f.id))) : 0;
+  const s = tourSeen();
+  const fresh = unseenSteps();
+  const days = [...new Set(DEC29.map(dateOf))].sort().reverse();
+  const fmt = d => new Date(`${d}T12:00`).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' });
+  let m;
+  const body = h('div', { class: 'wn-list' },
+    h('div', { class: 'wn-list-actions' },
+      fresh.length ? h('button', { class: 'btn primary sm', type: 'button', onclick: () => { m.close(); playTour({ only: fresh.map(f => f.id) }); } }, icon('play'), `Show me the ${fresh.length} new`) : null,
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { m.close(); playTour(); } }, `Play all ${DEC29.length}`)),
+    ...days.map(d => h('section', {},
+      h('h3', {}, fmt(d)),
+      h('ul', {}, DEC29.filter(f => dateOf(f) === d).reverse().map(f => h('li', {},
+        h('button', { class: 'wn-item', type: 'button', onclick: () => { m.close(); playTour({ only: [f.id] }); } },
+          h('span', { class: 'wn-item-text' }, h('b', {}, f.title, !s.has(f.id) ? h('span', { class: 'wn-new' }, 'New') : null), h('small', {}, f.body)),
+          h('span', { class: 'wn-item-go' }, 'Show me', icon('chevR')))))))));
+  m = modal({ title: 'What’s new in the sandbox', body, wide: true, className: 'wn-list-modal', actions: [{ label: 'Done', kind: 'primary' }] });
+}
+
+export async function playTour({ fromNew = false, only = null } = {}) {
+  if (tour) return;
+  const list = only ? DEC29.filter(f => only.includes(f.id)) : DEC29;
+  if (!list.length) return;
   await seedDemo();
   const bar = h('div', { class: 'wn-tour', role: 'region', 'aria-label': 'What’s new' });
   document.body.append(bar);
-  tour = { i: 0, bar };
+  tour = { i: 0, bar, list, label: only && only.length < DEC29.length ? (only.length === 1 ? 'What’s new' : 'New since you looked') : 'What’s new' };
   requestAnimationFrame(() => bar.classList.add('in'));
-  step(first);
+  step(0);
 }
 async function step(i) {
   if (!tour) return;
-  tour.i = i = Math.max(0, Math.min(DEC29.length - 1, i));
-  const f = DEC29[i];
+  tour.i = i = Math.max(0, Math.min(tour.list.length - 1, i));
+  const f = tour.list[i];
+  markTourSeen(f.id);
   closeOpenThings();
   paintBar();
   await f.go?.();
   let el = null;
   for (let t = 0; t < 25 && !el; t++) { await new Promise(r => setTimeout(r, 120)); const c = document.querySelector(f.target); if (c && visible(c)) el = c; }
   if (!tour || tour.i !== i) return;
+  // Never a blank step: if the exact thing isn't on screen (a narrow window can hide it), the card still shows,
+  // pointing at the top of the page.
+  if (!el) el = [...document.querySelectorAll('.view-title, .view-head, .view-host')].find(visible) || null;
   if (el) spotlight(f, el, { inTour: true });
 }
 function paintBar() {
-  const { i, bar } = tour, n = DEC29.length;
+  const { i, bar, list, label } = tour, n = list.length;
   bar.replaceChildren(
-    h('span', { class: 'wn-tour-label' }, h('b', {}, 'What’s new'), ` ${i + 1} of ${n}`),
-    h('span', { class: 'wn-dots' }, DEC29.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'past' : '' }))),
+    h('span', { class: 'wn-tour-label' }, h('b', {}, label), ` ${i + 1} of ${n}`),
+    h('span', { class: 'wn-dots' }, list.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'past' : '' }))),
     h('button', { class: 'wn-tour-btn', type: 'button', disabled: i === 0, onclick: e => { e.stopPropagation(); step(i - 1); } }, 'Back'),
     h('button', { class: 'wn-tour-btn primary', type: 'button', onclick: e => { e.stopPropagation(); i < n - 1 ? step(i + 1) : endTour(); } }, i < n - 1 ? 'Next' : 'Finish'),
     h('button', { class: 'wn-tour-x', type: 'button', 'aria-label': 'Close the tour', onclick: e => { e.stopPropagation(); endTour(); } }, '×'));

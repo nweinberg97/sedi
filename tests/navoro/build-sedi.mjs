@@ -1,4 +1,4 @@
-// Builds Navoro for Sedi from this engine (the improved Navoro engine, in Navoro's own look):
+// Builds Navoro for Sedi from this engine (Clicky Lite's improved fork of Navoro, in Navoro's own look):
 // the SDK bundle -> sedi/navoro/navoro.js, and the knowledge pack from Sedi's help center -> sedi/navoro/navoro-pack.json.
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';

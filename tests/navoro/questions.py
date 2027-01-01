@@ -1,4 +1,4 @@
-"""Run the help question banks against Navoro in the real Sedi. Usage: nvq.py [url]"""
+"""Run Clicky Lite's question banks against Navoro in the real Sedi. Usage: nvq.py [url]"""
 import json, re, sys, glob
 from playwright.sync_api import sync_playwright
 url = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8800/#/home'

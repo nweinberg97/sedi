@@ -213,7 +213,7 @@ export function openBrainPanel() {
       h('p', { class: 'muted small' }, h('b', {}, 'Safe by design: '), 'it can only suggest things Sedi already knows how to do, and nothing changes until you tap Add or Confirm. Without it, Atom still works, with simpler rules.'),
       h('p', { class: 'muted small' }, `One-time download, cached for offline use. ${hasWebGPU() ? 'Your browser supports WebGPU, so it will run on your graphics chip.' : 'WebGPU isn’t available here, so it will run on your CPU (slower). Chrome on a recent Mac works best.'}`),
       opts, bar, status,
-      h('p', { class: 'muted small' }, 'Use it from the assistant (the atom at the bottom) or press ⌘K / Ctrl K.')),
+      h('p', { class: 'muted small' }, 'Use it from the assistant (the atom at the bottom) or press / (or ⌘K / Ctrl K).')),
     actions: [
       ...(isEnabled() ? [{ label: 'Turn off and remove download', kind: 'ghost', onClick: async () => { await disable(true); toast('On-device AI removed from this device'); } }] : []),
       { label: 'Close', kind: 'ghost' },

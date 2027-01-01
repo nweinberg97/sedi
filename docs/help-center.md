@@ -846,50 +846,76 @@ Resolution: Click **Open menu**, then **Other AI services**, add your key and cl
 
 ## Glossary
 
-- **Card** — Any task, goal, note, event, reminder or link. It lives in one tool and changes shape when moved.
-- **Taskly** — Tasks in five columns that never scroll: To do, In progress, Review, Completed and Backlog.
-- **Boardly** — Free-form boards for each part of your life, with goals, tasks and notes.
-- **Timely** — Your time: Daily, Weekly and Monthly views, Reminders, and Projects and Goals for planning.
-- **Brainly** — Notes, folders, links, PDFs and files, with search.
-- **Home** — The clock, weather, Next up and Recent activity.
-- **Universal Board** — The holding area for moving cards between tools.
-- **Tool buttons** — The buttons on the right edge that switch tools.
-- **Trash** — The bin in the bottom-right corner. Deletes can be undone from the message.
-- **Review timer** — When a card in Review comes back to the top of the column.
-- **SMART goal** — A goal that is Specific, Measurable, Achievable, Relevant and Time-bound.
-- **Routine** — A Timely item that repeats. Ticking a day never deletes it.
-- **Part of day** — Morning, Noon, Afternoon, Evening or Night.
-- **Today's plan** — The list beside the Daily view. It is Taskly's To do column.
-- **Archive** — Where past one-off Timely items wait for 30 days before deleting themselves.
-- **My links** — Brainly's column for links, PDFs and files.
-- **Assistant** — The atom at the bottom. Talk or type to ask about your cards or change them.
-- **Private voice** — On-device speech-to-text. Recordings are wiped after transcription.
-- **On-device AI** — Optional. A small AI model that runs in your browser, so the assistant can answer open questions and coach you without sending anything anywhere. Without it, the assistant still finds your cards, says what's next and makes changes you ask for.
-- **Other AI services** — Use Claude or another AI service with your own key instead of the on-device AI.
+Ideas you can practise in Sedi. Ask Atom or Help “What is time blocking?” and it shows you how.
 
+### Time blocking
 
-## Your data: where it lives and how to keep it safe
+Giving each piece of work its own slot on the clock, so your day is a set of blocks instead of a loose list. A task with a time is far more likely to happen than one that’s just on a list.
 
-Sedi has no accounts and no server. Everything you make is stored in this browser on this device, so your browser holds the only copy unless you save a backup.
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Daily.
+3. Click Add something right now on the now-line, or hover an empty half hour and click the “Add at…” pill.
+4. Type what the block is for. Drag its bottom edge to set how long it runs.
 
-1. Click **Open menu** in the top right.
-2. Click **Your data** to see where it's stored, when you last backed up, and what can erase it.
-3. Click **Download a backup** to save everything as one file. **Import a backup** restores it in any browser.
+### Daily plan
 
-What erases Sedi: clearing "cookies and site data" (Safari: "history and website data") for this site, closing a private or incognito window, or using a different browser, profile or device. Clearing only cached images and files does not. Safari can remove data from sites you haven't opened for about a week, so on a Mac or iPhone add Sedi to your Dock or Home Screen.
+A short list of what you’ll do today, made before the day gets busy, then given times. Deciding once in the morning saves deciding again every hour.
 
-Also asked as: where is my data stored; is my data safe; where does my data live; privacy of my data
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Daily.
+3. Type into Add to today’s plan and press Enter. Three to five things is plenty.
+4. Click Schedule it today on an item, or drag it onto a time on the day.
 
-## How to bring back the tour cards
+### Priorities
 
-1. Click the menu in the top right.
-2. Click **Restart the tour**.
-3. The numbered tour cards come back in every tool, and your own cards stay as they are.
+The few things that matter most right now. Choosing them first makes everything else easier to place. When everything looks equal, the urgent beats the important. Marking a few keeps them in front of you.
 
-Also asked as: restart the tour; reset tour cards; replay the tour; numbered cards again
+1. Choose Boardly in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Quick view, next to the categories.
+3. Tap the star on the one to three cards that matter most. They move to Priorities.
+4. Under Needs a look, finish, move or delete anything that’s just a title or hasn’t changed in two weeks.
 
-## Feature: Holidays
+### Brain dump
 
-Timely's Monthly view shows public holidays and well-known days, like Canada Day or Thanksgiving, in small text under the date, and Weekly shows them under the day's name. Public holidays are a little bolder. They're worked out on your device for Canada or the US, from your device's time zone, so nothing is fetched. BC gets BC Day. The major Jewish holidays show too: Rosh Hashanah, Yom Kippur, Sukkot, Simchat Torah, Hanukkah, Purim, Passover and Shavuot, each on its day (it begins at sundown the evening before).
+Getting everything on your mind out of your head and written down, before you sort any of it. Your head is for having ideas, not holding them. Once it’s all out, it’s easier to see what matters.
 
+1. Click Atom (⌘K to type).
+2. Click Unload.
+3. Say everything on your mind. Pause between thoughts; Atom writes each one down while you keep going.
+4. Click Add on the cards you want, then click Done.
 
+### Weekly review
+
+A short, regular look back at the week and ahead at the next, so nothing slips through. Fifteen minutes once a week keeps your lists honest and your week realistic.
+
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Weekly. Look over what happened and what’s still open.
+3. Type into This week’s plan and press Enter for each thing you want to get to.
+4. Drag plan items onto days to give them a home.
+
+### SMART goal
+
+A goal that’s Specific, Measurable, Achievable, Relevant and Time-bound, so you’ll know when you’ve reached it. “Get fit” is a wish. “Run 5K without stopping by June” is a goal you can plan for.
+
+1. Choose Boardly in the tool buttons (right edge, or the bottom bar on phones).
+2. Click the ⋯ Details button on a goal.
+3. Click Shape it with SMART and fill in each line.
+4. Click Save goal.
+
+### Habit
+
+Something you do on a steady rhythm until it no longer takes willpower. A habit with a set time and a visible tick is easier to keep than one you have to remember.
+
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Daily.
+3. Click Routine. Fill in What, choose how it Repeats and an optional Time, then click Add.
+4. Each day, click Done for this day on the routine.
+
+### Focus time
+
+A stretch of time protected for one thing, with everything else out of sight. Switching between tasks costs more than it feels like. One thing at a time gets more done.
+
+1. Choose Timely in the tool buttons (right edge, or the bottom bar on phones).
+2. Click Focus (or press F). Everything that can wait fades.
+3. Hover a faded item and click Keep to leave it in view.
+4. Click Focus again, or Show everything, when you’re done.

@@ -349,6 +349,13 @@ export function parseCommand(raw, ctx = {}) {
       else body = after;
     }
     const { dest, rest: rest0 } = extractDest(body, ctx);
+    // "Sleep 7 hours, 5 nights a week", "run 3 times a week": a habit to keep, not a block of time today.
+    // It becomes a goal (in Boardly, or where you said), and the hours stay in its title.
+    const HABIT = /\b(?:\d+|one|two|three|four|five|six|seven|once|twice)\s*(?:x\s*)?(?:times?|nights?|days?|mornings?|evenings?|sessions?)?\s*(?:a|per|each|every)\s+(?:day|week|month|night)\b|\bevery\s+(?:night|day|morning|evening)\b/i;
+    if (HABIT.test(rest0) && !/\b(?:at|on|tomorrow|today|tonight)\b\s*\d?/i.test(rest0) && !(dest.plan || dest.board) && (!type || type === 'goal' || type === 'card' || type === 'task')) {
+      const htitle = cleanTitle(rest0);
+      if (htitle) return { kind: 'create', type: 'goal', reminder: false, tool: dest.tool && dest.tool !== 'timely' ? (dest.tool === 'boardly' ? 'boardly' : dest.tool) : 'boardly', title: htitle, column: null, tabId: dest.tabId || null, tabName: dest.tabName || null, when: null, dur: null, explicit: true };
+    }
     const { dur, rest } = extractDur(rest0);
     const { when, rest: rest2 } = extractWhen(rest, now);
     const title = cleanTitle(rest2);

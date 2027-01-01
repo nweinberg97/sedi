@@ -1,7 +1,7 @@
 """Every Sedi walkthrough, started from another screen, clicked through like a person:
-click what Navoro points at, type into fields it points at, and do the steps that have no
+click what Clicky points at, type into fields it points at, and do the steps that have no
 button (double-click a card, hover an item, open a link) the way the instruction says.
-A step fails if Navoro shows neither a highlight nor a way to get there.
+A step fails if Clicky shows neither a highlight nor a way to get there.
 Run a server on the Sedi repo first (python3 -m http.server 8800), from the repo root.  Usage: python3 tests/sedi_sweep2.py [width] [only-substring]"""
 import json, sys
 from playwright.sync_api import sync_playwright

@@ -17,6 +17,9 @@ import { celebrate } from './celebrate.js';
 import { dictate as listen, canListen } from './speech.js'; // card mics: instant browser dictation
 import { extractWhen } from './commands.js';
 import * as google from './google.js';
+import { pickEmoji } from './emoji.js';
+import { sanitize } from './brainly.js';
+import { GLOSSARY, walkthroughQ } from './glossary.js';
 
 export const SLOTS = ['morning', 'noon', 'afternoon', 'evening', 'night'];
 export const SLOT_LABELS = { morning: 'Morning', noon: 'Noon', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' };
@@ -462,22 +465,31 @@ function openNoteSettings(anchorEl, note, key) {
 // Running behind? The day notices for you: once something you haven't ticked started an hour ago or more (within
 // the last four hours), a quiet line offers to push the rest back. ✕ dismisses it for those items; it only comes
 // back if something else falls an hour behind. Push back is always in ⋯ too.
+// "Running behind?" is said once a day, quietly. It shows the first time Daily notices you've slipped; if you
+// leave it, it stays for this visit only. × hides it for the day, and "Don't remind me" turns it off for good
+// (Push back is always in the day's tools, so nothing is lost).
+let nudgeThisVisit = null;
 function behindNudge(key) {
-  if (key !== dayToday()) return null;
+  if (key !== dayToday() || store.pref('behindNudge') === false) return null;
   const n = new Date(), nowG = gridMin(n.getHours() * 60 + n.getMinutes());
   const off = store.pref('nudgeOff');
-  const seen = off && typeof off === 'object' && off.day === key ? off.ids : [];
+  if (off && typeof off === 'object' && off.day === key && off.all) return null;
   const late = timedOnDay(key).filter(o => !o.done && o.g <= nowG - 60 && o.g >= nowG - 240);
-  if (!late.length || late.every(o => seen.includes(o.card.id))) return null;
+  if (!late.length) return null;
+  if (nudgeThisVisit !== key) {
+    if (store.pref('nudgeShown') === key) return null; // already said today, on an earlier visit
+    store.setPref('nudgeShown', key);
+    nudgeThisVisit = key;
+  }
   const list = pushTargets(key, 'left');
-  const go = m => { store.setPref('pushAmount', m); pushBack(list, m); };
-  return h('div', { class: 'behind-nudge', role: 'status' },
+  const hideToday = () => { store.setPref('nudgeOff', { day: key, all: true }); render(); };
+  return h('div', { class: 'behind-nudge quiet', role: 'status' },
     icon('clock'),
-    h('span', { class: 'bn-text' }, `Running behind? Push the rest of today back`),
-    h('button', { class: 'chip', type: 'button', onclick: () => go(30) }, '30m'),
-    h('button', { class: 'chip', type: 'button', onclick: () => go(60) }, '1h'),
-    h('button', { class: 'chip ghost', type: 'button', onclick: e => openPushBack(e.currentTarget, key) }, 'More…'),
-    h('button', { class: 'icon-btn xs', type: 'button', 'aria-label': 'Hide for today', title: 'Dismiss', onclick: () => { store.setPref('nudgeOff', { day: key, ids: [...new Set([...seen, ...late.map(o => o.card.id)])] }); render(); } }, icon('x')));
+    h('span', { class: 'bn-text' }, `${late.length === 1 ? `“${truncate(late[0].card.title, 26)}” slipped by.` : `${late.length} things slipped by.`} Push the rest back?`),
+    h('button', { class: 'chip', type: 'button', onclick: () => { store.setPref('pushAmount', 30); pushBack(list, 30); hideToday(); } }, '30m'),
+    h('button', { class: 'chip ghost', type: 'button', onclick: e => openPushBack(e.currentTarget, key) }, 'Other…'),
+    h('button', { class: 'bn-off', type: 'button', title: 'Push back stays in the day’s tools', onclick: () => { store.setPref('behindNudge', false); toast('Got it. Push back is always in the day’s tools.'); render(); } }, 'Don’t remind me'),
+    h('button', { class: 'icon-btn xs', type: 'button', 'aria-label': 'Hide for today', title: 'Hide for today', onclick: hideToday }, icon('x')));
 }
 // While you choose, the day shows the result: what would move slides to where it would land, faintly outlined.
 function previewPush(list, m) {
@@ -544,6 +556,7 @@ function openPushBack(anchorEl, key = anchor()) {
       h('div', { class: 'pp-ends', 'aria-hidden': 'true' }, h('span', {}, '← Earlier'), h('span', {}, 'Later →'))),
     quick, scopeRow, listBox, go);
   paint();
+  box.append(h('label', { class: 'pb-remind' }, h('input', { type: 'checkbox', checked: store.pref('behindNudge') !== false, onchange: e => store.setPref('behindNudge', e.target.checked) }), 'Remind me once a day when I’m running behind'));
   const pop = popover(anchorEl, box, { className: 'push-popover' });
   const clean = pop._cleanup;
   pop._cleanup = () => { clean?.(); previewPush([], 0); };
@@ -682,7 +695,7 @@ function customRepeatFields(initial = {}, baseDate = todayKey()) {
 /** Everything happening on a day. Routine occurrences carry `done` when that day was ticked. */
 export function occurrencesOn(key) {
   const spans = m => m.endDate && m.date && key > m.date && key <= m.endDate; // trips and conferences cover every day in between
-  const out = store.cardsWhere(c => live(c) && !(c.meta.kind === 'reminder' && c.meta.done && !c.meta.recurrence) && (c.meta.date === key || spans(c.meta) || recursOn(c.meta, key)) && !(c.meta.recurrence && c.meta.skipDates?.includes(key)))
+  const out = store.cardsWhere(c => live(c) && !(c.meta.kind === 'reminder' && c.meta.done && !c.meta.recurrence) && (c.meta.recurrence ? recursOn(c.meta, key) : (c.meta.date === key || spans(c.meta))) && !(c.meta.recurrence && c.meta.skipDates?.includes(key)))
     .map(card => ({ card, date: key, done: card.meta.recurrence ? !!card.meta.doneDates?.includes(key) : !!card.meta.done }));
   const slotIdx = s => (s ? SLOTS.indexOf(s) : 9);
   return out.sort((a, b) => {
@@ -766,6 +779,10 @@ export function render() {
         : tabs([['projects', 'Projects', 'folder'], ['goals', 'Goals', 'flag']], planBoard(), v => { store.setPref('timelyPlan', v); render(); }),
       tbRight));
   if (mode() === 'plan') tbRight.append(...[
+    h('div', { class: 'seg plan-layout-seg', role: 'group', 'aria-label': 'Layout' },
+      [['columns', 'Columns'], ['cards', 'Cards']].map(([v, l]) => h('button', { type: 'button', class: planLayout(planBoard()) === v ? 'on' : '', 'aria-pressed': String(planLayout(planBoard()) === v),
+        onclick: () => { store.setPref('planLayout', { ...store.pref('planLayout', {}), [planBoard()]: v }); render(); } }, l))),
+    h('button', { class: `chip plan-focus ${planFocusOn() ? 'on' : ''}`, type: 'button', title: 'Show only the high-priority ones', 'data-navoro-id': 'timely.plan-focus', onclick: () => { store.setPref('planFocus', !planFocusOn()); render(); } }, icon('focus'), 'Focus'),
     planBoard() === 'goals' ? h('button', { class: 'chip ghost', onclick: () => openGoalGuide() }, icon('bulb'), 'How to set a good goal') : null,
     // Builder mode is a quiet switch, so it never reads like an action button.
     planBoard() === 'projects' ? h('button', { class: `builder-switch builder-chip ${builderOn() ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(builderOn()), title: 'Builder mode: repo, Ship and Ship all for software projects', onclick: () => toggleBuilder(render) }, h('span', { class: 'bs-track' }, h('span', { class: 'bs-knob' })), 'Builder mode') : null,
@@ -1422,12 +1439,16 @@ const cellTitle = list => list.map(o => `${o.done ? '✓ ' : ''}${o.card.meta.st
 /** A month day, readable at a glance: the first two things by time, in words, then how many more. */
 function monthLines(list) {
   if (!list.length) return null;
-  const sorted = [...list].sort((x, y) => (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
+  // Same order as the week: starred, then meetings and appointments, then the rest by time. Routines fold into one line.
+  const routines = list.filter(o => isRoutine(o.card));
+  const rank = o => (starred(o.card) ? 0 : ['meeting', 'appointment'].includes(itemTypeOf(o.card)) ? 1 : 2);
+  const sorted = list.filter(o => !isRoutine(o.card)).sort((x, y) => rank(x) - rank(y) || (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
   const MAX = 2;
   return h('div', { class: 'm-lines' },
-    sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''}` },
+    sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''} ${starred(o.card) ? 'is-starred' : ''}` },
       o.card.meta.start != null ? h('b', {}, fmtMinutes(o.card.meta.start).replace(':00', '')) : null, h('span', {}, o.card.title)), o.card)),
-    sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null);
+    sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null,
+    routines.length ? h('span', { class: 'm-routines' }, icon('repeat'), routines.length === 1 ? routines[0].card.title : `${routines.length} routines`) : null);
 }
 function cellDots(list, { compact = false } = {}) {
   if (!list.length) return null;
@@ -1596,66 +1617,120 @@ function renderWeek() {
   const label = days[0].getMonth() === days[6].getMonth() ? `${fmtShortDate(days[0])} – ${days[6].getDate()}` : `${fmtShortDate(days[0])} – ${fmtShortDate(days[6])}`;
   const today = todayKey();
   const curSlot = nowSlot();
-  const grid = h('div', { class: 'week-grid' });
-  grid.append(h('div', { class: 'week-corner' }));
-  for (const d of days) {
-    const k = dateKey(d);
-    const dh = h('div', { class: `week-day-head ${k === today ? 'today' : ''} ${k >= today ? 'can-open' : ''}`, ...(k >= today ? { role: 'button', tabindex: 0, title: `See all of ${DAY_NAMES[d.getDay()]}` } : {}) },
-      h('span', { class: 'wd-name' }, k === today ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', { class: 'wd-num' }, d.getDate()),
-      holidayTag(k));
-    if (k >= today) {
-      dh.addEventListener('click', () => openZoom('week', k, null, dh));
-      dh.addEventListener('keydown', e => { if (e.key === 'Enter') openZoom('week', k, null, dh); });
-    }
-    grid.append(dh);
-  }
   const byDay = Object.fromEntries(days.map(d => [dateKey(d), occurrencesOn(dateKey(d)).filter(o => fitsView(o, 'week'))]));
-  // All day: trips, conferences and untimed things, so the parts of the day stay clean.
-  grid.append(h('div', { class: 'week-slot-label allday-label' }, h('span', {}, 'All day')));
-  for (const d of days) {
-    const k = dateKey(d);
-    const items = byDay[k].filter(o => slotOf(o.card) === null);
-    const ad = h('div', { class: `week-cell week-allday ${k === today ? 'today' : ''} ${items.length ? 'has-items' : ''}`, title: cellTitle(items) || 'All day · click to add', dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '' },
-      spanBars(items, k), weekChips(items.filter(o => !o.card.meta.endDate), { max: 1, onMore: () => openZoom('week', k, 'morning', ad) }));
-    if (k >= today) {
-      ad.append(h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add an all-day item on ${DAY_NAMES[d.getDay()]}`, onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'event', date: k, slot: null, allDay: true }); } }, icon('plus')));
-      ad.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) openItemForm(ad, { type: 'event', date: k, slot: null, allDay: true }); });
-    }
-    grid.append(ad);
-  }
-  for (const slot of SLOTS) {
-    const [a, b] = SLOT_HOURS[slot];
-    grid.append(h('div', { class: `week-slot-label ${slot === curSlot && days.some(d => dateKey(d) === today) ? 'now' : ''}` },
-      h('span', {}, SLOT_LABELS[slot]), h('small', {}, `${hourLabel(a)}–${hourLabel(b)}`)));
-    for (const d of days) {
-      const k = dateKey(d);
-      const items = byDay[k].filter(o => slotOf(o.card) === slot);
-      const isNow = k === today && slot === curSlot;
-      const cell = h('div', {
-        class: `week-cell ${k === today ? 'today' : ''} ${isNow ? 'now' : ''} ${items.length ? 'has-items' : ''}`, title: cellTitle(items) || `${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot].toLowerCase()} · click to zoom in`,
-        dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
-      }, isNow ? h('span', { class: 'now-badge' }, h('i'), 'Now') : null);
-      cell.append(weekChips(items, { onMore: () => openZoom('week', k, slot, cell) }) || '');
-      cell.append(
-        h('button', { class: 'cell-zoom icon-btn xs', 'aria-label': `Zoom into ${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot]}`, title: 'Zoom in', onclick: e => { e.stopPropagation(); openZoom('week', k, slot, cell); } }, icon('expand')),
-        h('button', { class: 'cell-add icon-btn xs', 'aria-label': `Add to ${SLOT_LABELS[slot]}`, onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, slot }); } }, icon('plus')));
-      cell.addEventListener('click', e => { if (!e.target.closest('.t-chip, .wk-chip, button')) openZoom('week', k, slot, cell); });
-      grid.append(cell);
-    }
-  }
-  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: 'Daily routines stay in Daily. Click a day’s name to see all of it.' });
+  const head = navControl(label, n => dateKey(addDays(ws, 7 * n)), { sub: 'Click a day or a part of it to see the times. Drag a plan item onto a free slot.' });
   const wk = weekPlanKey(ws);
   const layout = dayLayout();
   markTouch(layout);
   const makePlan = () => periodPlanPanel('weekplan', wk, 'This week’s plan', `Week of ${fmtShortDate(parseKey(wk))}`);
   if (layout !== 'desktop') head.append(touchActions(standardAdds(today), layout === 'compact'
     ? { planLabel: 'Weekly plan', planCount: periodCards('weekplan').filter(c => !c.meta.done).length, openPlan: () => planSheet('Weekly plan', () => periodPlanPanel('weekplan', wk, 'This week’s plan', `Week of ${fmtShortDate(parseKey(wk))}`, { scheduleOn: dateKey(ws) < today ? today : dateKey(ws) })) } : {}));
-  const host = h('div', { class: 'zoom-host week-main' }, head, grid);
+  const host = h('div', { class: 'zoom-host week-main' }, head, glanceGrid(days, byDay));
   body.replaceChildren(...[
     layout === 'desktop' ? actionRow(standardAdds(today), [sendTool(anchor())]) : null,
     h('div', { class: 'period-layout' }, host, layout === 'compact' ? null : makePlan())].filter(Boolean));
   if (zoom?.view === 'week') host.append(zoomPanel());
 }
+// ---------- Week at a glance: each day a column; Any time on top, then the parts of the day ----------
+const DAY_A = 8 * 60, DAY_B = 21 * 60, FREE_MIN = 60;
+/** Free windows of an hour or more between 8am and 9pm, around what's already timed. */
+function freeWindows(timed) {
+  const spans = timed.map(o => [o.card.meta.start, o.card.meta.start + (o.card.meta.dur || 60)]).sort((a, b) => a[0] - b[0]);
+  const out = [];
+  let t = DAY_A;
+  for (const [a, b] of spans) { if (a - t >= FREE_MIN) out.push([t, Math.min(a, DAY_B)]); t = Math.max(t, b); if (t >= DAY_B) break; }
+  if (DAY_B - t >= FREE_MIN) out.push([t, DAY_B]);
+  return out.filter(([a, b]) => b - a >= FREE_MIN);
+}
+const partOf = c => (c.meta.start != null ? slotOfMinutes(c.meta.start) : c.meta.slot || null);
+const hrs = m => (m >= 60 ? `${Math.round(m / 30) / 2}h`.replace('.5h', '½h') : `${m}m`);
+/** One calm row per thing: its title, in its category's colour. Times live in the zoomed-in view. */
+function glanceChip(o, k) {
+  const c = o.card;
+  const el = h('div', { class: `wk-chip wg-chip ${catClass(c)} it-${itemTypeOf(c)} ${o.done ? 'is-done' : ''} ${c.meta.start != null ? 'timed' : ''}`, dataset: { drag: 'card', id: c.id }, tabindex: 0,
+    title: `${c.meta.start != null ? `${fmtMinutes(c.meta.start)}–${fmtMinutes(c.meta.start + (c.meta.dur || 60))} ` : ''}${c.title}` },
+    starred(c) ? icon('star', 'wk-star') : null, h('span', { class: 'wk-title' }, c.title));
+  if (isRoutine(c)) el.dataset.on = k;
+  el.addEventListener('click', e => { e.stopPropagation(); openEventEditor(c.id, { on: k }); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); openEventEditor(c.id, { on: k }); } });
+  return paintCat(el, c);
+}
+function glanceGrid(days, byDay) {
+  const today = todayKey(), nowM = new Date().getHours() * 60 + new Date().getMinutes(), curSlot = nowSlot();
+  const showsToday = days.some(d => dateKey(d) === today);
+  const grid = h('div', { class: 'wk2' });
+  // Row labels once, on the left, so every day lines up: Any time, then the five parts of the day.
+  grid.append(h('div', { class: 'wk2-corner' }));
+  for (const d of days) {
+    const k = dateKey(d), past = k < today, isToday = k === today;
+    grid.append(h('button', { class: `wk2-head ${isToday ? 'today' : ''} ${past ? 'past' : ''}`, type: 'button', disabled: past, title: past ? '' : `See all of ${DAY_NAMES[d.getDay()]}, with times`, onclick: e => openZoom('week', k, null, e.currentTarget) },
+      h('span', { class: 'wk2-name' }, isToday ? 'Today' : DAY_NAMES[d.getDay()].slice(0, 3)), h('strong', {}, d.getDate()), h('span', { class: 'wk2-hol' }, holidayTag(k) || '')));
+  }
+  // What a busy cell shows first: starred things, then fixed times with other people (meetings, appointments),
+  // then tasks. Routines fold into one quiet chip, and the rest wait behind "+N more".
+  const rank = o => (starred(o.card) ? 0 : ['meeting', 'appointment'].includes(itemTypeOf(o.card)) ? 1 : 2);
+  const chipsFor = (items, k, max, more) => {
+    const routines = items.filter(o => isRoutine(o.card));
+    const rest = items.filter(o => !isRoutine(o.card)).sort((a, b) => rank(a) - rank(b) || (a.card.meta.start ?? 9999) - (b.card.meta.start ?? 9999));
+    const room = max - (routines.length ? 1 : 0);
+    const shown = rest.length > room ? rest.slice(0, Math.max(1, room - 1)) : rest;
+    const hidden = rest.length - shown.length;
+    return [...shown.map(o => glanceChip(o, k)),
+      routines.length ? h('button', { class: 'wk2-routines', type: 'button', title: routines.map(o => o.card.title).join(', '), onclick: e => { e.stopPropagation(); more(); } }, icon('repeat'), routines.length === 1 ? routines[0].card.title : `${routines.length} routines`) : null,
+      hidden ? h('button', { class: 'wk-more', type: 'button', onclick: e => { e.stopPropagation(); more(); } }, `+${hidden} more`) : null];
+  };
+  grid.append(h('div', { class: 'wk2-label any' }, 'Any time'));
+  for (const d of days) {
+    const k = dateKey(d), past = k < today;
+    const loose = byDay[k].filter(o => partOf(o.card) === null);
+    const cell = h('div', { class: `week-cell week-allday wk2-cell any ${k === today ? 'today' : ''} ${past ? 'past' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '', title: past ? '' : 'Any time · click to add' },
+      spanBars(loose, k), ...chipsFor(loose.filter(o => !o.card.meta.endDate), k, 2, () => openZoom('week', k, null, cell)).map(el => (el?.classList?.contains('wk-chip') ? (el.classList.add('pill'), el) : el)));
+    if (!past) cell.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) openItemForm(cell, { type: 'event', date: k, slot: null, allDay: true }); });
+    grid.append(cell);
+  }
+  const nightUsed = days.some(d => byDay[dateKey(d)].some(o => partOf(o.card) === 'night'));
+  for (const slot of SLOTS) {
+    if (slot === 'night' && !nightUsed && !(showsToday && curSlot === 'night')) continue;
+    const [h0, h1] = SLOT_HOURS[slot];
+    const nowRow = showsToday && slot === curSlot;
+    grid.append(h('div', { class: `wk2-label ${nowRow ? 'now' : ''}` }, SLOT_LABELS[slot], nowRow ? h('span', { class: 'wk2-now-tag' }, 'Now') : null));
+    for (const d of days) {
+      const k = dateKey(d), past = k < today, isToday = k === today;
+      const items = byDay[k].filter(o => partOf(o.card) === slot).sort((a, b) => (a.card.meta.start ?? 9999) - (b.card.meta.start ?? 9999));
+      // Free time in this part: its hours, less what's timed in it and what's waiting in it (30 minutes each,
+      // or their own length), and less what has already gone by today.
+      let from = h0 * 60, to = Math.min(h1, 24) * 60;
+      if (isToday) from = Math.max(from, Math.ceil(nowM / 15) * 15);
+      let free = Math.max(0, to - from);
+      for (const o of items) {
+        const m = o.card.meta;
+        if (m.start != null) free -= Math.max(0, Math.min(to, m.start + (m.dur || 60)) - Math.max(from, m.start));
+        else free -= m.dur || 30;
+      }
+      free = Math.max(0, Math.round(free / 30) * 30);
+      const firstGap = (() => {
+        let t = from;
+        for (const o of items.filter(o => o.card.meta.start != null)) { if (o.card.meta.start - t >= 30) return t; t = Math.max(t, o.card.meta.start + (o.card.meta.dur || 60)); }
+        return to - t >= 30 ? t : null;
+      })();
+      const isNow = isToday && slot === curSlot;
+      const cell = h('div', { class: `week-cell wk2-cell ${isToday ? 'today' : ''} ${isNow ? 'now' : ''} ${past ? 'past' : ''} ${items.length ? 'has-items' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
+        title: past ? '' : `${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot].toLowerCase()} · click to see the times` },
+        ...chipsFor(items, k, 3, () => openZoom('week', k, slot, cell)),
+        !past && !items.length && free >= 60 && firstGap != null ? h('button', { class: 'wk2-free', type: 'button', title: `Add something at ${fmtMinutes(firstGap)}, or drop a plan item here`,
+          dataset: { drop: 'timely-free', accept: 'card', date: k, start: firstGap },
+          onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, start: firstGap }); } }, h('span', {}, 'Free'), h('small', {}, hrs(free))) : null);
+      if (!past) cell.addEventListener('click', e => { if (!e.target.closest('.wk-chip, button')) openZoom('week', k, slot, cell); });
+      grid.append(cell);
+    }
+  }
+  return grid;
+}
+registerDrop('timely-free', {
+  accepts: ({ data }) => data.date >= todayKey(),
+  drop: ({ id, data, el }) => placeSched(id, { date: data.date, start: +data.start, slot: slotOfMinutes(+data.start) }, `Scheduled for ${fmtMinutes(+data.start)}`, el),
+});
+
 export const weekPlanKey = d => dateKey(startOfWeek(d instanceof Date ? d : parseKey(d)));
 export const monthPlanKey = d => { const x = d instanceof Date ? d : parseKey(d); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; };
 
@@ -2705,7 +2780,7 @@ export const EXAMPLE_GOALS = () => [
 ];
 /** Puts one example (or any goal in the same shape) on the Goals board as a list with its plan and steps. */
 export function addExampleGoal(g, { silent = false } = {}) {
-  const ct = { id: uuid(), name: g.name, woop: g.woop, due: g.due || null };
+  const ct = { id: uuid(), name: g.name, woop: g.woop, due: g.due || null, ...(g.emoji ? { emoji: g.emoji } : {}) };
   store.set('planContainers', { ...containers(), goals: [...boardContainers('goals'), ct] }, { silent: true });
   let order = 0;
   for (const t of g.milestones || []) store.createCard({ type: 'goal', tool: 'timely', title: t, meta: { board: 'goals', containerId: ct.id, order: order++, stepKind: 'milestone', done: false } }, { silent: true, log: false });
@@ -2723,7 +2798,10 @@ const colW = () => 288; // every list and goal column shares one width
 
 function renderPlan() {
   const b = planBoard();
-  const list = boardContainers(b);
+  const all = boardContainers(b);
+  const focusing = planFocusOn() && all.some(isTop);
+  const list = focusing ? all.filter(isTop) : all;
+  if (planLayout(b) === 'cards') return renderPlanCards(b, list, focusing, all.length);
   const viewport = h('div', { class: 'plan-viewport' });
   // data-list="x": the list runs left to right, so lists can be dragged into a new order.
   const track = h('div', { class: `plan-track board-${b}`, dataset: { drop: 'plan-track', accept: 'ctcol', board: b }, 'data-list': 'x' },
@@ -2740,7 +2818,7 @@ function renderPlan() {
   const what = b === 'goals' ? 'goals' : 'projects';
   const edgeL = h('button', { class: 'plan-edge plan-edge-l', type: 'button', 'aria-label': `Previous ${what}`, tabindex: -1 }, icon('chevL'));
   const edgeR = h('button', { class: 'plan-edge plan-edge-r', type: 'button', 'aria-label': `Next ${what}`, tabindex: -1 }, icon('chevR'));
-  body.replaceChildren(h('div', { class: 'plan' }, viewport, edgeL, edgeR));
+  body.replaceChildren(...[planFocusNote(b, focusing, all.length, list.length), h('div', { class: 'plan' }, viewport, edgeL, edgeR)].filter(Boolean));
   // Native sideways scrolling with snapping: swipe on touch screens and trackpads, or use the arrows.
   requestAnimationFrame(() => {
     // Measure what's really on screen (column widths differ between phones, tablets and computers).
@@ -2773,7 +2851,11 @@ function listHead(b, ct, extra) {
   name.addEventListener('click', () => editInline(name, { onCommit: v => saveContainers(b, boardContainers(b).map(x => (x.id === ct.id ? { ...x, name: v } : x))) }));
   return h('header', { class: 'ct-head' },
     h('span', { class: 'ct-grip', title: 'Drag to reorder', 'aria-hidden': 'true' }, icon('grip')),
-    name, ...extra,
+    ct.emoji ? h('span', { class: 'ct-emoji', 'aria-hidden': 'true' }, ct.emoji) : null,
+    name,
+    priorityStar(b, ct),
+    ...extra,
+    h('button', { class: 'ct-detail icon-btn xs', type: 'button', 'aria-label': `Details for ${ct.name}`, title: 'Details: description, priority, logo and every task', 'data-navoro-id': 'timely.plan-detail', onclick: () => openPlanDetail(b, ct.id) }, icon('open')),
     h('button', { class: 'ct-x icon-btn xs', 'aria-label': `Delete ${ct.name}`, title: 'Delete this list (you can Undo)', onclick: () => deleteContainer(b, ct) }, icon('x')));
 }
 function addInput(b, ct, placeholder, onAdd) {
@@ -2791,7 +2873,7 @@ function addInput(b, ct, placeholder, onAdd) {
 const addRow = (ct, label) => h('button', { class: 'col-add ct-add-row', 'aria-label': `${label} to ${ct.name}`, onclick: () => { planAdding = ct.id; render(); } }, icon('plus'), label);
 
 function containerEl(b, ct) {
-  const builder = b === 'projects' && builderOn();
+  const builder = b === 'projects' && builderOn() && !ct.noBuilder;
   const cards = planCards(b, ct.id);
   const adding = planAdding === ct.id;
   const listEl = h('div', { class: 'ct-list', dataset: { drop: 'plan-container', accept: 'card', container: ct.id, board: b }, 'data-list': '', 'data-autoscroll': '' },
@@ -2832,6 +2914,146 @@ function containerEl(b, ct) {
     cards.length ? h('div', { class: 'ct-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': cards.length, 'aria-valuenow': done, 'aria-label': `${done} of ${cards.length} done` },
       h('span', { style: { width: `${(done / cards.length) * 100}%` } })) : null,
     listEl);
+}
+
+// ---------- Planning boards, round 3: details, priorities, focus, cards, habits and time boxes ----------
+const PRIORITIES = [['high', 'High'], ['normal', 'Normal'], ['low', 'Low']];
+const isTop = ct => ct.priority === 'high';
+const planFocusOn = () => !!store.pref('planFocus');
+const planLayout = b => (store.pref('planLayout', {})[b]) || 'columns';
+const saveCt = (b, id, patch) => saveContainers(b, boardContainers(b).map(x => (x.id === id ? { ...x, ...patch } : x)));
+function priorityStar(b, ct) {
+  const on = isTop(ct);
+  return h('button', { class: `ct-star icon-btn xs ${on ? 'on' : ''}`, type: 'button', 'aria-pressed': String(on), 'aria-label': on ? `${ct.name} is high priority` : `Make ${ct.name} high priority`,
+    title: on ? 'High priority (tap to set back to normal)' : 'Make it high priority', onclick: e => { e.stopPropagation(); saveCt(b, ct.id, { priority: on ? 'normal' : 'high' }); } }, icon('star'));
+}
+function planFocusNote(b, focusing, total, shown) {
+  if (!planFocusOn()) return null;
+  const what = b === 'goals' ? 'goals' : 'projects';
+  return h('div', { class: 'plan-focus-note', role: 'status' }, icon('focus'),
+    h('span', {}, focusing ? `Focus · showing ${shown} high-priority ${what} of ${total}` : `Focus · no high-priority ${what} yet. Tap the star on one to keep it in focus.`),
+    h('button', { class: 'chip', type: 'button', onclick: () => { store.setPref('planFocus', false); render(); } }, 'Show all'));
+}
+/** A soft logo for a project or goal: its emoji, or its first letter on a tint. */
+function ctLogo(ct, cls = '') {
+  const tint = ['#7FB8E6', '#86AE95', '#C9A46E', '#A796CB', '#C98E8E', '#5FA8B8'][hashStr(ct.id) % 6];
+  return h('span', { class: `ct-logo ${cls}`, style: { '--tint': tint } }, ct.emoji || (ct.name || '?').trim().charAt(0).toUpperCase());
+}
+const ring = pct => h('span', { class: 'pc-ring', style: { '--p': pct }, title: `${pct}% done` }, h('b', {}, `${pct}%`));
+function dueChip(due) {
+  if (!due) return null;
+  const d = Math.ceil((parseKey(due) - parseKey(todayKey())) / 864e5);
+  return h('span', { class: `pcard-due ${d < 0 ? 'late' : d <= 14 ? 'soon' : ''}` }, icon('flag'), d < 0 ? `${-d}d late` : d === 0 ? 'Due today' : d <= 14 ? `${d} days left` : fmtShortDate(parseKey(due)));
+}
+function renderPlanCards(b, list, focusing, total) {
+  const grid = h('div', { class: `pcards board-${b}` }, list.map(ct => {
+    const items = planCards(b, ct.id);
+    const done = items.filter(c => c.meta.done).length, open = items.filter(c => !c.meta.done);
+    const pct = items.length ? Math.round(done / items.length * 100) : 0;
+    const next = b === 'goals' ? open.find(c => c.meta.stepKind !== 'milestone') || open[0] : null;
+    const card = h('article', { class: `pcard ${isTop(ct) ? 'top' : ''}`, tabindex: 0, role: 'button', 'aria-label': `${ct.name}. Open details` },
+      h('header', {}, ctLogo(ct, 'lg'), priorityStar(b, ct)),
+      h('h3', {}, ct.name),
+      h('div', { class: 'pcard-meta' }, ring(pct), h('span', {}, items.length ? `${done} of ${items.length} ${b === 'goals' ? 'steps' : 'tasks'} done` : (b === 'goals' ? 'Not broken down yet' : 'No tasks yet')), dueChip(ct.due)),
+      next ? h('p', { class: 'pcard-next' }, h('small', {}, 'Next'), next.title) : null,
+      // Projects show their open tasks on hover; goals open into their steps.
+      b === 'projects' && open.length ? h('ul', { class: 'pcard-tasks' }, open.slice(0, 4).map(c => h('li', {}, c.title)), open.length > 4 ? h('li', { class: 'more' }, `and ${open.length - 4} more`) : null) : null);
+    card.addEventListener('click', e => { if (!e.target.closest('button')) openPlanDetail(b, ct.id); });
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === card) openPlanDetail(b, ct.id); });
+    return card;
+  }), h('button', { class: 'pcard pcard-new', type: 'button', onclick: () => (b === 'goals' ? openGoalWizard(null) : addContainer(b)) }, icon('plus'), b === 'goals' ? 'New goal' : 'New project'));
+  body.replaceChildren(...[planFocusNote(b, focusing, total, list.length), h('div', { class: 'plan-cards-wrap' }, grid)].filter(Boolean));
+}
+
+/** The next free half hour from now on (8am–9pm), for time-boxing a step. */
+function nextFreeSlot(dur = 30) {
+  const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  for (let i = 0; i < 14; i++) {
+    const k = dateKey(addDays(parseKey(todayKey()), i));
+    const timed = occurrencesOn(k).filter(o => o.card.meta.start != null);
+    for (const [a, b] of freeWindows(timed)) {
+      const from = i === 0 ? Math.max(a, Math.ceil((nowM + 15) / 30) * 30) : a;
+      if (b - from >= dur) return { date: k, start: from };
+    }
+  }
+  return null;
+}
+function timeBox(step, dur = 30) {
+  const at = nextFreeSlot(dur);
+  if (!at) { toast('No free half hour in the next two weeks. Try Weekly to make room.'); return; }
+  const c = store.createCard({ type: 'event', tool: 'timely', title: step.title, meta: { date: at.date, start: at.start, dur, itemType: 'work', fromStep: step.id } });
+  toast(`Time-boxed: ${dayName(at.date)}, ${fmtMinutes(at.start)}–${fmtMinutes(at.start + dur)}`, { action: 'Undo', onAction: () => store.deleteCard(c.id) });
+}
+function makeHabit(step, recurrence) {
+  const c = store.createCard({ type: 'event', tool: 'timely', title: step.title, meta: { date: todayKey(), start: null, recurrence, itemType: 'task', fromStep: step.id } });
+  toast(`“${truncate(step.title, 28)}” is now a ${RECUR_SHORT[recurrence].toLowerCase()} routine in Daily`, { action: 'Undo', onAction: () => store.deleteCard(c.id) });
+}
+const learn = id => { const g = GLOSSARY.find(x => x.id === id); return g ? h('button', { class: 'pd-learn', type: 'button', title: g.what, onclick: () => { closePopovers(); document.querySelector('.pd-modal')?.closest('.modal-backdrop')?.querySelector('.modal-x, [aria-label="Close"]')?.click(); window.Navoro?.ask(walkthroughQ(g)); } }, icon('help'), `What’s ${g.term.toLowerCase() === 'habit' ? 'a habit' : g.term.toLowerCase()}?`) : null; };
+
+/** Details for a project or goal: logo, name, priority, due, a formatted description, and every task or step. */
+export function openPlanDetail(b, id) {
+  const ct = () => boardContainers(b).find(x => x.id === id);
+  if (!ct()) return;
+  const goals = b === 'goals';
+  const save = patch => saveCt(b, id, patch);
+  const logoBtn = h('button', { class: 'pd-logo', type: 'button', title: 'Choose a logo', 'aria-label': 'Choose a logo', onclick: e => pickEmoji(e.currentTarget, v => { save({ emoji: v }); paintLogo(); }) });
+  const paintLogo = () => logoBtn.replaceChildren(ctLogo(ct(), 'xl'));
+  paintLogo();
+  const name = h('input', { class: 'pd-name', value: ct().name, 'aria-label': 'Name' });
+  name.addEventListener('change', () => name.value.trim() && save({ name: name.value.trim() }));
+  const pri = h('div', { class: 'seg pd-pri', role: 'group', 'aria-label': 'Priority' }, PRIORITIES.map(([v, l]) => h('button', { type: 'button', class: (ct().priority || 'normal') === v ? 'on' : '',
+    onclick: e => { save({ priority: v }); [...e.currentTarget.parentElement.children].forEach(x => x.classList.toggle('on', x === e.currentTarget)); } }, l)));
+  const due = h('input', { type: 'date', class: 'field-input sm pd-due', value: ct().due || '', 'aria-label': 'Due date' });
+  due.addEventListener('change', () => save({ due: due.value || null }));
+  // Description with headers and formatting (#11). Stored as sanitized HTML.
+  const ed = h('div', { class: 'rich-editor pd-desc', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Description', 'data-placeholder': goals ? 'Why this goal matters, and what done looks like…' : 'What this project is, who it’s for, what done looks like…' });
+  ed.innerHTML = sanitize(ct().desc || '');
+  let t = null;
+  ed.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save({ desc: sanitize(ed.innerHTML) }), 400); });
+  const cmd = (c, v) => { ed.focus(); document.execCommand(c, false, v); };
+  const fmt = h('div', { class: 'pd-fmt', role: 'toolbar', 'aria-label': 'Formatting' },
+    h('button', { type: 'button', title: 'Heading', onmousedown: e => e.preventDefault(), onclick: () => cmd('formatBlock', document.queryCommandValue('formatBlock') === 'h3' ? 'div' : 'h3') }, icon('heading')),
+    h('button', { type: 'button', title: 'Bold', onmousedown: e => e.preventDefault(), onclick: () => cmd('bold') }, icon('bold')),
+    h('button', { type: 'button', title: 'Italic', onmousedown: e => e.preventDefault(), onclick: () => cmd('italic') }, icon('italic')),
+    h('button', { type: 'button', title: 'Bulleted list', onmousedown: e => e.preventDefault(), onclick: () => cmd('insertUnorderedList') }, icon('list')));
+  // Builder mode per project (#12): only shown when Builder mode is on at all.
+  const bld = !goals && builderOn() ? h('label', { class: 'pd-builder' }, h('input', { type: 'checkbox', checked: !ct().noBuilder, onchange: e => save({ noBuilder: !e.target.checked }) }), 'Builder mode for this project (repo and Ship)') : null;
+  const listEl = h('ul', { class: 'pd-items' });
+  const paintItems = () => {
+    const items = planCards(b, id);
+    listEl.replaceChildren(...items.map(c => h('li', { class: `pd-item ${c.meta.done ? 'done' : ''}` },
+      h('button', { class: `step-check round ${c.meta.done ? 'on' : ''}`, type: 'button', 'aria-label': c.meta.done ? 'Mark not done' : 'Mark done', onclick: () => { store.updateCard(c.id, { meta: { done: !c.meta.done } }, { log: !c.meta.done, logLabel: 'Completed' }); paintItems(); } }, icon('check')),
+      goals ? h('span', { class: 'step-kind-icon', title: c.meta.stepKind === 'milestone' ? 'Milestone' : 'Next action' }, icon(c.meta.stepKind === 'milestone' ? 'flag' : 'arrowR')) : null,
+      h('span', { class: 'pd-item-title' }, c.title),
+      c.meta.done ? null : h('span', { class: 'pd-item-acts' },
+        h('button', { class: 'chip xs', type: 'button', title: 'Put 30 minutes for it in your next free slot', onclick: () => timeBox(c) }, icon('clock'), 'Time box'),
+        goals ? h('button', { class: 'chip xs', type: 'button', title: 'Make it a small routine you repeat', onclick: e => popover(e.currentTarget, h('div', { class: 'cm-list' },
+          h('p', { class: 'pd-pop-head' }, 'Repeat it as a small habit'),
+          ...['daily', 'weekdays', 'weekly'].map(r => h('button', { class: 'cm-item', type: 'button', onclick: () => { closePopovers(); makeHabit(c, r); } }, icon('repeat'), RECUR_SHORT[r]))))
+        }, icon('repeat'), 'Habit') : null))));
+    if (!items.length) listEl.append(h('li', { class: 'pd-empty' }, goals ? 'No steps yet. Add the first small one below.' : 'No tasks yet.'));
+    counts.textContent = items.length ? `${items.filter(c => c.meta.done).length} of ${items.length} done` : '';
+  };
+  const counts = h('span', { class: 'pd-count' });
+  const add = h('input', { class: 'field-input sm', placeholder: goals ? 'Add a small step, then Enter' : 'Add a task, then Enter', 'aria-label': 'Add' });
+  add.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key !== 'Enter' || !add.value.trim()) return;
+    const n = planCards(b, id).length;
+    store.createCard(goals ? { type: 'goal', tool: 'timely', title: add.value.trim(), meta: { board: b, containerId: id, order: n, stepKind: 'action', done: false } }
+      : { type: 'task', tool: 'timely', title: add.value.trim(), meta: { board: b, containerId: id, order: n } });
+    add.value = ''; paintItems();
+  });
+  const body = h('div', { class: 'pd' },
+    h('header', { class: 'pd-head' }, logoBtn, h('div', { class: 'pd-head-main' }, name,
+      h('div', { class: 'pd-row' }, h('span', { class: 'pd-label' }, 'Priority'), pri, h('span', { class: 'pd-label' }, goals ? 'Due' : 'Finish by'), due))),
+    h('section', {}, h('h4', {}, 'Description'), fmt, ed),
+    bld,
+    h('section', {}, h('h4', {}, goals ? 'Steps' : 'Tasks', counts),
+      goals ? h('p', { class: 'pd-hint' }, 'Break it down small. Turn a step into a habit you repeat, or time-box it into your next free half hour. ', learn('habit'), learn('time-blocking')) : null,
+      listEl, add));
+  paintItems();
+  modal({ title: goals ? 'Goal details' : 'Project details', wide: true, className: 'pd-modal', body, actions: [{ label: 'Done', kind: 'primary' }] });
 }
 
 function clearDoneTasks(b, ct) {
@@ -3044,7 +3266,7 @@ registerDrop('plan-track', ({ kind, id, index, data }) => {
 });
 
 function saveContainers(b, list) { store.set('planContainers', { ...containers(), [b]: list }); }
-function addContainer(b) {
+export function addContainer(b) {
   const ct = { id: uuid(), name: b === 'goals' ? 'New outcome' : 'New list' };
   const list = [...boardContainers(b), ct];
   store.setPref('planOffset', { ...store.pref('planOffset', {}), [b]: list.length });

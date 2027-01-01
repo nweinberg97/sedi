@@ -2,6 +2,7 @@
 // Atom writes down what you said and answers on screen. It answers from your own cards (and an AI engine
 // when one is on), and turns plain language into changes you confirm with a tap.
 
+import { glossaryFor, walkthroughQ } from './glossary.js';
 import * as store from './store.js';
 import { h, icon, clamp, toast, modal, renderText, todayKey, dateKey, fmtMinutes, relTime, popover, closePopovers, homeSpot, flyHome } from './util.js';
 import { TOOL_NAMES, typeIcon, byOrder, routeCard, flatten, trashCard } from './cards.js';
@@ -53,7 +54,7 @@ export function buildAssistant() {
     h('div', { class: 'as-modes-row' }, modes),
     modeDesc,
     // Search, front and centre, the way Brainly's bar works: click it (or just start typing) and results drop down.
-    h('button', { class: 'as-search', type: 'button', onclick: () => setView('type') }, icon('search'), h('span', {}, 'Search everything you’ve saved'), h('kbd', {}, '⌘K')),
+    h('button', { class: 'as-search', type: 'button', onclick: () => setView('type') }, icon('search'), h('span', {}, 'Search everything you’ve saved'), h('kbd', {}, '/')),
     live,
     output,
     h('div', { class: 'as-voice' },
@@ -253,6 +254,10 @@ function openMore(anchor) {
     item('eraser', 'Clear conversation', clearChat)), { className: 'as-menu-pop' });
 }
 
+/** Open Atom on the mic, ready to talk (the A shortcut). */
+export const talkToAtom = () => toggle(true, { view: 'voice', listen: true });
+/** Open Atom ready to type (the / shortcut). */
+export const typeToAtom = () => toggle(true, { view: 'type' });
 function toggle(force, { view = 'voice', listen = true } = {}) {
   const open = typeof force === 'boolean' ? force : tray.hidden;
   const wasOpen = !tray.hidden;
@@ -740,6 +745,16 @@ async function answer(q) {
     return text;
   }
   if (THANKS.test(q.trim())) { text = 'Anytime.'; say(h('p', {}, text)); return text; }
+  // "What is time blocking?": the glossary answers, then Help walks you through doing it in Sedi.
+  const term = glossaryFor(q);
+  if (term) {
+    say(h('div', { class: 'as-gloss' },
+      h('p', {}, h('b', {}, `${term.term}: `), term.what),
+      h('p', { class: 'muted' }, term.why),
+      h('p', { class: 'as-gloss-how' }, 'In Sedi: ', term.steps.map(s => s[0]).join(' → ')),
+      h('button', { class: 'chip as-gloss-go', type: 'button', onclick: () => { toggle(false); window.Navoro?.ask(walkthroughQ(term)); } }, icon('play'), 'Show me how')));
+    return `${term.term}: ${term.what} ${term.why} Tap Show me how and I'll walk you through it in Sedi.`;
+  }
   // SD-B5: "summarize <note>" gives that card's summary.
   // "summarize my notes" / "summarize" on its own: a digest of your latest notes.
   // Privacy first: Atom never summarizes everything at once. "Summarize my notes" asks which ones.

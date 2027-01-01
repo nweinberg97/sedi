@@ -8,6 +8,7 @@ import { registerDrop, onDragStart, onDragEnd, onDragMove } from './dnd.js';
 import { routeCard, openEditor, cardChrome, openMoveDialog, notesSnippet, duplicateCard, withMic, trashCard, viewTitle } from './cards.js';
 import { crunch } from './sound.js';
 import { sendListButton } from './builder.js';
+import { openQuickView, openAreasView, deadlineOf } from './quickview.js';
 
 const MAX_TABS = 10;
 const SIZES = { goal: [208, 60], task: [208, 60], note: [240, 52] };
@@ -59,7 +60,9 @@ export function mount(el) {
     tool('note', 'pencil', 'Note', 'A thought or a reminder', 'N'));
   root.replaceChildren(h('div', { class: 'view boardly' },
     h('div', { class: 'view-head' }, viewTitle('boardly'),
-      h('p', { class: 'view-note' }, 'Shift-click or drag a box to select several, then drag them together.')),
+      h('p', { class: 'view-note' }, 'Shift-click or drag a box to select several, then drag them together.'),
+      h('button', { class: 'btn ghost sm areas-btn', type: 'button', title: 'Every life area at a glance, with deadlines', 'data-navoro-id': 'boardly.all-areas',
+        onclick: () => openAreasView(tabs(), tabCards, c => (c.type === 'goal' ? openSmart(c.id) : c.type === 'note' ? openNote(c.id) : openEditor(c.id, { title: 'Task' })), t => { store.setPref('boardlyTab', t.id); sel.clear(); render(); }) }, icon('grid'), 'All areas')),
     tabBar,
     h('div', { class: 'canvas-wrap' }, canvas, toolbar)));
   wireTabTurns();
@@ -146,9 +149,10 @@ document.addEventListener('keydown', e => {
   const t = e.target;
   if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || document.querySelector('.modal-backdrop')) return;
   if (e.key === 'Escape') { clearSel(); return; }
+  if (e.code === 'KeyF' && !e.altKey && !e.shiftKey) { e.preventDefault(); toggleFocus(); return; }
   const type = { KeyG: 'goal', KeyT: 'task', KeyN: 'note' }[e.code];
   if (!type) return;
-  if (e.altKey || hoverCanvas || canvas.contains(document.activeElement)) { e.preventDefault(); addCard(type); }
+  e.preventDefault(); addCard(type);
 });
 
 // ---------- Drops ----------
@@ -380,6 +384,9 @@ function renderTabs() {
   tabBar.replaceChildren(prev, strip, next);
   if (list.length < MAX_TABS) tabBar.append(h('button', { class: 'tab-add icon-btn sm', 'aria-label': 'Add category', 'data-navoro-id': 'boardly.add-category', onclick: addTab }, icon('plus')));
   else tabBar.append(h('span', { class: 'tab-limit muted small' }, '10 of 10'));
+  if (active) tabBar.append(h('button', { class: `tab-focus chip ${focusOn() ? 'on' : ''}`, type: 'button', title: 'Focus: only priorities and what’s due soon stay bright (F)', 'data-navoro-id': 'boardly.focus', onclick: () => toggleFocus() }, icon('focus'), h('span', {}, 'Focus')));
+  if (active) tabBar.append(h('button', { class: 'tab-quick chip', type: 'button', title: 'Priorities, what needs a look, and a short summary of each card', 'data-navoro-id': 'boardly.quick-view',
+    onclick: () => openQuickView(active, () => tabCards(active.id), c => (c.type === 'goal' ? openSmart(c.id) : c.type === 'note' ? openNote(c.id) : openEditor(c.id, { title: 'Task' }))) }, icon('eye'), h('span', {}, 'Quick view')));
   if (active) tabBar.append(sendListButton(active.name, () => tabCards(active.id).filter(c => c.type !== 'note' || c.title), 'tab-send'));
 }
 
@@ -482,7 +489,34 @@ function renderCanvas() {
   for (const [el, top, hh] of hgts) if (top + hh > ch - 8) el.style.top = Math.max(8, ch - hh - 8) + 'px';
   [...sel].forEach(id => { if (!cards.some(c => c.id === id)) sel.delete(id); });
   paintSel();
+  paintFocus(cards);
   if (!cards.length) canvas.append(h('div', { class: 'canvas-empty' }, `Add a goal, task or note to ${tab?.name || 'this category'}.${matchMedia('(hover: none)').matches ? '' : ' Shortcut: G, T or N.'}`));
+}
+
+// ---------- Focus (round 3): only priorities and what's due soon stay bright; everything else fades ----------
+const focusOn = () => !!store.pref('boardlyFocus');
+const SOON = 14 * 864e5;
+const inFocus = c => !c.meta?.done && (c.meta?.priority === true || (() => { const d = deadlineOf(c); return d && d - Date.now() < SOON; })());
+function toggleFocus(force) { store.setPref('boardlyFocus', force ?? !focusOn()); render(); }
+function paintFocus(cards) {
+  const on = focusOn();
+  canvas.classList.toggle('focusing', on);
+  canvas.parentElement?.querySelector('.focus-note')?.remove();
+  tabBar?.querySelector('.tab-focus')?.classList.toggle('on', on);
+  if (!on) { canvas.querySelectorAll('.faded').forEach(el => el.classList.remove('faded')); return; }
+  const keep = cards.filter(inFocus);
+  for (const el of canvas.querySelectorAll(':scope > [data-id]')) {
+    const c = cards.find(x => x.id === el.dataset.id);
+    if (!c) continue;
+    const fade = !keep.includes(c);
+    el.classList.toggle('faded', fade);
+    if (fade && !el.querySelector('.focus-keep')) el.append(h('button', { class: 'focus-keep', type: 'button', title: 'Star it, so it stays in focus',
+      onclick: e => { e.stopPropagation(); store.updateCard(c.id, { meta: { priority: true } }, { log: true, logLabel: 'Starred' }); } }, icon('star'), 'Keep'));
+  }
+  const n = keep.length;
+  canvas.parentElement.prepend(h('div', { class: 'focus-note', role: 'status' }, icon('focus'),
+    h('span', {}, n ? `Focus · ${n} in view: priorities and anything due within two weeks` : 'Focus · nothing starred or due soon. Hover a card and tap Keep.'),
+    h('button', { class: 'chip', type: 'button', onclick: () => toggleFocus(false) }, 'Show everything')));
 }
 
 // Cards can be stretched sideways (within limits) so a longer title reads in full.

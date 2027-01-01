@@ -22,7 +22,7 @@ const recent = () => store.pref('recentEmoji', []);
 const remember = e => store.setPref('recentEmoji', [e, ...recent().filter(x => x !== e)].slice(0, RECENT_MAX));
 
 /** Opens the emoji picker under `anchor`; calls onPick(emoji). */
-export function pickEmoji(anchor, onPick) {
+export function pickEmoji(anchor, onPick, { top = null } = {}) {
   const choose = e => { remember(e); onPick(e); closePopovers(); };
   const btn = it => h('button', { class: 'emoji-opt', type: 'button', title: it.w.split(' ')[0] || '', 'aria-label': it.w.split(' ')[0] || it.e, onclick: () => choose(it.e) }, it.e);
   const body = h('div', { class: 'ep-body' });
@@ -52,6 +52,6 @@ export function pickEmoji(anchor, onPick) {
     if (e.key === 'Enter') { const first = body.querySelector('.emoji-opt'); if (first) first.click(); }
   });
   fill();
-  popover(anchor, h('div', { class: 'emoji-picker' }, search, tabs, body), { className: 'emoji-pop' });
+  popover(anchor, h('div', { class: 'emoji-picker' }, top, search, tabs, body), { className: 'emoji-pop' });
   if (!matchMedia('(hover: none)').matches) setTimeout(() => search.focus(), 30);
 }
