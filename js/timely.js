@@ -1231,12 +1231,11 @@ function sidePlan(key, { onChange = render, scheduleOn = null, stack = false, si
     : which === 'month' ? periodPlanPanel('monthplan', null, '', '', { scheduleOn }) : dayPlanPanel(key, { scheduleOn });
   const seg = h('div', { class: 'side-switch plan-switch', role: 'tablist', 'aria-label': 'Which plan' },
     [['today', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([v, label]) => {
-      const n = planCount(v);
       return h('button', { class: `pt-${v} ${v === which ? 'on' : ''}`, role: 'tab', 'aria-selected': String(v === which), type: 'button',
         title: v === which ? PLAN_HELP[v] : `${PLAN_HELP[v]} Drop an item here to move it.`,
         dataset: v === which ? {} : { drop: 'plan-spine', accept: 'card', plan: v, springClick: '' },
         onclick: () => { store.setPref(side, v); onChange(); } },
-        label, h('small', { class: n >= PLAN_LIMIT[v] ? 'full' : '' }, String(n)));
+        label);
     }));
   return h('div', { class: 'side-plan' }, seg, panel);
 }
@@ -1340,10 +1339,9 @@ function dayPlanPanel(key, { scheduleOn = null } = {}) {
   }, `plan-${key}`);
   return h('aside', { class: 'day-plan calm-plan plan-c-today', dataset: { drop: 'day-plan', accept: 'card' }, 'data-list': '' },
     h('div', { class: 'day-plan-head' },
-      h('h3', {}, h('i', { class: 'plan-dot' }), 'Daily plan'),
+      h('h3', {}, 'Daily plan'),
       h('span', { class: 'pp-count', title: 'The same list as Taskly’s To do' }, `${list.length} of ${PLAN_LIMIT.today}`)),
     add,
-    list.length ? planTip('today', 'Drag onto the calendar to give it a time. ↔ moves it or asks when.') : null,
     h('div', { class: 'day-plan-list' }, list.map(c => {
       const el = h('div', { class: 'plan-item', dataset: { drag: 'card', id: c.id } },
         h('button', { class: 'plan-check', 'aria-label': `Complete “${c.title}”`, onclick: e => { e.stopPropagation(); e.currentTarget.classList.add('on'); celebrate(e.currentTarget); setTimeout(() => completeTask(c.id), 520); } }, icon('check')),
@@ -1498,10 +1496,10 @@ function monthLines(list) {
   const routines = list.filter(o => isRoutine(o.card));
   const rank = o => (starred(o.card) ? 0 : ['meeting', 'appointment'].includes(itemTypeOf(o.card)) ? 1 : 2);
   const sorted = list.filter(o => !isRoutine(o.card)).sort((x, y) => rank(x) - rank(y) || (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
-  const MAX = 2;
+  const MAX = 1; // one thing per day in the month keeps it calm; the rest is one click away
   return h('div', { class: 'm-lines' },
     sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''} ${starred(o.card) ? 'is-starred' : ''}` },
-      o.card.meta.start != null ? h('b', {}, fmtMinutes(o.card.meta.start).replace(':00', '')) : null, h('span', {}, o.card.title)), o.card)),
+      h('span', {}, o.card.meta.start != null ? h('b', {}, `${fmtMinutes(o.card.meta.start).replace(':00', '')} `) : null, o.card.title)), o.card)),
     sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null,
     routines.length ? h('span', { class: 'm-routines' }, icon('repeat'), routines.length === 1 ? routines[0].card.title : `${routines.length} routines`) : null);
 }
@@ -2004,10 +2002,9 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
   const open = list.length - done;
   return h('aside', { class: `day-plan period-plan calm-plan plan-${kind} plan-c-${v}`, dataset: { drop: 'period-plan', accept: 'card', kind, key: '' }, 'data-list': '' },
     h('div', { class: 'day-plan-head' },
-      h('h3', { title: PLAN_HELP[v] }, h('i', { class: 'plan-dot' }), label),
-      h('span', { class: `pp-count ${open >= PLAN_LIMIT[v] ? 'full' : ''}`, title: `${done} done · holds up to ${PLAN_LIMIT[v]}` }, `${open} of ${PLAN_LIMIT[v]}`)),
+      h('h3', { title: PLAN_HELP[v] }, label),
+      null),
     add,
-    list.length ? planTip(v, 'Drag onto the calendar to give it a time. ↔ moves it or asks when.') : null,
     h('div', { class: 'day-plan-list' }, items),
     list.length ? null : h('p', { class: 'plan-empty' }, week ? 'Nothing this week yet.' : 'Nothing this month yet.'),
     clearDone ? h('div', { class: 'pp-foot' }, clearDone) : null);

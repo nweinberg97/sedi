@@ -927,6 +927,8 @@ A stretch of time protected for one thing, with everything else out of sight. Sw
 3. Click **Lock** at the top of the note. The first time, set a passcode and a question only you can answer.
 4. A locked note asks for your passcode every time you open it, and locks again when you close it. Forgot it? Choose **Forgot the passcode?** and answer your question. If you forget both, you can only delete the note.
 
+To lock a whole folder, open it, click its ⋯ menu and choose **Lock folder…**. Everything in it opens only with your passcode.
+
 Locked notes are scrambled on your device. Atom, search and summaries never read them, and nobody can recover them, including Forth. Change the passcode under **⋯ More → Locked notes** in Brainly.
 
 Also asked as: lock a note; password protect a note; private note; hide a note; passcode for notes; forgot my passcode; unlock a note; change my passcode

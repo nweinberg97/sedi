@@ -753,11 +753,12 @@ function folderEl(f) {
   h('div', { class: 'bf-body' },
     h('button', { class: 'bf-emoji', 'aria-label': 'Change folder emoji', title: 'Change emoji', onclick: e => { e.stopPropagation(); pickEmoji(e.currentTarget, v => saveFolder(f.id, { emoji: v })); } }, emoji),
     name,
-    notes.length || subs.length ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: folderColor(s) })), ...notes]) : null,
-    h('span', { class: 'bf-count' }, count)),
+    !folderLocked(f.id) && (notes.length || subs.length) ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: folderColor(s) })), ...notes]) : null,
+    h('span', { class: 'bf-count' }, folderLocked(f.id) ? 'Locked' : count)),
   h('button', { class: 'bf-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
-  el.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openFolder(f.id); });
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openFolder(f.id); });
+  el.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openFolderGuarded(f.id); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) openFolderGuarded(f.id); });
+  if (folderLocked(f.id)) { el.classList.add('is-locked'); el.append(h('span', { class: 'bf-lock', title: 'Locked folder' }, icon('lock'))); }
   return el;
 }
 
@@ -921,6 +922,11 @@ registerDrop('brainly-folder', {
       if (c.tool === 'brainly') store.updateCard(id, { type: 'note', meta: { folderId: data.folder } }, { replaceMeta: true });
     }
     toast(`Filed in ${f?.name || 'folder'}`);
+    if (folderLocked(data.folder)) (async () => {
+      if (!lock.isUnlocked() && !(await lock.askUnlock(`to put it in “${f?.name}”`))) { toast('It’s in the folder, but not locked yet. Open the folder with your passcode to lock it.'); return; }
+      await sealFolderNotes(data.folder);
+      if (!folderSession) lock.lockNow();
+    })();
   },
 });
 
@@ -960,8 +966,9 @@ function freeSpot() {
   }
   return { x: 24, y: 24 };
 }
-export function addNote(folderId = null) {
-  const card = store.createCard({ type: 'note', tool: 'brainly', title: 'Untitled note', description: '', meta: { ...(folderId ? {} : freeSpot()), emoji: '📝', folderId } });
+export async function addNote(folderId = null) {
+  const sealed = folderId && folderLocked(folderId) && lock.isUnlocked() ? { locked: true, cipher: await lock.seal(''), lockedBy: folderId } : {};
+  const card = store.createCard({ type: 'note', tool: 'brainly', title: 'Untitled note', description: '', meta: { ...(folderId ? {} : freeSpot()), emoji: '📝', folderId, ...sealed } });
   openNote(card.id, true);
 }
 function addFolder(parentId = null) {
@@ -1051,10 +1058,17 @@ export const PALETTES = [
   { id: 'tide', name: 'Tide', folders: ['#7DA0C6', '#86B2DA', '#8FBDC5', '#A2CDD6', '#B5D6F0', '#86ABB4'], notes: ['#f7ecdb', '#f9e9e0', '#dfecf3', '#f4ebe2', '#dff0f0', '#f7efe3'], links: ['#2F7BBF', '#3E8E9B', '#C9A046', '#5FA8B8', '#D9825B', '#4F9BD6'] },
   { id: 'glacier', name: 'Glacier', folders: ['#A9CBE6', '#8CC7D9', '#B9C7DA', '#9FB8D6', '#C3D9E8', '#7FB8E6'], notes: ['#f9f4ec', '#f4f0f7', '#f1f6f3', '#fbf6ef', '#f2f4f7', '#f7f1ee'], links: ['#4F9BD6', '#5FA8B8', '#8E9BC9', '#6E7A8A', '#C9A046', '#2F7BBF'] },
   { id: 'orchard', name: 'Orchard', folders: ['#96C0A1', '#B6CF9A', '#EBC472', '#E6AE94', '#ACCABA', '#CFBD8C'], notes: ['#fbf0d4', '#eef4e4', '#fbeae2', '#f7f3da', '#e5f2ec', '#f9f0df'], links: ['#3F9A72', '#8FB564', '#C9A046', '#D9825B', '#5FA8B8', '#6E7A8A'] },
+  { id: 'sage', name: 'Sage', folders: ['#A9C8B4', '#B9D1B0', '#9FC2B8', '#C4D3B8', '#A7C6C2', '#B3C9A8'], notes: ['#f6f3e6', '#eef4ea', '#f4f1e9', '#ebf3ee', '#f7f5ec', '#eff3e6'], links: ['#3F9A72', '#5FA8B8', '#8FB564', '#C9A046', '#6E7A8A', '#4F9BD6'] },
+  { id: 'mist', name: 'Mist', folders: ['#B7C4D6', '#C4CFDD', '#A9BBD0', '#BFC9D3', '#B1C6CF', '#C9CFDB'], notes: ['#f5f6f8', '#f1f3f7', '#f6f4f1', '#eef2f5', '#f4f5f2', '#f2f1f6'], links: ['#4F7FAE', '#5FA8B8', '#8E9BC9', '#6E7A8A', '#C9A046', '#3F9A72'] },
+  { id: 'lilac', name: 'Lilac', folders: ['#C3B8E3', '#B9C3EA', '#D0BEE0', '#BDB1DE', '#C9C8EC', '#B6BFE0'], notes: ['#f6f2fb', '#f1f3fc', '#f9f3f7', '#f3f0fa', '#f5f5fb', '#f8f4f0'], links: ['#8A73D0', '#5B8FD6', '#C96B9E', '#5FA8B8', '#C9A046', '#6E7A8A'] },
+  { id: 'peach', name: 'Peach', folders: ['#F2C4A8', '#F0CFA0', '#EDB9A6', '#F3D3B5', '#E9C3B3', '#F1C99A'], notes: ['#fdf3ec', '#fdf6e9', '#fcefec', '#fbf5ee', '#fdf1e6', '#f9f1ef'], links: ['#D9825B', '#C9A046', '#C96B7E', '#4F9BD6', '#3F9A72', '#6E7A8A'] },
+  { id: 'seafoam', name: 'Seafoam', folders: ['#A3D4CC', '#B2DCD3', '#9CCBD6', '#BCE0D5', '#A8D2DE', '#B5D8C8'], notes: ['#effaf7', '#f1f8fb', '#f6faf2', '#eef7f8', '#f4faf6', '#f1f6fa'], links: ['#3E8E9B', '#5FA8B8', '#3F9A72', '#4F9BD6', '#C9A046', '#6E7A8A'] },
+  { id: 'sand', name: 'Sand', folders: ['#D9C7A8', '#E2D0B0', '#CDBFA6', '#E6D6BC', '#D4C3B0', '#DCCCA6'], notes: ['#fbf8f1', '#f8f5ee', '#f9f6f0', '#fbf7ed', '#f6f4ef', '#faf6f0'], links: ['#C9A046', '#B98A6A', '#4F9BD6', '#3F9A72', '#D9825B', '#6E7A8A'] },
+  { id: 'dawn', name: 'Dawn', folders: ['#B7CDEB', '#F0C9B2', '#C8C0E6', '#F2D7A8', '#ACD3D4', '#E8BFC8'], notes: ['#fdf4ea', '#f2f4fc', '#fcf0f1', '#f1f8f6', '#fbf6e8', '#f5f1fa'], links: ['#4F9BD6', '#D9825B', '#8A73D0', '#C9A046', '#3E8E9B', '#C96B7E'] },
 ];
-const PAL_ORDER = ['sedi', 'sky', 'tide', 'glacier', 'orchard'];
+const PAL_ORDER = ['sedi', 'sky', 'tide', 'glacier', 'mist', 'seafoam', 'sage', 'orchard', 'sand', 'peach', 'lilac', 'dawn'];
 // Palettes that were retired keep working: anyone who chose one gets its closest new palette.
-const RETIRED = { harbor: 'tide', sunrise: 'sky', dusk: 'sky', lavender: 'glacier', meadow: 'orchard', earth: 'orchard', stone: 'glacier', ink: 'tide', classic: 'sedi', twilight: 'glacier', citrus: 'orchard', blossom: 'sky', slate: 'glacier', forest: 'orchard', desert: 'orchard' };
+const RETIRED = { harbor: 'tide', sunrise: 'peach', dusk: 'sky', lavender: 'lilac', meadow: 'sage', earth: 'orchard', stone: 'mist', ink: 'tide', classic: 'sedi', twilight: 'lilac', citrus: 'orchard', blossom: 'dawn', slate: 'mist', forest: 'sage', desert: 'sand' };
 PALETTES.sort((a, b) => PAL_ORDER.indexOf(a.id) - PAL_ORDER.indexOf(b.id));
 export const FOLDER_PALETTES = PALETTES.map(p => ({ name: p.name, colors: p.folders }));
 function applyPalette(pal) {
@@ -1102,9 +1116,64 @@ export function colorGrid(colors, current, onPick, { size = '' } = {}) {
 }
 
 /** A folder's window: sub-folders, notes as squares (drag them out), and actions. */
-function openFolder(fid) {
+/** A folder is locked if it, or any folder it sits in, is locked. */
+function folderLocked(fid) {
+  for (let f = folderById(fid), n = 0; f && n < 50; f = f.parentId && folderById(f.parentId), n++) if (f.locked) return true;
+  return false;
+}
+const inLockedFolder = c => !!(c?.meta?.folderId && folderLocked(c.meta.folderId));
+let folderSession = 0; // open locked folders; while one is open, its notes open without asking again
+/** Seal every readable note in a folder (and its folders). Needs the key in memory. */
+async function sealFolderNotes(fid) {
+  const ids = [fid, ...descendants(fid)];
+  for (const n of store.cardsWhere(c => c.tool === 'brainly' && ids.includes(c.meta?.folderId) && !c.meta?.locked)) {
+    const cipher = await lock.seal(n.description || '');
+    store.updateCard(n.id, { description: '', meta: { locked: true, cipher, lockedBy: fid } }, { silent: true });
+  }
+  store.notify();
+}
+async function lockFolder(fid) {
+  const f = folderById(fid);
+  if (!f) return;
+  if (!lock.hasPasscode()) { if (!(await lock.askSetUp())) return; }
+  else if (!(await lock.askUnlock(`to lock “${f.name}”`))) return;
+  await sealFolderNotes(fid);
+  saveFolder(fid, { locked: true });
+  lock.lockNow();
+  toast(`Locked “${f.name}”. It opens only with your passcode, and so does everything in it.`);
+}
+async function unlockFolder(fid) {
+  const f = folderById(fid);
+  if (!f) return;
+  const ok = await confirmModal(`Remove the lock on “${f.name}”?`, 'The folder and its notes go back to normal: they open without a passcode, and Atom and search can read them again. Notes you locked one by one stay locked.', 'Remove lock');
+  if (!ok || !(await lock.askUnlock(`“${f.name}”`))) return;
+  for (const n of store.cardsWhere(c => c.meta?.lockedBy === fid)) {
+    const html = await lock.open(n.meta.cipher);
+    store.updateCard(n.id, { description: html, meta: { locked: false, cipher: null, lockedBy: null } }, { silent: true });
+  }
+  saveFolder(fid, { locked: false });
+  store.notify();
+  lock.lockNow();
+  toast(`“${f.name}” isn’t locked any more.`);
+}
+/** Open a folder; a locked one asks for the passcode first, and locks again when its window closes. */
+async function openFolderGuarded(fid) {
+  if (!folderLocked(fid) || folderSession) return openFolder(fid);
+  const f = folderById(fid);
+  if (!(await lock.askUnlock(`“${f?.name || 'this folder'}”`))) return;
+  folderSession += 1;
+  await sealFolderNotes(fid); // anything that slipped in unlocked gets sealed now
+  openFolder(fid, true);
+}
+function openFolder(fid, guarded = false) {
   const box = h('div', { class: 'folder-view' });
   let m;
+  // Moving between folders keeps an unlocked session going; stepping into a locked folder from an unlocked one asks.
+  const goFolder = id => {
+    if (guarded) { folderSession += 1; m.close(); openFolder(id, true); return; }
+    m.close();
+    openFolderGuarded(id);
+  };
   // The folder's own menu: the less-used actions live here, so the window itself stays calm.
   const folderMenu = (anchor, f) => {
     const item = (ic, label, fn, cls = '') => h('button', { class: `cm-item ${cls}`, type: 'button', onclick: e => { e.stopPropagation(); closePopovers(); fn(e); } }, icon(ic), label);
@@ -1112,6 +1181,7 @@ function openFolder(fid) {
       f.parentId && folderById(f.parentId) ? item('chevL', `Move out of “${folderById(f.parentId).name}”`, () => { const up = folderById(f.parentId); m?.close(); saveFolder(fid, up.parentId && folderById(up.parentId) ? { parentId: up.parentId } : { parentId: null, ...freeSpot() }); toast(`Moved “${f.name}” out of “${up.name}”`); }) : null,
       item('copy', 'Duplicate folder', () => duplicateFolder(fid)),
       item('palette', 'Change color', () => pickFolderColor(anchor, folderById(fid) || f)),
+      (folderById(fid) || f).locked ? item('lock', 'Remove the lock…', () => { m?.close(); unlockFolder(fid); }) : folderLocked(fid) ? null : item('lock', 'Lock folder…', () => { m?.close(); lockFolder(fid); }),
       h('hr'),
       item('trash', 'Delete folder…', async () => {
         const nn = folderNotes(fid).length, nf = childFolders(fid).length;
@@ -1144,8 +1214,8 @@ function openFolder(fid) {
         h('span', { class: 'fv2-icon fv2-folder', style: { '--sc': folderColor(sf) } },
           inner.length ? h('span', { class: 'fv2-mini' }, inner.map(n => h('i', { style: { background: mixWhite(noteAccent(n), 0.55) } }, n.meta?.emoji || ''))) : h('span', { class: 'fv2-folder-emoji' }, folderEmoji(sf))),
         h('span', { class: 'fv2-label' }, sf.name));
-      t.addEventListener('click', () => { m.close(); openFolder(sf.id); });
-      t.addEventListener('keydown', e => { if (e.key === 'Enter') { m.close(); openFolder(sf.id); } });
+      t.addEventListener('click', () => goFolder(sf.id));
+      t.addEventListener('keydown', e => { if (e.key === 'Enter') goFolder(sf.id); });
       return t;
     };
     const noteTile = n => {
@@ -1162,7 +1232,7 @@ function openFolder(fid) {
     box.className = 'folder-view fv2';
     box.replaceChildren(...[
       h('div', { class: 'fv2-top' },
-        path.length ? h('button', { class: 'fv2-back', type: 'button', title: `Back to ${path.at(-1).name}`, onclick: () => { m.close(); openFolder(path.at(-1).id); } }, icon('chevL'), h('span', {}, path.at(-1).name)) : h('span'),
+        path.length ? h('button', { class: 'fv2-back', type: 'button', title: `Back to ${path.at(-1).name}`, onclick: () => goFolder(path.at(-1).id) }, icon('chevL'), h('span', {}, path.at(-1).name)) : h('span'),
         h('div', { class: 'fv2-actions' },
           notes.some(n => !n.meta?.locked) ? h('button', { class: 'fv2-btn', type: 'button', title: 'Summarize the notes in this folder', onclick: () => openSummary(notes, { heading: f.name }) }, icon('sparkle'), h('span', {}, 'Summarize')) : null,
           h('button', { class: 'fv2-btn fv2-dot', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) },
@@ -1177,7 +1247,7 @@ function openFolder(fid) {
   };
   fill();
   const unsub = store.on(() => { if (!box.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') fill(); });
-  m = modal({ title: 'Folder', body: box, wide: true, className: 'folder-modal', onClose: () => { unsub(); hidePeek(); } });
+  m = modal({ title: 'Folder', body: box, wide: true, className: 'folder-modal', onClose: () => { unsub(); hidePeek(); if (guarded) { folderSession = Math.max(0, folderSession - 1); if (!folderSession) lock.lockNow(); } } });
 }
 
 // ---------- Note editor: rich text, dictation, colour, linked docs ----------
@@ -1205,7 +1275,8 @@ export async function openNote(id, isNew = false, opts = {}) {
   const c = store.getCard(id);
   if (!c) return;
   if (!c.meta?.locked) return openNoteNow(id, isNew, opts, null);
-  if (!(await lock.askUnlock(`“${c.title}”`))) return;
+  const viaFolder = folderSession && inLockedFolder(c) && lock.isUnlocked();
+  if (!viaFolder && !(await lock.askUnlock(`“${c.title}”`))) return;
   let plain = '';
   try { plain = await lock.open(store.getCard(id)?.meta?.cipher); } catch { toast('Couldn’t open this note. Try the passcode again.'); lock.lockNow(); return; }
   return openNoteNow(id, isNew, opts, plain);
@@ -1411,7 +1482,7 @@ function openNoteNow(id, isNew = false, { expanded = false } = {}, plain = null)
       if (!store.getCard(id)) { lock.lockNow(); return; }
       if (!locking) save();
       // A locked note forgets its key as soon as its window closes (after the last save is sealed).
-      if (isLocked || locking) setTimeout(() => lock.lockNow(), 400);
+      if ((isLocked || locking) && !folderSession) setTimeout(() => lock.lockNow(), 400);
       // A brand-new note that was closed without writing anything isn't kept.
       const c = store.getCard(id);
       if (isNew && c && (!c.title || c.title === 'Untitled note') && !stripHtml(c.description || '').trim()) store.deleteCard(id);

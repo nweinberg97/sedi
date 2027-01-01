@@ -6087,3 +6087,51 @@ body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px 
 /* Brainly notes take Boardly's card look: a light tint at the top that fades to white, and a soft edge. */
 .brainly .brain-canvas > .b-note:not(.is-locked) { background: linear-gradient(180deg, var(--note), #fff 78%) !important; border: 1px solid color-mix(in srgb, var(--note) 55%, #c9a046 18%) !important; box-shadow: 0 1px 2px rgba(17,17,17,.05), 0 10px 22px -18px rgba(17,17,17,.3) !important; }
 .brainly .brain-canvas > .b-note:not(.is-locked):hover { border-color: color-mix(in srgb, var(--note) 40%, #c9a046 40%) !important; }
+
+/* Round 10 — plans back to one neutral look: no per-plan colours, no dots on the tabs. */
+.side-plan .calm-plan { border-color: var(--line-2, #e3e6ea) !important; --pc: var(--ink, #1c1d21); --pc-soft: var(--well, #f2f3f5); --pc-line: #cfd4da; }
+.plan-switch button::before { display: none !important; }
+.calm-plan .plan-check.on { background: var(--ok, #3f9a72) !important; border-color: var(--ok, #3f9a72) !important; }
+.calm-plan .plan-adder .field-input:focus { border-color: #b9c0c8 !important; box-shadow: 0 0 0 3px rgba(17,17,17,.05) !important; }
+.pm-today .pm-dot, .pm-week .pm-dot, .pm-month .pm-dot { background: #b9c0c8; }
+/* Month: every week row the same height (the tallest one sets it). */
+.month-grid { grid-template-rows: auto repeat(var(--weeks, 5), minmax(96px, 1fr)) !important; }
+/* Boardly cards use their Add-button icon: a rounded square in the card's colour. Tasks keep their tick, as a blue square. */
+.boardly .board-canvas > .tile .tile-ic { width: 28px !important; height: 28px !important; border-radius: 9px !important; display: grid !important; place-items: center; flex: none; }
+.boardly .board-canvas > .tile .tile-ic svg { width: 15px !important; height: 15px !important; stroke-width: 2; color: #fff !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic { background: #3f9a72 !important; }
+.boardly .board-canvas > .note-card .note-ic { background: #e0a526 !important; }
+.boardly .board-canvas > .tile.task-card > .check { width: 28px !important; height: 28px !important; border-radius: 9px !important; border: 1.5px solid #9db6d8 !important; background: #eef4fc !important; color: transparent; flex: none; }
+.boardly .board-canvas > .tile.task-card > .check:hover { border-color: #3c6aa3 !important; color: #9db6d8; }
+.boardly .board-canvas > .tile.task-card > .check.on { background: #3c6aa3 !important; border-color: #3c6aa3 !important; color: #fff !important; }
+.boardly .board-canvas > .tile .tile-ic .type-icon, .boardly .board-canvas > .tile .tile-ic svg { background: none !important; stroke: #fff !important; color: #fff !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
+.boardly .board-canvas > .tile .tile-ic svg * { stroke: #fff !important; }
+
+/* Round 10 — the lock, quieter: a small soft badge, no stripes, and a plain Lock button. */
+.b-note.is-locked { background: linear-gradient(180deg, var(--note), #fff 78%) !important; border: 1px solid var(--line-2, #e3e6ea) !important; }
+.b-note.is-locked .b-note-lock, .bf-lock { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.85) !important; color: var(--muted, #6b7280) !important; box-shadow: 0 0 0 1px rgba(17,17,17,.06); }
+.b-note.is-locked .b-note-lock svg, .bf-lock svg { width: 12px !important; height: 12px !important; }
+.b-note.is-locked .b-note-snip { font-weight: 500; color: var(--muted, #6b7280); }
+.b-folder .bf-lock { top: 14px; right: 36px; z-index: 2; }
+.fv2-lock { background: rgba(255,255,255,.92) !important; color: var(--muted, #6b7280) !important; box-shadow: 0 0 0 1px rgba(17,17,17,.08) !important; width: 20px; height: 20px; border-radius: 7px; }
+.note-lock-btn { border-color: transparent; background: var(--well, #f3f4f6); font-weight: 500; color: var(--ink-2, #3b4350); }
+.note-lock-btn.on { background: var(--well, #f3f4f6); border-color: transparent; color: var(--ink, #1c1d21); font-weight: 600; }
+.note-lock-btn.on svg { color: var(--ink, #1c1d21); }
+/* Twelve palettes: two columns so the list stays short. */
+.pal-pop { max-height: min(560px, 70vh); overflow-y: auto; overscroll-behavior: contain; }
+/* Month, settled: rows all the same height and the whole month fits the screen. Each day shows up to two things,
+   time first, title on up to two lines; the rest is “+N more”, one click away. */
+.month-main > .month-grid, .month-grid { flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; grid-template-rows: auto repeat(var(--weeks, 5), minmax(0, 1fr)) !important; }
+.month-main { overflow: hidden !important; }
+.month-grid > .month-cell { min-height: 0 !important; overflow: hidden !important; }
+.month-cell .m-line { padding: 2px 6px 2px 16px !important; }
+.month-cell .m-line > b { display: inline !important; margin-right: 4px; font-size: 10.5px; }
+.month-cell .m-line > span { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; line-height: 1.25; }
+.month-cell .m-line::before { top: 6px !important; }
+.month-cell .holiday { display: -webkit-box !important; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden !important; }
+.month-cell .m-line, .month-cell .m-line * { overflow-wrap: normal !important; word-break: normal !important; }
+.month-cell .m-more { font-size: 11px; color: var(--muted, #6b7280); padding-left: 6px; }
+.month-grid > .month-cell { padding: 6px 7px !important; gap: 3px !important; }
+.month-grid > .month-cell .month-num { line-height: 1.2; min-height: 0; }
+.month-grid > .month-cell .m-lines { gap: 2px !important; }
+.month-grid > .month-cell .holiday { font-size: 10.5px; }
