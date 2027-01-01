@@ -221,9 +221,11 @@ function deepen(hex) {
   if (l < 0.72) return hex; // already strong enough
   return `hsl(${hh} ${Math.round(Math.max(s * 100 > 5 ? 45 : 6, Math.min(s * 100, 65)))}% 58%)`;
 }
+/** A note's accent: the strong colour its dot shows. Its own colour if you set one, else its folder's, else the palette's. */
+export const noteAccent = c => (c.meta?.color ? deepen(c.meta.color) : c.meta?.folderId && folderById(c.meta.folderId) ? folderColor(folderById(c.meta.folderId)) : deepen(noteColor(c)));
 const dotColor = x => {
   if (x.folder) return x.color || '#A796CB';
-  if (kindOf(x) === 'note') return deepen(noteColor(x));
+  if (kindOf(x) === 'note') return noteAccent(x);
   return x.meta?.color || '#5a8fd6';
 };
 function dotsRow(items) {
@@ -673,7 +675,7 @@ function folderEl(f) {
   h('div', { class: 'bf-body' },
     h('button', { class: 'bf-emoji', 'aria-label': 'Change folder emoji', title: 'Change emoji', onclick: e => { e.stopPropagation(); pickEmoji(e.currentTarget, v => saveFolder(f.id, { emoji: v })); } }, emoji),
     name,
-    notes.length || subs.length ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: s.color })), ...notes]) : null,
+    notes.length || subs.length ? dotsRow([...subs.map(s => ({ folder: true, name: s.name, color: folderColor(s) })), ...notes]) : null,
     h('span', { class: 'bf-count' }, count)),
   h('button', { class: 'bf-color', type: 'button', title: 'Change colour', 'aria-label': 'Change folder colour', style: { '--sw': folderColor(f) }, onclick: e => { e.stopPropagation(); pickFolderColor(e.currentTarget, f); } }));
   el.addEventListener('click', e => { if (!e.target.closest('button') && !name.isContentEditable) openFolder(f.id); });
@@ -1048,7 +1050,7 @@ function openFolder(fid) {
       const inner = folderNotes(sf.id).slice(0, 4);
       const t = h('div', { class: 'fv2-item fv2-sub', tabindex: 0, title: `Open ${sf.name}` },
         h('span', { class: 'fv2-icon fv2-folder', style: { '--sc': folderColor(sf) } },
-          inner.length ? h('span', { class: 'fv2-mini' }, inner.map(n => h('i', { style: { background: noteColor(n) } }, n.meta?.emoji || ''))) : h('span', { class: 'fv2-folder-emoji' }, folderEmoji(sf))),
+          inner.length ? h('span', { class: 'fv2-mini' }, inner.map(n => h('i', { style: { background: mixWhite(noteAccent(n), 0.55) } }, n.meta?.emoji || ''))) : h('span', { class: 'fv2-folder-emoji' }, folderEmoji(sf))),
         h('span', { class: 'fv2-label' }, sf.name));
       t.addEventListener('click', () => { m.close(); openFolder(sf.id); });
       t.addEventListener('keydown', e => { if (e.key === 'Enter') { m.close(); openFolder(sf.id); } });
@@ -1056,7 +1058,7 @@ function openFolder(fid) {
     };
     const noteTile = n => {
       const el = h('article', { class: 'fv2-item fv2-note', dataset: { drag: 'card', id: n.id }, tabindex: 0, title: n.title },
-        h('span', { class: 'fv2-icon', style: { '--nc': noteColor(n) } }, n.meta?.emoji || smartEmoji(n.title) || '📝'),
+        h('span', { class: 'fv2-icon', style: { '--nc': mixWhite(noteAccent(n), 0.62), '--ac': noteAccent(n) } }, n.meta?.emoji || smartEmoji(n.title) || '📝'),
         h('span', { class: 'fv2-label' }, n.title || 'Untitled'));
       el.addEventListener('click', () => { hidePeek(); openNote(n.id); });
       el.addEventListener('keydown', e => { if (e.key === 'Enter') openNote(n.id); });

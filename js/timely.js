@@ -1684,11 +1684,13 @@ function glanceGrid(days, byDay) {
     const k = dateKey(d), past = k < today;
     const loose = byDay[k].filter(o => partOf(o.card) === null);
     const cell = h('div', { class: `week-cell week-allday wk2-cell any ${k === today ? 'today' : ''} ${past ? 'past' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot: '' }, 'data-list': '', title: past ? '' : 'Any time · click to add' },
-      spanBars(loose, k), ...chipsFor(loose.filter(o => !o.card.meta.endDate), k, 2, () => openZoom('week', k, null, cell)));
+      spanBars(loose, k), ...chipsFor(loose.filter(o => !o.card.meta.endDate), k, 2, () => openZoom('week', k, null, cell)).map(el => (el?.classList?.contains('wk-chip') ? (el.classList.add('pill'), el) : el)));
     if (!past) cell.addEventListener('click', e => { if (!e.target.closest('.wk-chip, .span-bar, button')) openItemForm(cell, { type: 'event', date: k, slot: null, allDay: true }); });
     grid.append(cell);
   }
+  const nightUsed = days.some(d => byDay[dateKey(d)].some(o => partOf(o.card) === 'night'));
   for (const slot of SLOTS) {
+    if (slot === 'night' && !nightUsed && !(showsToday && curSlot === 'night')) continue;
     const [h0, h1] = SLOT_HOURS[slot];
     const nowRow = showsToday && slot === curSlot;
     grid.append(h('div', { class: `wk2-label ${nowRow ? 'now' : ''}` }, SLOT_LABELS[slot], nowRow ? h('span', { class: 'wk2-now-tag' }, 'Now') : null));
@@ -1715,7 +1717,7 @@ function glanceGrid(days, byDay) {
       const cell = h('div', { class: `week-cell wk2-cell ${isToday ? 'today' : ''} ${isNow ? 'now' : ''} ${past ? 'past' : ''} ${items.length ? 'has-items' : ''}`, dataset: { drop: 'timely-cell', accept: 'card', date: k, slot }, 'data-list': '',
         title: past ? '' : `${DAY_NAMES[d.getDay()]} ${SLOT_LABELS[slot].toLowerCase()} · click to see the times` },
         ...chipsFor(items, k, 3, () => openZoom('week', k, slot, cell)),
-        !past && free >= 30 && firstGap != null ? h('button', { class: 'wk2-free', type: 'button', title: `Add something at ${fmtMinutes(firstGap)}, or drop a plan item here`,
+        !past && !items.length && free >= 60 && firstGap != null ? h('button', { class: 'wk2-free', type: 'button', title: `Add something at ${fmtMinutes(firstGap)}, or drop a plan item here`,
           dataset: { drop: 'timely-free', accept: 'card', date: k, start: firstGap },
           onclick: e => { e.stopPropagation(); openItemForm(e.currentTarget, { type: 'task', date: k, start: firstGap }); } }, h('span', {}, 'Free'), h('small', {}, hrs(free))) : null);
       if (!past) cell.addEventListener('click', e => { if (!e.target.closest('.wk-chip, button')) openZoom('week', k, slot, cell); });

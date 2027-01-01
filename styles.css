@@ -5814,3 +5814,32 @@ body.is-dragging .plan-edge { display: none; }
 .bn-off { border: 0; background: none; font: inherit; font-size: .74rem; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 0 2px; }
 .bn-off:hover { color: var(--ink, #222); }
 .pb-remind { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, rgba(0,0,0,.06)); font-size: .8rem; color: var(--muted); }
+/* Round 6: note tiles carry their accent, the same colour as their dot outside */
+.fv2-note .fv2-icon { box-shadow: 0 6px 16px rgba(20,40,70,.10), inset 0 0 0 1.5px color-mix(in srgb, var(--ac, #7FB8E6) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.7); }
+/* Round 6: the folder's swatch is its real colour, the same as its dots and everything inside */
+.bf-color, .fv-color { background: var(--sw, #A796CB) !important; }
+/* Round 6: a calmer week. Fewer lines, no column rules, Any time as a light band of pills */
+.wk2 { border: 0; background: transparent; gap: 0; }
+.wk2 > * { border-top: 1px solid rgba(17,17,17,.05); }
+.wk2 > :not(.wk2-label):not(.wk2-corner) { border-left: 0 !important; }
+.wk2-head { border-left: 0; padding: 8px 8px 10px; min-height: 56px; border-radius: 12px 12px 0 0; }
+.wk2-label { padding: 12px 8px 8px 2px; font-size: .64rem; }
+.wk2-label.any { background: none; }
+.wk2-cell.week-cell { min-height: 54px; padding: 6px 5px; }
+.wk2-cell.any { min-height: 36px; background: none !important; padding: 6px 5px; }
+.wk2-cell.any.today, .wk2-cell.today { background: rgba(79,155,214,.045) !important; }
+.wk2-cell.now { background: rgba(79,155,214,.11) !important; box-shadow: inset 0 0 0 1.5px rgba(79,155,214,.45); border-radius: 10px; }
+.wg-chip.pill { border-left: 0; border-radius: 999px; padding: 3px 9px 3px 7px; background: color-mix(in srgb, var(--cat, #7FB8E6) 16%, #fff); font-size: .72rem; }
+.wg-chip.pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--cat, #7FB8E6); flex: none; }
+.wg-chip { border-left-width: 2.5px; font-size: .74rem; padding: 4px 7px; }
+.wk2-free { border: 1.5px dashed rgba(79,155,214,.22); color: rgba(17,17,17,.38); padding: 3px 8px; font-size: .7rem; }
+.wk2-cell:not(.past):hover .wk2-free { border-color: rgba(79,155,214,.5); color: #1F5C9C; }
+.wk2-routines { font-size: .68rem; }
+/* Free room shows on today's remaining parts, and on any other part when you point at it */
+.wk2-cell:not(.today) .wk2-free { opacity: 0; transition: opacity .15s; }
+.wk2-cell:not(.today):hover .wk2-free, .wk2-cell .wk2-free:focus-visible, .wk2-cell .wk2-free.is-over, .wk2-cell .wk2-free.drop-over, body.dragging .wk2-free { opacity: 1; }
+.wk2 .week-allday, .wk2 .wk2-cell.any { background: none !important; box-shadow: none !important; background-image: none !important; }
+.wk2 > .wk2-cell.today, .wk2 > .wk2-cell.any.today { background: rgba(79,155,214,.05) !important; background-image: none !important; }
+.wk2 > .wk2-cell.today::before, .wk2 > .wk2-cell.today::after { display: none; }
+.wk2 > .wk2-cell.now { background: rgba(79,155,214,.12) !important; }
+.wk2-routines { padding-left: 2px; }
