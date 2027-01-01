@@ -5843,3 +5843,78 @@ body.is-dragging .plan-edge { display: none; }
 .wk2 > .wk2-cell.today::before, .wk2 > .wk2-cell.today::after { display: none; }
 .wk2 > .wk2-cell.now { background: rgba(79,155,214,.12) !important; }
 .wk2-routines { padding-left: 2px; }
+
+/* Round 7 — week: one consistent system. No lines at all: every part of every day is a soft tile with the same gap. */
+.wk2 { gap: 4px !important; border: 0 !important; background: transparent !important; overflow: visible; }
+.wk2 > * { border: 0 !important; box-shadow: none; }
+.wk2-head { border-radius: 12px !important; padding: 8px 10px !important; min-height: 52px !important; background: none !important; }
+.wk2-head.today { background: rgba(79,155,214,.12) !important; }
+.wk2-label { padding: 10px 6px 0 2px !important; background: none !important; }
+.wk2 > .wk2-cell, .wk2 > .wk2-cell.any { background: #F5F6F8 !important; border-radius: 12px !important; box-shadow: none !important; padding: 6px !important; }
+.wk2 > .wk2-cell.any { min-height: 38px !important; }
+.wk2 > .wk2-cell.week-cell:not(.any) { min-height: 64px !important; }
+.wk2 > .wk2-cell.today, .wk2 > .wk2-cell.any.today { background: rgba(79,155,214,.09) !important; }
+.wk2 > .wk2-cell.now { background: rgba(79,155,214,.16) !important; box-shadow: inset 0 0 0 1.5px rgba(79,155,214,.5) !important; }
+.wk2 > .wk2-cell.past { opacity: .5; }
+.wk2 > .wk2-cell:not(.past):hover { background: #EEF1F5 !important; }
+.wk2 > .wk2-cell.today:not(.past):hover { background: rgba(79,155,214,.14) !important; }
+/* Chips: white, rounded, a small colour dot instead of a side bar. Same in every row. */
+.wk2 .wk-chip, .wk2 .wk-chip.pill { background: #fff !important; border-radius: 8px !important; padding: 3px 8px 3px 7px !important; box-shadow: 0 1px 2px rgba(20,24,40,.07) !important; align-items: center; gap: 6px; font-size: 11.5px; }
+.wk2 .wk-chip::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cat, var(--timely, #c29a5b)); }
+.wk2 .wk-chip.is-starred { background: #FFFAF0 !important; }
+.wk2 .wk-chip.is-starred::before { background: #E0A526; }
+.wk2 .wk-chip:hover { box-shadow: 0 2px 6px rgba(20,24,40,.12) !important; }
+.wk2 .wk-chip .dot, .wk2 .wk-chip > .wk-dot { display: none; }
+.wk2-free { border: 1.5px dashed rgba(79,155,214,.28) !important; background: rgba(255,255,255,.6) !important; }
+.wk2 .wk2-routines, .wk2 .wk-more { padding-left: 4px !important; }
+.wk2 .wk-chip, .wk2 .wg-chip { border-left: 0 !important; }
+
+/* Round 7 — Brainly: the header is just the title and a centred search. Adding and settings live on the board,
+   top right, in a flat version of Boardly's Add bar. */
+.brain-body { position: relative; }
+.brainly-head .brain-actions { display: none; }
+.btools { position: absolute; top: 12px; right: 12px; z-index: 6; display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 16px; background: rgba(255,255,255,.96); box-shadow: 0 0 0 1px var(--line, rgba(0,0,0,.07)), 0 14px 30px -16px rgba(17,17,17,.35); backdrop-filter: blur(8px); }
+.btool { all: unset; position: relative; box-sizing: border-box; width: 52px; height: 52px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; transition: background .15s, transform .18s var(--ease, ease); }
+.btool:hover, .btool:focus-visible { background: var(--well, #f3f4f6); transform: translateY(-1px); }
+.btool:active { transform: scale(.95); }
+.bt-icon { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: #fff; transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+.bt-icon svg { width: 15px; height: 15px; stroke-width: 2; }
+.btool:hover .bt-icon { transform: scale(1.08) rotate(-5deg); }
+.bt-note .bt-icon { background: #e0a526; }
+.bt-folder .bt-icon { background: #4F9BD6; }
+.bt-more .bt-icon { background: var(--well, #eef0f3); color: var(--ink, #222); }
+.btool:hover.bt-more .bt-icon { transform: none; }
+.bt-label { font-size: var(--fs-2xs, 10.5px); font-weight: 600; color: var(--ink-2, #444); }
+.bt-sep { width: 1px; height: 30px; background: var(--line, rgba(0,0,0,.08)); margin: 0 3px; }
+.btool-tip { position: absolute; top: calc(100% + 8px); right: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: var(--ink, #1c1d21); color: #fff; font-size: var(--fs-xs, 12px); opacity: 0; pointer-events: none; transform: translateY(-3px); transition: opacity .15s, transform .15s; }
+.btool-tip strong { font-weight: 600; }
+.btool-tip kbd { font: 600 11px/1 var(--font, inherit); background: rgba(255,255,255,.16); border-radius: 4px; padding: 3px 6px; }
+.btool:hover .btool-tip, .btool:focus-visible .btool-tip { opacity: 1; transform: none; }
+.bs-pop { min-width: 250px; padding: 6px; }
+.bs-head { margin: 4px 8px 6px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--faint, #999); }
+.bs-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; cursor: pointer; }
+.bs-row:hover, .bs-row:focus-visible { background: var(--well, #f3f4f6); }
+.bs-ic { width: 30px; height: 30px; border-radius: 9px; background: var(--well, #f1f2f4); display: grid; place-items: center; flex: none; }
+.bs-ic svg { width: 15px; height: 15px; }
+.bs-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.bs-text strong { font-size: .86rem; font-weight: 600; }
+.bs-text small { font-size: .74rem; color: var(--muted, #777); }
+.bs-sw { margin-left: auto; }
+/* Phones keep the buttons in the header, where there's no board corner to hold them. */
+@media (max-width: 900px) { .btools { display: none; } .brainly-head .brain-actions { display: flex; } }
+.del-choice { display: flex; flex-direction: column; gap: 8px; }
+.del-choice .del-note { margin: 0; font-size: .84rem; color: var(--ink-2, #444); padding-left: 10px; border-left: 2px solid var(--line, rgba(0,0,0,.1)); }
+/* A note opened from a folder: Back to the folder, same pill as the folder's own Back. */
+.note-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 14px 0 8px; margin: 0; border-radius: 999px; border: 0; background: var(--well, #f3f4f6); font: inherit; font-size: .84rem; font-weight: 500; color: var(--ink, #222); cursor: pointer; }
+.note-back:hover { background: #e9ebef; }
+.note-back svg { width: 16px; height: 16px; }
+.note-editor:has(> .note-back) { display: flex; flex-direction: column; }
+.note-modal.has-back .modal-head { align-items: center; }
+/* Round 7 — notes: a long title wraps and shows in full; Boardly's note card is the same width as goals and tasks;
+   the expanded note is a comfortable reading width, not the whole screen. */
+.note-title-row .note-title-area { flex: 1; min-width: 0; resize: none; overflow: hidden; line-height: 1.25; padding-top: 6px; padding-bottom: 6px; white-space: pre-wrap; word-break: break-word; font-family: inherit; font-weight: 600; }
+.note-title-row { align-items: flex-start !important; }
+.note-title-row > .note-emoji, .note-title-row > .note-color-btn, .note-title-row > .note-expand { margin-top: 4px; }
+.boardly .board-canvas > .note-card { width: 208px; }
+.modal.note-modal.expanded { width: min(860px, calc(100vw - 48px)); }
+.note-title-row > .mic-field { flex: 1; min-width: 0; display: flex; align-items: flex-start; } .note-title-row > .mic-field > .note-title-area { width: 100%; }

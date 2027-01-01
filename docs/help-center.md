@@ -331,7 +331,7 @@ Also asked as: focus mode; hide what can wait; only show priorities; hide low pr
 1. Choose **Brainly** in the tool buttons (right edge, or the bottom bar on phones).
 2. In **My links**, hover a link or file and click its ✕, or click it and choose **Delete link** (or **Delete file**) in the preview.
 3. Inside a link folder, each link, file and subfolder has its own ✕. Deleting a subfolder keeps what's in it by moving it up a level.
-4. To delete a whole folder and everything in it, open the folder's ⋯ menu and choose **Delete folder and everything in it…**. Undo brings it all back.
+4. To delete a whole folder, open it, click its ⋯ menu and choose **Delete folder…**. If it holds things, choose **Keep them** (they move up a level) or **Delete everything**. Undo brings it all back.
 
 Also asked as: delete a link; remove a link; delete a link folder; remove a file; delete a folder in my links; clear out a folder; get rid of a link; delete a pdf; remove a pdf; delete an uploaded file; remove a file from my links
 
@@ -506,7 +506,7 @@ Also asked as: how to write a good goal; goal examples; example goals; smart goa
 ## How to add or create a note
 
 1. Choose **Brainly** in the tool buttons (right edge, or the bottom bar on phones).
-2. Click **Note** at the top.
+2. Click **New note**, in the top right of the notes board.
 3. Type a **Note title** and write in **Note body**.
 4. Click **Done**. Notes save when you close them.
 
@@ -515,7 +515,7 @@ Also asked as: new note; write a note; add a note; create a note; take notes
 ## How to dictate a note
 
 1. Choose **Brainly** in the tool buttons (right edge, or the bottom bar on phones).
-2. Open a note, or click **Note** for a new one.
+2. Open a note, or click **New note** (top right of the notes board) for a new one.
 3. Click **Dictate** in the note's toolbar and speak. Click it again to stop.
 
 Also asked as: dictate a note; voice note; speak a note; record a note; talk a note; talk instead of typing; speak a note; voice note; say my note out loud
@@ -531,7 +531,7 @@ Also asked as: format a note; bold text; make text bold; italics; headings in a 
 ## How to make a folder for notes
 
 1. Choose **Brainly** in the tool buttons (right edge, or the bottom bar on phones).
-2. Click **Folder** at the top of the canvas and type its name.
+2. Click **New folder**, in the top right of the notes board, and type its name.
 3. Drag notes onto the folder to file them. Drag a folder onto another folder to nest it.
 
 Also asked as: make a folder; create a folder; organize notes into folders; group notes; new folder

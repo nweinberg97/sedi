@@ -33,7 +33,7 @@ const canvasNotes = () => store.cardsWhere(c => c.tool === 'brainly' && c.type !
 const folderNotes = fid => store.cardsWhere(c => c.tool === 'brainly' && c.type !== 'link' && c.meta?.folderId === fid);
 const links = lfid => store.cardsWhere(c => c.tool === 'brainly' && c.type === 'link' && (c.meta?.linkFolderId || null) === (lfid || null)).sort(byOrder);
 const descendants = fid => childFolders(fid).flatMap(f => [f.id, ...descendants(f.id)]);
-export const palette = () => PALETTES.find(p => p.id === store.pref('brainPalette')) || PALETTES[0];
+export const palette = () => { const id = store.pref('brainPalette'); return PALETTES.find(p => p.id === (RETIRED[id] || id)) || PALETTES[0]; };
 const mixWhite = (hex, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * t)); return `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`; };
 /** A note's colour: its own, or inside a folder a soft version of the folder's colour (so inside and the dots outside
  *  match), or else the palette's. */
@@ -88,13 +88,36 @@ export function mount(el) {
         h('button', { class: 'btn primary sm', onclick: () => addNote() }, icon('plus'), 'Note'),
         h('button', { class: 'btn ghost sm', onclick: () => addFolder() }, icon('folder'), 'Folder'),
         h('button', { class: 'btn ghost sm pal-btn', title: 'Palette for folders, notes and links', 'data-navoro-id': 'brainly.palette', onclick: e => pickPalette(e.currentTarget) }, icon('palette'), 'Palette'))),
-    h('div', { class: 'brain-body' }, dash, canvas)));
+    h('div', { class: 'brain-body' }, dash, canvas, brainTools())));
   setupFileDrop();
   canvas.addEventListener('pointerover', e => { hovered = e.target.closest('.b-note, .b-folder'); });
   canvas.addEventListener('pointerleave', () => { hovered = null; });
   render();
 }
 export function unmount() { hidePeek(); }
+
+/** The board's own toolbar, top right of the notes board: New note, New folder, and a ⋯ menu for Brainly's settings.
+ *  Same look as Boardly's Add bar, laid flat, so the header keeps just the title and a centred search. */
+function brainTools() {
+  const tool = (cls, ic, label, tip, fn, key) => h('button', { class: `btool ${cls}`, type: 'button', 'aria-label': tip, onclick: fn },
+    h('span', { class: 'bt-icon' }, icon(ic)), h('span', { class: 'bt-label' }, label),
+    h('span', { class: 'btool-tip' }, h('strong', {}, tip), key ? h('kbd', {}, key) : null));
+  return h('div', { class: 'btools', role: 'toolbar', 'aria-label': 'Add to Brainly' },
+    tool('bt-note', 'pencil', 'Note', 'New note', () => addNote(), 'N'),
+    tool('bt-folder', 'folder', 'Folder', 'New folder', () => addFolder()),
+    h('span', { class: 'bt-sep', 'aria-hidden': 'true' }),
+    tool('bt-more', 'more', 'More', 'Brainly settings', e => brainSettings(e.currentTarget)));
+}
+/** Brainly's settings. Kept to what's real today: the palette. This is where more settings go as they arrive. */
+function brainSettings(anchor) {
+  const pal = palette();
+  const row = (ic, label, sub, fn, extra = null) => h('button', { class: 'bs-row', type: 'button', onclick: e => { e.stopPropagation(); fn(); } },
+    h('span', { class: 'bs-ic' }, icon(ic)), h('span', { class: 'bs-text' }, h('strong', {}, label), sub ? h('small', {}, sub) : null), extra);
+  popover(anchor, h('div', { class: 'bs-pop', role: 'menu', 'data-navoro-id': 'brainly.settings' },
+    h('p', { class: 'bs-head' }, 'Brainly'),
+    row('palette', 'Palette', pal.name, () => pickPalette(anchor),
+      h('span', { class: 'pal-swatch bs-sw' }, h('span', { class: 'pal-f' }, ...pal.folders.slice(0, 3).map(c => h('i', { style: { background: c } })))))), { className: 'bs-pop-wrap' });
+}
 
 export function render() {
   if (!root?.isConnected) return;
@@ -350,14 +373,13 @@ function openLinkFolder(fid, fromEl) {
               parent ? item('chevL', `Move out of ${parent.name}`, () => { const to = lfById(parent.parentId) ? parent.parentId : null; saveLinkFolder(f.id, { parentId: to }); toast(`Moved ${f.name} to ${to ? lfById(to).name : 'My links'}`); }) : null,
               parent ? h('hr') : null,
               item('trash', 'Delete folder…', async () => {
-                const ok = await confirmModal(`Delete “${f.name}”?`, 'What’s inside moves up a level, so nothing is lost. You can Undo right after.', 'Delete', true);
-                if (ok) { const ff = lfById(glass?.fid); closeGlass(); if (ff) deleteLinkFolder(ff); }
-              }, 'danger'),
-              item('trash', 'Delete folder and everything in it…', async () => {
                 const n = lfAllItems(f.id).length, k = lfDescendants(f.id).length;
                 const what = [n ? `${n} item${n === 1 ? '' : 's'}` : '', k ? `${k} folder${k === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
-                const ok = await confirmModal(`Delete “${f.name}” and what’s inside?`, what ? `This deletes ${what} too. You can Undo right after.` : 'It’s empty. You can Undo right after.', 'Delete all', true);
-                if (ok) { const ff = lfById(glass?.fid); closeGlass(); if (ff) deleteLinkFolderAll(ff); }
+                const choice = await askDeleteFolder(f.name, what, parent ? `“${parent.name}”` : 'My links');
+                const ff = lfById(glass?.fid);
+                if (!choice || !ff) return;
+                closeGlass();
+                if (choice === 'keep') deleteLinkFolder(ff); else deleteLinkFolderAll(ff);
               }, 'danger')), { className: 'card-menu-pop glass-menu-pop' });
           } }, icon('more')),
           h('button', { class: 'glass-close', type: 'button', 'aria-label': 'Close folder', onclick: () => closeGlass() }, icon('x')))),
@@ -539,6 +561,27 @@ function deleteLinkFolderAll(f) {
   store.notify();
   toast(`Deleted ${f.name}${removed.length ? ` and ${removed.length} item${removed.length === 1 ? '' : 's'}` : ''}`, {
     action: 'Undo', onAction: () => { store.set('linkFolders', prev); removed.forEach(c => store.restoreCard(c)); store.notify(); },
+  });
+}
+/** Deleting a folder that holds things asks one clear question: keep what's inside, or delete it all.
+ *  Resolves 'keep', 'all', or null (cancelled). An empty folder just asks to confirm. */
+function askDeleteFolder(name, what, where) {
+  return new Promise(res => {
+    let done = false;
+    const pick = v => () => { done = true; res(v); };
+    if (!what) {
+      modal({ title: `Delete “${name}”?`, body: h('p', { class: 'muted' }, 'It’s empty. You can Undo right after.'),
+        actions: [{ label: 'Cancel', kind: 'ghost', onClick: pick(null) }, { label: 'Delete folder', kind: 'danger', onClick: pick('all') }],
+        onClose: () => { if (!done) res(null); } });
+      return;
+    }
+    modal({ title: `Delete “${name}”?`, className: 'del-folder-modal',
+      body: h('div', { class: 'del-choice' },
+        h('p', { class: 'muted' }, `It holds ${what}. What should happen to them?`),
+        h('p', { class: 'del-note' }, `Keep them: they move to ${where}, and only the folder goes.`),
+        h('p', { class: 'del-note' }, 'Delete everything: the folder and all that’s in it go. You can Undo right after.')),
+      actions: [{ label: 'Cancel', kind: 'ghost', onClick: pick(null) }, { label: 'Keep them', kind: 'ghost', onClick: pick('keep') }, { label: 'Delete everything', kind: 'danger', onClick: pick('all') }],
+      onClose: () => { if (!done) res(null); } });
   });
 }
 export function trashLinkFolder(id) { const f = linkFolders().find(x => x.id === id); if (f) deleteLinkFolder(f); }
@@ -931,6 +974,20 @@ export function trashFolder(id) {
     action: 'Undo', onAction: () => { store.set('brainFolders', prev); notes.forEach(n => store.restoreCard(n)); },
   });
 }
+/** Delete just the folder: its notes and folders move up a level (or onto the board). One Undo restores it. */
+function unfileFolder(id) {
+  const f = folderById(id);
+  if (!f) return;
+  const up = f.parentId && folderById(f.parentId) ? f.parentId : null;
+  const prev = folders();
+  const notes = folderNotes(id).map(n => ({ id: n.id, meta: { ...n.meta } }));
+  notes.forEach(n => store.updateCard(n.id, { meta: { folderId: up, ...(up ? {} : freeSpot()) } }, { silent: true }));
+  store.set('brainFolders', prev.filter(x => x.id !== id).map(x => (x.parentId === id ? { ...x, parentId: up, ...(up ? {} : freeSpot()) } : x)));
+  const where = up ? `in “${folderById(up)?.name}”` : 'on the board';
+  toast(`Deleted the folder “${f.name}”. What was inside is now ${where}.`, {
+    action: 'Undo', onAction: () => { store.set('brainFolders', prev); notes.forEach(n => store.updateCard(n.id, { meta: { folderId: id, x: n.meta.x, y: n.meta.y } }, { silent: true })); store.notify(); },
+  });
+}
 /** Copy formatted text right now (inside the click), so it lands on the clipboard before anything else takes focus. */
 function copyNow(html, plain) {
   const box = h('div', { contenteditable: 'true', 'aria-hidden': 'true', style: { position: 'fixed', left: '-9999px', top: '0', whiteSpace: 'pre-wrap' } });
@@ -954,19 +1011,19 @@ export const FOLDER_COLORS = ['#A796CB', '#8E9BC9', '#7FA3D6', '#7FAEBE', '#6FB5
 // and links a middle set for their badges. A palette is the default for anything you haven't coloured yourself;
 // choosing one resets everything to it (with Undo), and any folder, note or link can still take a custom colour.
 export const PALETTES = [
-  { id: 'sky', name: 'Sky & sea', folders: ['#7FB8E6', '#4F9BD6', '#2F7BBF', '#1F5C9C', '#5FA8B8', '#8CC7D9'], notes: ['#fbf1de', '#f7e9d6', '#fdf6e8', '#f3ead9', '#fcefe3', '#eef4fa'], links: ['#4F9BD6', '#2F7BBF', '#5FA8B8', '#C9A046', '#D9825B', '#6E7A8A'] },
-  { id: 'earth', name: 'Earth', folders: ['#86AE95', '#A9B97E', '#C9A46E', '#B98A6A', '#8A9A7B', '#C2B28F'], notes: ['#e6eef8', '#e9e6f5', '#e3f1f3', '#eef0f6', '#f3eef7', '#fbf4e4'], links: ['#6FAE7A', '#9DB86F', '#C9A046', '#B98A6A', '#5FA8B8', '#8A9A7B'] },
-  { id: 'dusk', name: 'Dusk', folders: ['#A796CB', '#C98EA8', '#D9A07E', '#8E9BC9', '#B48CC9', '#D1A0B8'], notes: ['#fdeede', '#fde9e4', '#fbf2dc', '#f9e6ec', '#fff3e6', '#eef0f8'], links: ['#9A7FD1', '#C96B7E', '#D9825B', '#5B8FD6', '#B48CC9', '#6E7A8A'] },
-  { id: 'stone', name: 'Stone', folders: ['#7C8591', '#9AA3AD', '#6F7F8E', '#A79E92', '#8C8A84', '#5E6B78'], notes: ['#f1efe9', '#eceff2', '#e9eee9', '#f2ece8', '#eef0f4', '#f4f1e8'], links: ['#6E7A8A', '#5E6B78', '#8C8A84', '#A79E92', '#5B8FD6', '#6FAE7A'] },
-  { id: 'harbor', name: 'Harbor', folders: ['#1F5C9C', '#2F7BBF', '#3E8E9B', '#5A6E8C', '#4F9BD6', '#2E6F7E'], notes: ['#f6efe4', '#eef3f8', '#f3ece6', '#e9f1f1', '#f7f2ea', '#edf0f5'], links: ['#1F5C9C', '#3E8E9B', '#C9A046', '#5A6E8C', '#D9825B', '#2F7BBF'] },
-  { id: 'sunrise', name: 'Sunrise', folders: ['#E3A76F', '#D98C7A', '#C9A046', '#E6B98A', '#C98EA8', '#7FB8E6'], notes: ['#eef5fb', '#f2eef9', '#eaf4f1', '#fbf4e6', '#f6eef3', '#f1f3f6'], links: ['#D9825B', '#C9A046', '#C96B7E', '#4F9BD6', '#9A7FD1', '#6E7A8A'] },
-  { id: 'meadow', name: 'Meadow', folders: ['#6FAE7A', '#9DB86F', '#5FA8B8', '#86AE95', '#B8B46A', '#7FA3D6'], notes: ['#fbf3e4', '#f6eef6', '#eef3fb', '#f8f4e8', '#f3eee9', '#eaf2f6'], links: ['#6FAE7A', '#5FA8B8', '#C9A046', '#9DB86F', '#7FA3D6', '#6E7A8A'] },
-  { id: 'lavender', name: 'Lavender', folders: ['#9A7FD1', '#B48CC9', '#8E9BC9', '#C9A3D9', '#7F8FC9', '#A796CB'], notes: ['#f7f3e6', '#eef6f2', '#fbf1ea', '#eef3f8', '#f6f6ec', '#f3eef0'], links: ['#9A7FD1', '#8E9BC9', '#C96B7E', '#4F9BD6', '#B48CC9', '#6E7A8A'] },
-  { id: 'glacier', name: 'Glacier', folders: ['#A9CBE6', '#8CC7D9', '#B9C7DA', '#9FB8D6', '#C3D9E8', '#7FB8E6'], notes: ['#f9f4ec', '#f4f0f7', '#f1f6f3', '#fbf6ef', '#f2f4f7', '#f7f1ee'], links: ['#4F9BD6', '#5FA8B8', '#8E9BC9', '#6E7A8A', '#C9A046', '#2F7BBF'] },
-  { id: 'ink', name: 'Ink', folders: ['#2C3440', '#3F4A5A', '#56657A', '#1F5C9C', '#6E7A8A', '#44505F'], notes: ['#f4f1ea', '#eef0f3', '#f1eeea', '#eaeff2', '#f5f3ee', '#eff0ee'], links: ['#2C3440', '#1F5C9C', '#56657A', '#C9A046', '#6E7A8A', '#3E8E9B'] },
+  { id: 'sedi', name: 'Sedi', folders: ['#4F9BD6', '#3F9A72', '#E0A526', '#9A7FD1', '#D9825B', '#6E7A8A'], notes: ['#f9efd8', '#dfedf8', '#dcede6', '#ede8f7', '#f8e8e1', '#e5e7ea'], links: ['#4F9BD6', '#3F9A72', '#C9A046', '#9A7FD1', '#D9825B', '#6E7A8A'] },
+  { id: 'sky', name: 'Morning sky', folders: ['#7FB8E6', '#5FA3DB', '#A9C8EE', '#F2B48C', '#E9A3A0', '#B9A6DA'], notes: ['#fdefe5', '#fbf2de', '#e2eef9', '#fae9e9', '#ede9f7', '#e2f1f3'], links: ['#4F9BD6', '#E38F6A', '#C96B7E', '#9A7FD1', '#5FA8B8', '#6E7A8A'] },
+  { id: 'tide', name: 'Tide', folders: ['#1F5C9C', '#2F7BBF', '#3E8E9B', '#5FA8B8', '#7FB8E6', '#2E6F7E'], notes: ['#f8efe2', '#faece4', '#e2eef4', '#f5ede5', '#e2f1f1', '#f8f1e6'], links: ['#1F5C9C', '#3E8E9B', '#C9A046', '#5FA8B8', '#D9825B', '#2F7BBF'] },
+  { id: 'orchard', name: 'Orchard', folders: ['#5E9E6E', '#8FB564', '#E0A526', '#D9825B', '#7FAE95', '#B59A4E'], notes: ['#f9efd8', '#ebf2e3', '#faebe4', '#f5f2de', '#e2f0eb', '#f8efe2'], links: ['#3F9A72', '#8FB564', '#C9A046', '#D9825B', '#5FA8B8', '#6E7A8A'] },
+  { id: 'twilight', name: 'Twilight', folders: ['#5B5FC7', '#8A73D0', '#B87FB4', '#4F86C9', '#7E8FCF', '#A68CD6'], notes: ['#eae6f7', '#f7e8ef', '#e2e9f7', '#efeaf8', '#faece4', '#e8edf2'], links: ['#5B5FC7', '#8A73D0', '#C96B9E', '#4F86C9', '#D9825B', '#6E7A8A'] },
+  { id: 'citrus', name: 'Citrus', folders: ['#E0A526', '#EDBB45', '#E38F6A', '#D9B24A', '#9DB86F', '#F0A58A'], notes: ['#fbf1d7', '#fbe9e1', '#ebf2e3', '#fbf4de', '#fbede7', '#e5eff8'], links: ['#C9A046', '#E38F6A', '#9DB86F', '#D9825B', '#4F9BD6', '#6E7A8A'] },
+  { id: 'blossom', name: 'Blossom', folders: ['#E09AB1', '#D58AA0', '#C4A1D8', '#EFAF8C', '#E2B98A', '#A796CB'], notes: ['#f9e9ee', '#f2eaf8', '#fbede5', '#f9f1e2', '#ebebf8', '#f8eaf1'], links: ['#C96B7E', '#9A7FD1', '#D9825B', '#C9A046', '#5B8FD6', '#6E7A8A'] },
+  { id: 'ink', name: 'Paper & ink', folders: ['#2C3440', '#4A5566', '#6E7A8A', '#98A2AE', '#1F5C9C', '#B08A3E'], notes: ['#f2efea', '#ebedef', '#f4f0e9', '#edeff1', '#f2ede6', '#ebeef2'], links: ['#2C3440', '#1F5C9C', '#56657A', '#B08A3E', '#6E7A8A', '#3E8E9B'] },
   { id: 'classic', name: 'Classic', folders: ['#A796CB', '#8E9BC9', '#86AE95', '#C9A46E', '#C98E8E', '#7FAEBE'], notes: ['#fdf0d8', '#ece5fb', '#dff0fb', '#e2f3e4', '#fde2da', '#eef0f3'], links: ['#5B8FD6', '#4FA3A5', '#6FAE7A', '#C9A046', '#D9825B', '#C96B7E', '#9A7FD1', '#6E7A8A'] },
 ];
-const PAL_ORDER = ['sky', 'harbor', 'glacier', 'sunrise', 'dusk', 'lavender', 'meadow', 'earth', 'stone', 'ink', 'classic'];
+const PAL_ORDER = ['sedi', 'sky', 'tide', 'orchard', 'twilight', 'citrus', 'blossom', 'ink', 'classic'];
+// Palettes that were retired keep working: anyone who chose one gets its closest new palette.
+const RETIRED = { harbor: 'tide', glacier: 'sky', sunrise: 'sky', dusk: 'twilight', lavender: 'twilight', meadow: 'orchard', earth: 'orchard', stone: 'ink' };
 PALETTES.sort((a, b) => PAL_ORDER.indexOf(a.id) - PAL_ORDER.indexOf(b.id));
 export const FOLDER_PALETTES = PALETTES.map(p => ({ name: p.name, colors: p.folders }));
 function applyPalette(pal) {
@@ -1026,9 +1083,13 @@ function openFolder(fid) {
       item('palette', 'Change color', () => pickFolderColor(anchor, folderById(fid) || f)),
       h('hr'),
       item('trash', 'Delete folder…', async () => {
-        const n = folderNotes(fid).length + childFolders(fid).length;
-        const ok = await confirmModal(`Delete “${f.name}”?`, n ? `It holds ${n} item${n === 1 ? '' : 's'}; they’ll be deleted too. You can Undo right after.` : 'You can Undo right after.', 'Delete', true);
-        if (ok) { m?.close(); trashFolder(fid); }
+        const nn = folderNotes(fid).length, nf = childFolders(fid).length;
+        const what = [nn ? `${nn} note${nn === 1 ? '' : 's'}` : '', nf ? `${nf} folder${nf === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+        const up = f.parentId && folderById(f.parentId);
+        const choice = await askDeleteFolder(f.name, what, up ? `“${up.name}”` : 'the board');
+        if (!choice) return;
+        m?.close();
+        if (choice === 'keep') unfileFolder(fid); else trashFolder(fid);
       }, 'danger')), { className: 'card-menu-pop' });
   };
   const fill = () => {
@@ -1111,7 +1172,14 @@ const docKind = url => Object.entries(DOC_KINDS).find(([, v]) => v.test.test(url
 export function openNote(id, isNew = false, { expanded = false } = {}) {
   const c = store.getCard(id);
   if (!c) return;
-  const title = h('input', { class: 'field-input title-input', value: isNew ? '' : c.title, placeholder: 'Title', 'aria-label': 'Note title', 'data-navoro-id': 'note.title' });
+  // The title wraps onto more lines instead of cutting off, so a long title is always readable in full.
+  const title = h('textarea', { class: 'field-input title-input note-title-area', rows: 1, placeholder: 'Title', 'aria-label': 'Note title', 'data-navoro-id': 'note.title', spellcheck: true });
+  title.value = isNew ? '' : c.title;
+  const fitTitle = () => { title.style.height = 'auto'; title.style.height = `${title.scrollHeight}px`; };
+  title.addEventListener('input', () => { if (/\n/.test(title.value)) title.value = title.value.replace(/\s*\n+\s*/g, ' '); fitTitle(); });
+  title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); editor.focus(); } });
+  requestAnimationFrame(() => requestAnimationFrame(fitTitle));
+  addEventListener('resize', fitTitle);
   withMic(title, { label: 'Dictate the title', subtle: true });
   const emojiBtn = h('button', { class: 'note-emoji lg', 'aria-label': 'Change emoji', onclick: e => pickEmoji(e.currentTarget, v => { store.updateCard(id, { meta: { emoji: v } }); emojiBtn.textContent = v; }) }, c.meta?.emoji || smartEmoji(c.title));
   const editor = h('div', { class: 'rich-editor', contenteditable: 'true', 'aria-label': 'Note body', role: 'textbox', 'aria-multiline': 'true', 'data-navoro-id': 'note.body' });
@@ -1160,6 +1228,7 @@ export function openNote(id, isNew = false, { expanded = false } = {}) {
   const expandBtn = h('button', { class: 'icon-btn sm note-expand', type: 'button', 'aria-label': 'Expand note', title: 'Expand', onclick: () => setExpanded(!noteModal.box.classList.contains('expanded')) }, icon('expand'));
   const setExpanded = on => {
     noteModal.box.classList.toggle('expanded', on);
+    requestAnimationFrame(fitTitle);
     noteModal.box.closest('.modal-backdrop')?.classList.toggle('note-expanded', on);
     expandBtn.replaceChildren(icon(on ? 'minimize' : 'expand'));
     expandBtn.title = on ? 'Back to normal size' : 'Expand'; expandBtn.setAttribute('aria-label', on ? 'Back to normal size' : 'Expand note');
@@ -1249,8 +1318,11 @@ export function openNote(id, isNew = false, { expanded = false } = {}) {
   };
   editor.addEventListener('keydown', e => e.stopPropagation());
   title.addEventListener('keydown', e => e.stopPropagation());
+  // Opened from inside a folder: a Back button returns to that folder (the folder stays open underneath).
+  const inFolder = c.meta?.folderId && folderById(c.meta.folderId) && document.querySelector('.folder-modal') ? folderById(c.meta.folderId) : null;
+  const backBar = inFolder ? h('button', { class: 'note-back', type: 'button', title: `Back to ${inFolder.name}`, onclick: () => noteModal.close() }, icon('chevL'), h('span', {}, inFolder.name)) : null;
   const noteModal = modal({
-    title: '', wide: true, className: 'note-modal',
+    title: '', wide: true, className: `note-modal ${inFolder ? 'has-back' : ''}`,
     body: h('div', { class: 'note-editor' }, h('div', { class: 'note-title-row' }, emojiBtn, title, c.tool === 'brainly' ? colors : null, expandBtn), toolbar, editor, docs),
     actions: [
       { label: 'Duplicate', kind: 'ghost', onClick: () => { save(); duplicateNote(id); } },
@@ -1266,6 +1338,7 @@ export function openNote(id, isNew = false, { expanded = false } = {}) {
       if (isNew && c && (!c.title || c.title === 'Untitled note') && !stripHtml(c.description || '').trim()) store.deleteCard(id);
     },
   });
+  if (backBar) noteModal.box.querySelector('.modal-head')?.prepend(backBar);
   if (expanded) setExpanded(true);
   noteModal.box.setAttribute('aria-label', `Note: ${store.getCard(id)?.title || 'Untitled'}`);
   if (isNew) setTimeout(() => title.focus(), 80);

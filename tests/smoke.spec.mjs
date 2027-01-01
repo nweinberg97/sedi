@@ -210,7 +210,7 @@ test('create, edit, drag between tools via the Universal Board, delete with Undo
 
   // Create in Brainly
   await open(page, 'brainly');
-  await page.locator('.brain-actions').getByRole('button', { name: 'Note' }).click();
+  await page.locator('.btools').getByRole('button', { name: 'New note' }).click();
   await page.locator('.note-modal .title-input').fill('Smoke note');
   await page.locator('.note-modal .rich-editor').click();
   await page.keyboard.type('Body of the smoke note');
