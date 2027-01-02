@@ -210,7 +210,7 @@ test('create, edit, drag between tools via the Universal Board, delete with Undo
 
   // Create in Brainly
   await open(page, 'brainly');
-  await page.locator('.brain-actions').getByRole('button', { name: 'Note' }).click();
+  await page.locator('.btools').getByRole('button', { name: 'New note' }).click();
   await page.locator('.note-modal .title-input').fill('Smoke note');
   await page.locator('.note-modal .rich-editor').click();
   await page.keyboard.type('Body of the smoke note');
@@ -272,28 +272,28 @@ test('Boardly: every card sits where it was put, the board fits the window, and 
   expect(Math.abs(lo1.y - lo2.y)).toBeGreaterThanOrEqual(lo1.h);
   // Drag the top task down a little: only it moves, and it lands under the pointer.
   const box = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
-  await page.mouse.move(box.x + 40, box.y + 20); await page.mouse.down();
-  await page.mouse.move(box.x + 100, box.y + 180, { steps: 12 }); await page.mouse.up();
+  await page.mouse.move(box.x + 90, box.y + 20); await page.mouse.down(); // grab the card body, not its tick box
+  await page.mouse.move(box.x + 150, box.y + 180, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(300);
   expect(await place('Top task')).toMatchObject({ x: 460, y: 190 });
   expect(await place('Top goal')).toMatchObject({ x: 140, y: 30 });
   // Dropped right on top of another card, it slides to the nearest open spot, so neither hides the other.
   const tg = await page.locator('.board-canvas > .tile', { hasText: 'Top goal' }).boundingBox();
   const tt = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
-  await page.mouse.move(tt.x + 20, tt.y + 10); await page.mouse.down();
+  await page.mouse.move(tt.x + 90, tt.y + 10); await page.mouse.down();
   await page.mouse.move(tg.x + 20, tg.y + 10, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(300);
   const onTop = await place('Top task'), under = await place('Top goal');
   const ov = Math.max(0, Math.min(onTop.x + onTop.w, under.x + under.w) - Math.max(onTop.x, under.x)) * Math.max(0, Math.min(onTop.y + onTop.h, under.y + under.h) - Math.max(onTop.y, under.y));
   expect(ov).toBeLessThanOrEqual(0.25 * under.w * under.h);
-  await page.mouse.move(onTop.x + 40 + (await page.locator('.board-canvas').boundingBox()).x, onTop.y + 20 + (await page.locator('.board-canvas').boundingBox()).y); await page.mouse.down();
+  await page.mouse.move(onTop.x + 90 + (await page.locator('.board-canvas').boundingBox()).x, onTop.y + 20 + (await page.locator('.board-canvas').boundingBox()).y); await page.mouse.down();
   await page.mouse.move(box.x + 100, box.y + 180, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(300);
   // Past the bottom edge: it stops at the edge, still fully on the board. Past the top: same.
   const tb = await page.locator('.board-canvas > .tile', { hasText: 'Top task' }).boundingBox();
   const cb = await page.locator('.board-canvas').boundingBox();
-  await page.mouse.move(tb.x + 40, tb.y + 20); await page.mouse.down();
-  await page.mouse.move(tb.x + 40, cb.y + cb.height + 30, { steps: 12 }); await page.mouse.up();
+  await page.mouse.move(tb.x + 90, tb.y + 20); await page.mouse.down();
+  await page.mouse.move(tb.x + 90, cb.y + cb.height + 30, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(300);
   const down = await place('Top task');
   expect(down.y + down.h).toBeLessThanOrEqual(board.ch);

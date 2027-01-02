@@ -1223,67 +1223,133 @@ function openRepeat(anchorEl, id) {
 // you pull something from the week or the month straight onto an hour, without leaving the day.
 const PLAN_NAMES = { today: 'Daily plan', week: 'Weekly plan', month: 'Monthly plan' };
 function sidePlan(key, { onChange = render, scheduleOn = null, stack = false, side = 'daySide', first = 'today' } = {}) {
-  // Beside the day (and the week and month): the Daily plan (Taskly's To do), or the Weekly or Monthly plan.
-  // Each view remembers its own tab, and opens on its own plan the first time.
+  // The same three plans beside the day, the week and the month. Each view remembers its own tab and opens on its
+  // own plan the first time. Drag an item onto a tab to move it to that plan.
   const pick = store.pref(side, first);
-  const which = pick === 'week' || pick === 'month' ? pick : 'today'; // anything else (an older "Plan" choice) shows the Daily plan
+  const which = pick === 'week' || pick === 'month' ? pick : 'today';
   const panel = which === 'week' ? periodPlanPanel('weekplan', null, '', '', { scheduleOn })
-    : which === 'month' ? periodPlanPanel('monthplan', null, '', '', { scheduleOn }) : dayPlanPanel(key);
-  const count = k => (k === 'week' ? periodCards('weekplan') : k === 'month' ? periodCards('monthplan') : todoCards()).filter(c => !c.meta?.done).length;
-  const seg = h('div', { class: 'side-switch', role: 'tablist', 'aria-label': 'Which plan' },
+    : which === 'month' ? periodPlanPanel('monthplan', null, '', '', { scheduleOn }) : dayPlanPanel(key, { scheduleOn });
+  const seg = h('div', { class: 'side-switch plan-switch', role: 'tablist', 'aria-label': 'Which plan' },
     [['today', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([v, label]) => {
-      const n = count(v);
-      return h('button', { class: v === which ? 'on' : '', role: 'tab', 'aria-selected': String(v === which), type: 'button', title: { today: 'Your Daily plan: the same list as Taskly’s To do', week: 'Your Weekly plan: stays the same week to week', month: 'Your Monthly plan: bigger things, the same every month' }[v], onclick: () => { store.setPref('daySide', v); onChange(); } },
-        label, n ? h('small', {}, n) : null);
-    }));
-  // Three tabs on the same level, attached to the top of one page (like a notebook's sections), each its own soft color.
-  const tabs = h('div', { class: 'plan-tabs', role: 'tablist', 'aria-label': 'Which plan' },
-    [['today', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([v, label]) => {
-      const n = count(v);
-      return h('button', { class: `plan-tab pp-${v} ${v === which ? 'on' : ''}`, role: 'tab', 'aria-selected': String(v === which), type: 'button', title: PLAN_NAMES[v],
+      return h('button', { class: `pt-${v} ${v === which ? 'on' : ''}`, role: 'tab', 'aria-selected': String(v === which), type: 'button',
+        title: v === which ? PLAN_HELP[v] : `${PLAN_HELP[v]} Drop an item here to move it.`,
         dataset: v === which ? {} : { drop: 'plan-spine', accept: 'card', plan: v, springClick: '' },
-        onclick: () => { if (v !== which) { store.setPref(side, v); onChange(); } } }, h('span', { class: 'pt-label' }, label), n ? h('small', {}, n) : null);
+        onclick: () => { store.setPref(side, v); onChange(); } },
+        label);
     }));
-  return h('div', { class: 'side-plan' }, seg, panel); // the original toggle above the plan (it reads best)
-  // Computers: the three plans sit like sections of a notebook. The open one is in front; the other two peek out
-  // behind it on the right, each with its name on the edge. Click one and it comes to the front.
-  const behind = ['today', 'week', 'month'].filter(v => v !== which);
-  const flip = v => {
-    const wrap = document.querySelector('.plan-stack');
-    wrap?.classList.add('flipping');
-    store.setPref(side, v);
-    setTimeout(onChange, wrap ? 140 : 0);
-  };
-  return h('div', { class: `side-plan plan-stack front-${which}` },
-    h('div', { class: `plan-page plan-page-front pp-${which}` }, panel),
-    behind.map((v, i) => h('button', { class: `plan-page plan-spine pp-${v}`, type: 'button', style: { '--i': i }, title: `Open your ${PLAN_NAMES[v].toLowerCase()}`, 'aria-label': `Open ${PLAN_NAMES[v]}`, onclick: () => flip(v), dataset: { drop: 'plan-spine', accept: 'card', plan: v, springClick: '' } },
-      h('span', { class: 'spine-label' }, PLAN_NAMES[v].replace(' plan', '')), count(v) ? h('small', {}, count(v)) : null)));
+  return h('div', { class: 'side-plan' }, seg, panel);
+}
+const PLAN_HELP = { today: 'Your Daily plan: the same list as Taskly’s To do.', week: 'Your Weekly plan: the same list from week to week.', month: 'Your Monthly plan: bigger things, the same list every month.' };
+/** How much each plan holds, so a plan stays a plan and not a backlog. */
+export const PLAN_LIMIT = { today: 10, week: 15, month: 20 };
+const sidePlanCards = v => (v === 'week' ? periodCards('weekplan') : v === 'month' ? periodCards('monthplan') : todoCards());
+const planCount = v => sidePlanCards(v).filter(c => !c.meta?.done).length;
+const planRoom = v => Math.min(PLAN_LIMIT[v], v === 'today' ? todoCapacity() : Infinity) - planCount(v);
+const fullMsg = v => `Your ${PLAN_NAMES[v].toLowerCase()} is full (${PLAN_LIMIT[v]}). Finish or move something first.`;
+/** Move a card to one of the three plans. Returns false (and says why) if that plan is full. */
+export function moveToPlan(id, plan, { quiet = false } = {}) {
+  const c = store.getCard(id);
+  if (!c) return false;
+  const already = plan === 'today' ? c.tool === 'taskly' && c.meta?.columnId === 'todo' : isPlanItem(c) && c.meta.board === (plan === 'month' ? 'monthplan' : 'weekplan');
+  if (already) return true;
+  if (planRoom(plan) <= 0) { toast(fullMsg(plan), { code: 'PLAN_FULL' }); return false; }
+  if (plan === 'today') routeCard(id, { tool: 'taskly', type: 'task', meta: { columnId: 'todo', order: todoCards().length }, log: 'Added to today’s plan' });
+  else {
+    const kind = plan === 'month' ? 'monthplan' : 'weekplan';
+    const meta = { board: kind, planKey: null, order: periodCards(kind).length, done: false };
+    if (c.tool === 'timely') { const m = { ...c.meta }; PLAN_STRIP.forEach(k => delete m[k]); store.updateCard(id, { type: 'task', meta: { ...m, ...meta } }, { replaceMeta: true, log: true, logLabel: 'Added to plan' }); }
+    else routeCard(id, { tool: 'timely', type: 'task', meta, log: 'Added to plan' });
+  }
+  if (!quiet) toast(`Moved “${truncate(c.title, 40)}” to your ${PLAN_NAMES[plan].toLowerCase()}`);
+  return true;
+}
+/** The one row action every plan item has: ↔ Move to another plan, or give it a day and time. */
+function planRowActions(c, here) {
+  const others = ['today', 'week', 'month'].filter(v => v !== here);
+  const move = h('button', { class: 'icon-btn xs plan-move', type: 'button', title: 'Move or schedule', 'aria-label': `Move or schedule “${c.title}”`, onclick: e => {
+    e.stopPropagation();
+    popover(e.currentTarget, h('div', { class: 'plan-move-pop', role: 'menu' },
+      h('p', { class: 'pm-head' }, 'Move to'),
+      ...others.map(v => h('button', { class: `pm-row pm-${v}`, type: 'button', role: 'menuitem', disabled: planRoom(v) <= 0, onclick: () => { closePopovers(); moveToPlan(c.id, v); } },
+        h('span', { class: 'pm-dot' }), h('span', {}, PLAN_NAMES[v]), h('small', {}, planRoom(v) <= 0 ? 'Full' : `${planCount(v)} of ${PLAN_LIMIT[v]}`))),
+      h('div', { class: 'pm-sep' }),
+      h('button', { class: 'pm-row pm-when', type: 'button', role: 'menuitem', onclick: () => { closePopovers(); askWhen(c.id); } },
+        icon('clock'), h('span', {}, 'Give it a day and time…'))));
+  } }, icon('move'));
+  return h('span', { class: 'plan-acts' }, move);
+}
+/** Asks when, then puts the item on the calendar. The same as dragging it onto a day, for when dragging isn't handy. */
+function askWhen(id) {
+  const c = store.getCard(id);
+  if (!c) return;
+  const day = h('input', { class: 'field-input', type: 'date', value: todayKey(), min: todayKey(), 'aria-label': 'Day' });
+  const time = h('input', { class: 'field-input', type: 'time', step: 900, 'aria-label': 'Time (optional)' });
+  let part = null;
+  const parts = h('div', { class: 'aw-parts', role: 'radiogroup', 'aria-label': 'Part of the day' },
+    ['morning', 'noon', 'afternoon', 'evening'].map(p => {
+      const b = h('button', { class: 'chip', type: 'button', role: 'radio', 'aria-checked': 'false', onclick: () => {
+        part = part === p ? null : p; time.value = '';
+        parts.querySelectorAll('button').forEach(x => { const on = x === b && part === p; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+      } }, SLOT_LABELS[p] || p);
+      return b;
+    }));
+  time.addEventListener('input', () => { if (time.value) { part = null; parts.querySelectorAll('button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); }); } });
+  modal({ title: 'When?', className: 'ask-when',
+    body: h('div', { class: 'aw-body' },
+      h('p', { class: 'aw-what' }, c.title),
+      h('label', { class: 'aw-field' }, h('span', {}, 'Day'), day),
+      h('div', { class: 'aw-field' }, h('span', {}, 'Part of the day'), parts),
+      h('label', { class: 'aw-field' }, h('span', {}, 'Or an exact time'), time),
+      h('p', { class: 'aw-hint' }, 'Leave both empty for any time that day.')),
+    actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Put it on the calendar', kind: 'primary', onClick: () => {
+      const date = day.value || todayKey();
+      const [hh, mm] = (time.value || '').split(':').map(Number);
+      const meta = time.value ? { date, start: hh * 60 + (mm || 0), dur: 30, slot: null, itemType: 'task' } : { date, start: null, slot: part, itemType: 'task' };
+      placeSched(id, meta, 'Scheduled');
+      toast(`“${truncate(c.title, 36)}” → ${fmtShortDate(parseKey(date))}${time.value ? ` · ${fmtMinutes(meta.start)}` : part ? ` · ${SLOT_LABELS[part] || part}` : ''}`);
+    } }] });
+}
+/** A short how-to shown once per plan, then never again (the Help walkthroughs keep it). */
+function planTip(v, text) {
+  const seen = store.pref('planTipsSeen', {});
+  if (seen[v]) return null;
+  const tip = h('div', { class: 'plan-tip' }, h('span', {}, text),
+    h('button', { class: 'plan-tip-x', type: 'button', 'aria-label': 'Got it', title: 'Got it', onclick: () => { store.setPref('planTipsSeen', { ...store.pref('planTipsSeen', {}), [v]: true }); tip.remove(); } }, icon('x')));
+  return tip;
+}
+/** The add field, at the top of every plan. Says so when the plan is full. */
+function planInput(v, placeholder, aria, onAdd, keep) {
+  const full = planRoom(v) <= 0;
+  const input = h('input', { class: 'field-input sm', placeholder: full ? `Full: ${PLAN_LIMIT[v]} things. Finish or move one first.` : placeholder, 'aria-label': aria, disabled: full, 'data-keep': keep });
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !input.value.trim()) return;
+    if (planRoom(v) <= 0) { toast(fullMsg(v), { code: 'PLAN_FULL' }); return; }
+    onAdd(input.value.trim());
+    input.value = '';
+  });
+  return h('div', { class: 'plan-adder' }, withMic(input, { label: 'Dictate a plan item' }));
 }
 
 // ---------- Today's plan (SD-T10) = Taskly's To do column. One list, shown in both places. ----------
-function dayPlanPanel(key) {
+function dayPlanPanel(key, { scheduleOn = null } = {}) {
   const list = todoCards();
-  const input = h('input', { class: 'field-input sm', placeholder: 'Add to the plan, then Enter', 'aria-label': 'Add to today’s plan', 'data-keep': `plan-${key}` });
-  input.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || !input.value.trim()) return;
+  const add = planInput('today', 'Add to today, then Enter', 'Add to today’s plan', text => {
     if (todoCards().length >= todoCapacity()) { toast('Taskly’s To do column is full. Finish or move something first.', { code: 'TASKLY_COLUMN_FULL' }); return; }
-    store.createCard({ type: 'task', tool: 'taskly', title: input.value.trim(), meta: { columnId: 'todo', order: todoCards().length } });
-    input.value = '';
-  });
-  return h('aside', { class: 'day-plan', dataset: { drop: 'day-plan', accept: 'card' }, 'data-list': '' },
+    store.createCard({ type: 'task', tool: 'taskly', title: text, meta: { columnId: 'todo', order: todoCards().length } });
+  }, `plan-${key}`);
+  return h('aside', { class: 'day-plan calm-plan plan-c-today', dataset: { drop: 'day-plan', accept: 'card' }, 'data-list': '' },
     h('div', { class: 'day-plan-head' },
       h('h3', {}, 'Daily plan'),
-      h('span', { class: 'sync-tag', title: 'This list is Taskly’s To do column. Changes show up in both places.' }, icon('sync'), 'Taskly To do')),
+      h('span', { class: 'pp-count', title: 'The same list as Taskly’s To do' }, `${list.length} of ${PLAN_LIMIT.today}`)),
+    add,
     h('div', { class: 'day-plan-list' }, list.map(c => {
       const el = h('div', { class: 'plan-item', dataset: { drag: 'card', id: c.id } },
         h('button', { class: 'plan-check', 'aria-label': `Complete “${c.title}”`, onclick: e => { e.stopPropagation(); e.currentTarget.classList.add('on'); celebrate(e.currentTarget); setTimeout(() => completeTask(c.id), 520); } }, icon('check')),
-        h('div', { class: 'plan-main' }, h('span', { class: 'plan-text', title: c.title, dataset: { fit: c.title } }, c.title), notesSnippet(c)),
-        h('button', { class: 'icon-btn xs', title: 'Give it a time today', 'aria-label': 'Schedule it today', onclick: e => { e.stopPropagation(); scheduleToday(c.id, key); } }, icon('clock')));
-      // Same as the weekly and monthly plans: click to open its details (and notes), double-click to rename.
+        h('div', { class: 'plan-main' }, h('span', { class: 'plan-text' }, c.title), notesSnippet(c)),
+        planRowActions(c, 'today'));
       return cardChrome(el, c, () => openEditor(c.id, { title: 'Plan item' }), { compact: true });
     })),
-    withMic(input, { label: 'Dictate a plan item' }),
-    h('p', { class: 'muted small' }, list.length ? (matchMedia('(hover: none)').matches ? 'Tap the clock on a task to give it a time.' : 'Drag a task onto the day to give it a time.') : 'Nothing in To do. Add the day’s plan here; it shows up in Taskly too.'));
+    list.length ? null : h('p', { class: 'plan-empty' }, 'Nothing for today yet.'));
 }
 /** Put a plan task on the day at the next free half hour (moves it from Taskly into Timely). */
 function scheduleToday(id, key) {
@@ -1326,20 +1392,7 @@ registerDrop('day-plan', ({ id, index }) => {
 });
 
 // Drop a card on a plan's edge to add it to that plan (hold there and that plan opens instead).
-registerDrop('plan-spine', ({ id, data }) => {
-  const c = store.getCard(id);
-  if (!c) return false;
-  if (data.plan === 'today') {
-    if (!(c.tool === 'taskly' && c.meta?.columnId === 'todo') && todoCards().length >= todoCapacity()) { toast('Taskly’s To do column is full.', { code: 'TASKLY_COLUMN_FULL' }); return false; }
-    routeCard(id, { tool: 'taskly', type: 'task', meta: { columnId: 'todo', order: todoCards().length }, log: 'Added to today’s plan' });
-  } else {
-    const kind = data.plan === 'month' ? 'monthplan' : 'weekplan';
-    const meta = { board: kind, planKey: null, order: periodCards(kind).length, done: false };
-    if (c.tool === 'timely') { const m = { ...c.meta }; PLAN_STRIP.forEach(k => delete m[k]); store.updateCard(id, { type: 'task', meta: { ...m, ...meta } }, { replaceMeta: true, log: true, logLabel: 'Added to plan' }); }
-    else routeCard(id, { tool: 'timely', type: 'task', meta, log: 'Added to plan' });
-  }
-  toast(`Added to your ${PLAN_NAMES[data.plan].toLowerCase()}`);
-});
+registerDrop('plan-spine', ({ id, data }) => moveToPlan(id, data.plan === 'month' ? 'month' : data.plan === 'week' ? 'week' : 'today'));
 
 // ---------- Moving things on the day: see exactly where it will land ----------
 let resizing = false, lastMoveEnd = 0, preview = null;
@@ -1443,10 +1496,10 @@ function monthLines(list) {
   const routines = list.filter(o => isRoutine(o.card));
   const rank = o => (starred(o.card) ? 0 : ['meeting', 'appointment'].includes(itemTypeOf(o.card)) ? 1 : 2);
   const sorted = list.filter(o => !isRoutine(o.card)).sort((x, y) => rank(x) - rank(y) || (x.card.meta.start ?? -1) - (y.card.meta.start ?? -1));
-  const MAX = 2;
+  const MAX = 1; // one thing per day in the month keeps it calm; the rest is one click away
   return h('div', { class: 'm-lines' },
     sorted.slice(0, MAX).map(o => paintCat(h('span', { class: `m-line ${catClass(o.card)} it-${itemTypeOf(o.card)} ${o.done ? 'is-done' : ''} ${starred(o.card) ? 'is-starred' : ''}` },
-      o.card.meta.start != null ? h('b', {}, fmtMinutes(o.card.meta.start).replace(':00', '')) : null, h('span', {}, o.card.title)), o.card)),
+      h('span', {}, o.card.meta.start != null ? h('b', {}, `${fmtMinutes(o.card.meta.start).replace(':00', '')} `) : null, o.card.title)), o.card)),
     sorted.length > MAX ? h('span', { class: 'm-more' }, `+${sorted.length - MAX} more`) : null,
     routines.length ? h('span', { class: 'm-routines' }, icon('repeat'), routines.length === 1 ? routines[0].card.title : `${routines.length} routines`) : null);
 }
@@ -1622,7 +1675,7 @@ function renderWeek() {
   const wk = weekPlanKey(ws);
   const layout = dayLayout();
   markTouch(layout);
-  const makePlan = () => periodPlanPanel('weekplan', wk, 'This week’s plan', `Week of ${fmtShortDate(parseKey(wk))}`);
+  const makePlan = () => { const holder = h('div', { class: 'plan-holder' }); const paint = () => holder.replaceChildren(sidePlan(today, { onChange: paint, side: 'weekSide', first: 'week' })); paint(); return holder; };
   if (layout !== 'desktop') head.append(touchActions(standardAdds(today), layout === 'compact'
     ? { planLabel: 'Weekly plan', planCount: periodCards('weekplan').filter(c => !c.meta.done).length, openPlan: () => planSheet('Weekly plan', () => periodPlanPanel('weekplan', wk, 'This week’s plan', `Week of ${fmtShortDate(parseKey(wk))}`, { scheduleOn: dateKey(ws) < today ? today : dateKey(ws) })) } : {}));
   const host = h('div', { class: 'zoom-host week-main' }, head, glanceGrid(days, byDay));
@@ -1779,7 +1832,7 @@ function renderMonth() {
   const layout = dayLayout();
   markTouch(layout);
   const mk = monthPlanKey(a);
-  const makePlan = () => periodPlanPanel('monthplan', mk, `${MONTH_NAMES[a.getMonth()]} plan`, 'Goals and to-dos for the month');
+  const makePlan = () => { const holder = h('div', { class: 'plan-holder' }); const paint = () => holder.replaceChildren(sidePlan(todayKey(), { onChange: paint, side: 'monthSide', first: 'month' })); paint(); return holder; };
   if (layout !== 'desktop') (listMode() ? head.after.bind(head) : head.append.bind(head))(touchActions(adds(), layout === 'compact'
     ? { planLabel: 'Monthly plan', planCount: periodCards('monthplan').filter(c => !c.meta.done).length, openPlan: () => planSheet('Monthly plan', () => periodPlanPanel('monthplan', mk, `${MONTH_NAMES[a.getMonth()]} plan`, 'Goals and to-dos for the month', { scheduleOn: first0 })) } : {}));
   body.replaceChildren(...[
@@ -1915,22 +1968,19 @@ export function parseWeekLine(text, weekStart) {
 
 function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
   kind = kind === 'monthplan' ? 'monthplan' : 'weekplan';
-  const label = kind === 'monthplan' ? 'Monthly plan' : 'Weekly plan';
+  const v = kind === 'monthplan' ? 'month' : 'week';
+  const week = v === 'week';
+  const label = week ? 'Weekly plan' : 'Monthly plan';
   const list = periodCards(kind);
   const done = list.filter(c => c.meta.done).length;
-  const week = kind === 'weekplan';
-  const input = h('input', { class: 'field-input sm', placeholder: week ? 'Add to this week, then Enter' : `Add to your ${label.toLowerCase()}, then Enter`, 'aria-label': `Add to your ${label.toLowerCase()}`, title: week ? 'Tip: start with a day to put it straight on the board, like “Thu dentist 2pm” or “Wed morning run”' : null, 'data-keep': `pp-${kind}` });
-  input.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || !input.value.trim()) return;
-    const text = input.value.trim();
+  const add = planInput(v, week ? 'Add to this week, then Enter' : 'Add to this month, then Enter', `Add to your ${label.toLowerCase()}`, text => {
     const placed = week ? parseWeekLine(text, startOfWeek(parseKey(anchor()))) : null;
     if (placed && placed.date >= todayKey()) {
       const meta = { date: placed.date, itemType: 'task', ...(placed.start != null ? { start: placed.start, dur: 60 } : placed.slot ? { slot: placed.slot } : {}) };
       store.createCard({ type: 'event', tool: 'timely', title: placed.title, meta }, { log: true });
       toast(`${placed.title} → ${DAY_NAMES[parseKey(placed.date).getDay()].slice(0, 3)} · ${placed.start != null ? fmtMinutes(placed.start) : placed.slot ? SLOT_LABELS[placed.slot] : 'All day'}`);
     } else store.createCard({ type: 'task', tool: 'timely', title: text, meta: { board: kind, planKey: null, order: list.length, done: false } });
-    input.value = '';
-  });
+  }, `pp-${kind}`);
   const items = list.map(c => {
     const el = h('div', { class: `plan-item ${c.meta.done ? 'is-done' : ''}`, dataset: { drag: 'card', id: c.id } },
       h('button', { class: `plan-check ${c.meta.done ? 'on' : ''}`, 'aria-label': c.meta.done ? `Mark “${c.title}” not done` : `Complete “${c.title}”`, onclick: e => {
@@ -1940,9 +1990,8 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
         if (!was) celebrate(btn);
         setTimeout(() => store.updateCard(c.id, { meta: { done: !was } }, { log: !was, logLabel: 'Completed' }), was ? 0 : 450);
       } }, icon('check')),
-      h('div', { class: 'plan-main' }, h('span', { class: 'plan-text', title: c.title, dataset: { fit: c.title } }, c.title), notesSnippet(c)),
-      // Phones can't drag from a sheet onto the day, so a tap gives it the next free time instead.
-      scheduleOn && !c.meta.done ? h('button', { class: 'icon-btn xs', type: 'button', title: 'Give it a time that day', 'aria-label': `Schedule “${c.title}”`, onclick: e => { e.stopPropagation(); scheduleAt(c.id, scheduleOn); } }, icon('clock')) : null);
+      h('div', { class: 'plan-main' }, h('span', { class: 'plan-text' }, c.title), notesSnippet(c)),
+      c.meta.done ? null : planRowActions(c, v));
     return cardChrome(el, c, () => openEditor(c.id, { title: 'Plan item' }), { compact: true });
   });
   const clearDone = done ? h('button', { class: 'chip xs pp-clear', type: 'button', title: 'Remove the ticked items (you can Undo)', onclick: () => {
@@ -1950,23 +1999,23 @@ function periodPlanPanel(kind, key, heading, sub, { scheduleOn = null } = {}) {
     store.notify({ reason: 'delete' });
     toast(`Cleared ${gone.length} done`, { action: 'Undo', onAction: () => gone.forEach(c => store.restoreCard(c)) });
   } }, `Clear ${done} done`) : null;
-  return h('aside', { class: `day-plan period-plan plan-catalog plan-${kind}`, dataset: { drop: 'period-plan', accept: 'card', kind, key: '' }, 'data-list': '' },
+  const open = list.length - done;
+  return h('aside', { class: `day-plan period-plan calm-plan plan-${kind} plan-c-${v}`, dataset: { drop: 'period-plan', accept: 'card', kind, key: '' }, 'data-list': '' },
     h('div', { class: 'day-plan-head' },
-      h('div', { class: 'pp-title' }, h('h3', {}, label), h('span', { class: 'pp-sub' }, kind === 'monthplan' ? 'Bigger things. The same list every month.' : 'This week’s kind of things. The same list every week.')),
-      list.length ? h('span', { class: 'pp-count', title: `${done} of ${list.length} done` }, `${done}/${list.length}`) : null),
-    list.length ? h('div', { class: 'pp-progress' }, h('span', { style: { width: `${Math.round((done / list.length) * 100)}%` } })) : null,
+      h('h3', { title: PLAN_HELP[v] }, label),
+      h('span', { class: `pp-count ${open >= PLAN_LIMIT[v] ? 'full' : ''}`, title: `${done} done · holds up to ${PLAN_LIMIT[v]}` }, `${open} of ${PLAN_LIMIT[v]}`)),
+    add,
     h('div', { class: 'day-plan-list' }, items),
-    withMic(input, { label: 'Dictate a plan item' }),
-    h('div', { class: 'pp-foot' },
-      h('p', { class: 'muted small' }, !list.length ? (week ? 'Add what you want to get done this week. Start with a day, like “Thu dentist 2pm”, and it goes straight onto the board.' : 'Add what you need to get done. It stays here as you move between days, weeks and months, until you give it a day.')
-        : scheduleOn ? 'Tap the clock on an item to give it a day and time.' : 'Drag an item onto any day or time to schedule it.'),
-      clearDone));
+    list.length ? null : h('p', { class: 'plan-empty' }, week ? 'Nothing this week yet.' : 'Nothing this month yet.'),
+    clearDone ? h('div', { class: 'pp-foot' }, clearDone) : null);
 }
 const PLAN_STRIP = ['date', 'start', 'dur', 'slot', 'kind', 'recurrence', 'archivedAt', 'containerId', 'doneDates', 'itemType', 'columnId', 'completedAt', 'reviewUntil'];
 registerDrop('period-plan', ({ id, index, data }) => {
   const c = store.getCard(id);
   if (!c) return false;
   const kind = data.kind === 'monthplan' ? 'monthplan' : 'weekplan';
+  const v = kind === 'monthplan' ? 'month' : 'week';
+  if (!(isPlanItem(c) && c.meta.board === kind) && planRoom(v) <= 0) { toast(fullMsg(v), { code: 'PLAN_FULL' }); return false; }
   const meta = { board: kind, planKey: null, order: index ?? periodCards(kind).length, done: false };
   if (c.tool === 'timely') {
     const m = { ...c.meta }; PLAN_STRIP.forEach(k => delete m[k]);

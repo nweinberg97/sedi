@@ -5843,3 +5843,457 @@ body.is-dragging .plan-edge { display: none; }
 .wk2 > .wk2-cell.today::before, .wk2 > .wk2-cell.today::after { display: none; }
 .wk2 > .wk2-cell.now { background: rgba(79,155,214,.12) !important; }
 .wk2-routines { padding-left: 2px; }
+
+/* Round 7 — week: one consistent system. No lines at all: every part of every day is a soft tile with the same gap. */
+.wk2 { gap: 4px !important; border: 0 !important; background: transparent !important; overflow: visible; }
+.wk2 > * { border: 0 !important; box-shadow: none; }
+.wk2-head { border-radius: 12px !important; padding: 8px 10px !important; min-height: 52px !important; background: none !important; }
+.wk2-head.today { background: rgba(79,155,214,.12) !important; }
+.wk2-label { padding: 10px 6px 0 2px !important; background: none !important; }
+.wk2 > .wk2-cell, .wk2 > .wk2-cell.any { background: #F5F6F8 !important; border-radius: 12px !important; box-shadow: none !important; padding: 6px !important; }
+.wk2 > .wk2-cell.any { min-height: 38px !important; }
+.wk2 > .wk2-cell.week-cell:not(.any) { min-height: 64px !important; }
+.wk2 > .wk2-cell.today, .wk2 > .wk2-cell.any.today { background: rgba(79,155,214,.09) !important; }
+.wk2 > .wk2-cell.now { background: rgba(79,155,214,.16) !important; box-shadow: inset 0 0 0 1.5px rgba(79,155,214,.5) !important; }
+.wk2 > .wk2-cell.past { opacity: .5; }
+.wk2 > .wk2-cell:not(.past):hover { background: #EEF1F5 !important; }
+.wk2 > .wk2-cell.today:not(.past):hover { background: rgba(79,155,214,.14) !important; }
+/* Chips: white, rounded, a small colour dot instead of a side bar. Same in every row. */
+.wk2 .wk-chip, .wk2 .wk-chip.pill { background: #fff !important; border-radius: 8px !important; padding: 3px 8px 3px 7px !important; box-shadow: 0 1px 2px rgba(20,24,40,.07) !important; align-items: center; gap: 6px; font-size: 11.5px; }
+.wk2 .wk-chip::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cat, var(--timely, #c29a5b)); }
+.wk2 .wk-chip.is-starred { background: #FFFAF0 !important; }
+.wk2 .wk-chip.is-starred::before { background: #E0A526; }
+.wk2 .wk-chip:hover { box-shadow: 0 2px 6px rgba(20,24,40,.12) !important; }
+.wk2 .wk-chip .dot, .wk2 .wk-chip > .wk-dot { display: none; }
+.wk2-free { border: 1.5px dashed rgba(79,155,214,.28) !important; background: rgba(255,255,255,.6) !important; }
+.wk2 .wk2-routines, .wk2 .wk-more { padding-left: 4px !important; }
+.wk2 .wk-chip, .wk2 .wg-chip { border-left: 0 !important; }
+
+/* Round 7 — Brainly: the header is just the title and a centred search. Adding and settings live on the board,
+   top right, in a flat version of Boardly's Add bar. */
+.brain-body { position: relative; }
+.brainly-head .brain-actions { display: none; }
+.btools { position: absolute; top: 12px; right: 12px; z-index: 6; display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 16px; background: rgba(255,255,255,.96); box-shadow: 0 0 0 1px var(--line, rgba(0,0,0,.07)), 0 14px 30px -16px rgba(17,17,17,.35); backdrop-filter: blur(8px); }
+.btool { all: unset; position: relative; box-sizing: border-box; width: 52px; height: 52px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; transition: background .15s, transform .18s var(--ease, ease); }
+.btool:hover, .btool:focus-visible { background: var(--well, #f3f4f6); transform: translateY(-1px); }
+.btool:active { transform: scale(.95); }
+.bt-icon { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: #fff; transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+.bt-icon svg { width: 15px; height: 15px; stroke-width: 2; }
+.btool:hover .bt-icon { transform: scale(1.08) rotate(-5deg); }
+.bt-note .bt-icon { background: #e0a526; }
+.bt-folder .bt-icon { background: #4F9BD6; }
+.bt-more .bt-icon { background: var(--well, #eef0f3); color: var(--ink, #222); }
+.btool:hover.bt-more .bt-icon { transform: none; }
+.bt-label { font-size: var(--fs-2xs, 10.5px); font-weight: 600; color: var(--ink-2, #444); }
+.bt-sep { width: 1px; height: 30px; background: var(--line, rgba(0,0,0,.08)); margin: 0 3px; }
+.btool-tip { position: absolute; top: calc(100% + 8px); right: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: var(--ink, #1c1d21); color: #fff; font-size: var(--fs-xs, 12px); opacity: 0; pointer-events: none; transform: translateY(-3px); transition: opacity .15s, transform .15s; }
+.btool-tip strong { font-weight: 600; }
+.btool-tip kbd { font: 600 11px/1 var(--font, inherit); background: rgba(255,255,255,.16); border-radius: 4px; padding: 3px 6px; }
+.btool:hover .btool-tip, .btool:focus-visible .btool-tip { opacity: 1; transform: none; }
+.bs-pop { min-width: 250px; padding: 6px; }
+.bs-head { margin: 4px 8px 6px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--faint, #999); }
+.bs-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; cursor: pointer; }
+.bs-row:hover, .bs-row:focus-visible { background: var(--well, #f3f4f6); }
+.bs-ic { width: 30px; height: 30px; border-radius: 9px; background: var(--well, #f1f2f4); display: grid; place-items: center; flex: none; }
+.bs-ic svg { width: 15px; height: 15px; }
+.bs-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.bs-text strong { font-size: .86rem; font-weight: 600; }
+.bs-text small { font-size: .74rem; color: var(--muted, #777); }
+.bs-sw { margin-left: auto; }
+/* Phones keep the buttons in the header, where there's no board corner to hold them. */
+@media (max-width: 900px) { .btools { display: none; } .brainly-head .brain-actions { display: flex; } }
+.del-choice { display: flex; flex-direction: column; gap: 8px; }
+.del-choice .del-note { margin: 0; font-size: .84rem; color: var(--ink-2, #444); padding-left: 10px; border-left: 2px solid var(--line, rgba(0,0,0,.1)); }
+/* A note opened from a folder: Back to the folder, same pill as the folder's own Back. */
+.note-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 14px 0 8px; margin: 0; border-radius: 999px; border: 0; background: var(--well, #f3f4f6); font: inherit; font-size: .84rem; font-weight: 500; color: var(--ink, #222); cursor: pointer; }
+.note-back:hover { background: #e9ebef; }
+.note-back svg { width: 16px; height: 16px; }
+.note-editor:has(> .note-back) { display: flex; flex-direction: column; }
+.note-modal.has-back .modal-head { align-items: center; }
+/* Round 7 — notes: a long title wraps and shows in full; Boardly's note card is the same width as goals and tasks;
+   the expanded note is a comfortable reading width, not the whole screen. */
+.note-title-row .note-title-area { flex: 1; min-width: 0; resize: none; overflow: hidden; line-height: 1.25; padding-top: 6px; padding-bottom: 6px; white-space: pre-wrap; word-break: break-word; font-family: inherit; font-weight: 600; }
+.note-title-row { align-items: flex-start !important; }
+.note-title-row > .note-emoji, .note-title-row > .note-color-btn, .note-title-row > .note-expand { margin-top: 4px; }
+.boardly .board-canvas > .note-card { width: 208px; }
+.modal.note-modal.expanded { width: min(860px, calc(100vw - 48px)); }
+.note-title-row > .mic-field { flex: 1; min-width: 0; display: flex; align-items: flex-start; } .note-title-row > .mic-field > .note-title-area { width: 100%; }
+
+/* Round 8 — plans: calm lists. Add field on top, plain rows (no box per item), actions on hover,
+   a count out of the plan's limit, and the how-to shown once. Same for Daily, Weekly and Monthly. */
+.calm-plan { gap: 8px !important; padding: 14px 12px !important; }
+.calm-plan .day-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; min-height: 0 !important; }
+.calm-plan .day-plan-head h3 { margin: 0; font-size: var(--fs-md, 15px); font-weight: 650; }
+.calm-plan .pp-count { font-size: var(--fs-2xs, 11px); font-weight: 600; color: var(--muted, #777); background: var(--well, #f2f3f5); border-radius: 999px; padding: 3px 9px; border: 0 !important; }
+.calm-plan .pp-count.full { color: #b4532a; background: #fbeee6; }
+.calm-plan .plan-adder .field-input { height: 38px; border-radius: 12px; background: var(--well, #f4f5f7); border-color: transparent; }
+.calm-plan .plan-adder .field-input:focus { background: var(--paper, #fff); border-color: var(--line-2, #dfe2e6); }
+.calm-plan .plan-adder .field-input:disabled { opacity: .75; cursor: not-allowed; }
+.calm-plan .day-plan-list { display: flex; flex-direction: column; gap: 1px; }
+.calm-plan .plan-item { border: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 10px !important; padding: 7px 6px 7px 4px !important; gap: 10px; min-height: 0; }
+.calm-plan .plan-item:hover { background: var(--well, #f4f5f7) !important; }
+.calm-plan .plan-item + .plan-item { box-shadow: 0 -1px 0 rgba(17,17,17,.045) !important; }
+.calm-plan .plan-item:hover + .plan-item, .calm-plan .plan-item:hover { box-shadow: none !important; }
+.calm-plan .plan-text { font-size: var(--fs-sm, 14px); line-height: 1.3; }
+.calm-plan .plan-check { width: 20px; height: 20px; flex: none; }
+.calm-plan .plan-acts { display: inline-flex; gap: 2px; margin-left: auto; opacity: 0; transition: opacity .15s; }
+.calm-plan .plan-item:hover .plan-acts, .calm-plan .plan-item:focus-within .plan-acts { opacity: 1; }
+@media (hover: none) { .calm-plan .plan-acts { opacity: 1; } }
+.calm-plan .plan-item.is-done .plan-text { color: var(--faint, #9aa0a6); text-decoration: line-through; }
+.plan-tip { display: flex; align-items: flex-start; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: rgba(79,155,214,.08); color: var(--ink-2, #3b4350); font-size: var(--fs-xs, 12.5px); line-height: 1.4; }
+.plan-tip span { flex: 1; }
+.plan-tip-x { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--muted, #777); }
+.plan-tip-x:hover { background: rgba(79,155,214,.14); }
+.plan-tip-x svg { width: 13px; height: 13px; }
+.plan-empty { margin: 4px; font-size: var(--fs-xs, 12.5px); color: var(--muted, #777); line-height: 1.45; }
+.calm-plan .pp-foot { display: flex; justify-content: flex-end; padding: 0 4px; }
+.plan-switch small { background: rgba(17,17,17,.06); }
+.plan-switch small.full { background: #fbeee6; color: #b4532a; }
+.plan-switch button.drop-over, .plan-switch button.drag-over, .plan-switch button[data-drop].over { background: rgba(79,155,214,.16) !important; color: var(--ink, #222); }
+.plan-holder { display: contents; }
+.plan-move-pop { min-width: 210px; padding: 6px; }
+.pm-head { margin: 4px 8px 6px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--faint, #999); }
+.pm-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; cursor: pointer; font-size: .88rem; }
+.pm-row:hover:not([disabled]), .pm-row:focus-visible { background: var(--well, #f3f4f6); }
+.pm-row[disabled] { opacity: .5; cursor: not-allowed; }
+.pm-row small { margin-left: auto; color: var(--muted, #777); font-size: .74rem; }
+.pm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--taskly, #4F9BD6); }
+.pm-week .pm-dot { background: var(--timely, #c29a5b); }
+.pm-month .pm-dot { background: #9A7FD1; }
+body.is-dragging .plan-switch button[data-drop] { box-shadow: inset 0 0 0 1.5px rgba(79,155,214,.45); color: var(--ink, #222); }
+.calm-plan .plan-adder .field-input { background: var(--paper, #fff) !important; border: 1px solid var(--line-2, #e1e4e8) !important; box-shadow: 0 1px 2px rgba(17,17,17,.04); }
+.calm-plan .plan-adder .mic-field { display: flex; width: 100%; }
+.calm-plan .plan-adder .mic-field .field-input { flex: 1; width: 100%; }
+.calm-plan .plan-item { padding-right: 36px !important; }
+.calm-plan .plan-acts .icon-btn { width: 26px; height: 26px; }
+.calm-plan { overflow: hidden !important; }
+.calm-plan .day-plan-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.calm-plan .day-plan-list > * { flex-shrink: 0; }
+.calm-plan > .day-plan-head, .calm-plan > .plan-adder, .calm-plan > .plan-tip, .calm-plan > .pp-foot, .calm-plan > .plan-empty { flex-shrink: 0; }
+/* Row actions float over the right end on hover, so titles get the full width and stay on one line. */
+.calm-plan .plan-item { padding: 6px 8px 6px 4px !important; }
+.calm-plan .plan-acts { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); background: var(--well, #f4f5f7); border-radius: 8px; padding: 1px; }
+.calm-plan .plan-item .card-menu-btn, .calm-plan .plan-item > .cc-more { opacity: 0; }
+.calm-plan .plan-item:hover .card-menu-btn, .calm-plan .plan-item:hover > .cc-more { opacity: 1; }
+.calm-plan .plan-main { min-width: 0; flex: 1; }
+.calm-plan .plan-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Locked notes */
+.note-lock { color: var(--muted, #777); }
+.note-lock.on { color: #fff; background: var(--ink, #1c1d21); }
+.note-lock svg { width: 16px; height: 16px; }
+.b-note.is-locked .b-note-snip { font-style: normal; color: var(--muted, #777); }
+.b-note-lock { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,255,255,.75); color: var(--ink, #222); }
+.b-note-lock svg { width: 13px; height: 13px; }
+.lock-modal .lock-body { display: flex; flex-direction: column; gap: 12px; min-width: min(420px, 80vw); }
+.lock-field { display: flex; flex-direction: column; gap: 5px; }
+.lock-field > span { font-size: .8rem; font-weight: 600; color: var(--ink-2, #444); }
+.lock-field[hidden] { display: none; }
+.lock-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fdf6e7; color: #6b5423; font-size: .82rem; line-height: 1.45; }
+.lock-err { margin: 0; min-height: 1.2em; font-size: .82rem; color: #b4532a; }
+.bs-note { margin: 0 8px 6px; font-size: .78rem; color: var(--muted, #777); line-height: 1.4; max-width: 240px; }
+
+/* Boardly: each kind of card wears its Add-bar colour, the way notes already do. Goals green, tasks blue, notes yellow. */
+.boardly .board-canvas > .tile.goal-card { background: linear-gradient(180deg, #eef8f2, #fff 72%) !important; border: 1px solid #d3ebdd !important; border-left-width: 1px !important; box-shadow: 0 1px 2px rgba(63,154,114,.07) !important; }
+.boardly .board-canvas > .tile.goal-card:hover { border-color: #a9d6bd !important; }
+.boardly .board-canvas > .tile.goal-card .type-icon, .boardly .board-canvas > .tile.goal-card .goal-ic { color: #2f8560; background: #dcf0e4; }
+.boardly .board-canvas > .tile.task-card { background: linear-gradient(180deg, #eef4fc, #fff 72%) !important; border: 1px solid #d3e1f3 !important; }
+.boardly .board-canvas > .tile.task-card:hover { border-color: #a9c1e3 !important; }
+.boardly .board-canvas > .note-card { border: 1px solid #f3e6c4 !important; background: linear-gradient(180deg, #fff6df, #fff 72%) !important; }
+.boardly .board-canvas > .note-card:hover { border-color: #e9d29a !important; }
+
+/* Round 9 — plans: one layout for all three, one left edge for everything, each plan in its own colour. */
+.calm-plan.plan-c-today { --pc: #4F9BD6; --pc-soft: rgba(79,155,214,.10); --pc-line: rgba(79,155,214,.28); }
+.calm-plan.plan-c-week  { --pc: #C29A5B; --pc-soft: rgba(194,154,91,.12); --pc-line: rgba(194,154,91,.32); }
+.calm-plan.plan-c-month { --pc: #9A7FD1; --pc-soft: rgba(154,127,209,.11); --pc-line: rgba(154,127,209,.30); }
+.side-plan .calm-plan { background: var(--paper, #fff) !important; background-image: none !important; border: 1px solid var(--pc-line) !important; box-shadow: 0 10px 28px -22px rgba(17,17,17,.35) !important; padding: 16px !important; gap: 10px !important; }
+.calm-plan .day-plan-head { padding: 0 !important; }
+.calm-plan .day-plan-head h3 { display: flex; align-items: center; gap: 8px; }
+.calm-plan .plan-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pc); flex: none; }
+.calm-plan .pp-count { background: var(--pc-soft) !important; color: var(--ink-2, #3b4350) !important; }
+.calm-plan .plan-adder, .calm-plan .plan-tip, .calm-plan .day-plan-list, .calm-plan .plan-empty, .calm-plan .pp-foot { margin-left: 0 !important; margin-right: 0 !important; }
+.calm-plan .plan-adder .field-input { padding-left: 12px !important; }
+.calm-plan .plan-adder .field-input:focus { border-color: var(--pc) !important; box-shadow: 0 0 0 3px var(--pc-soft) !important; }
+.calm-plan .plan-tip { background: var(--pc-soft) !important; padding: 9px 8px 9px 12px !important; }
+.calm-plan .plan-empty { margin: 2px 0 0 !important; padding: 0 12px !important; }
+.calm-plan .day-plan-list { margin-top: 2px; }
+.calm-plan .plan-item { padding: 8px 40px 8px 12px !important; gap: 10px !important; align-items: flex-start !important; }
+.calm-plan .plan-check { margin-top: 0; border-color: var(--pc-line) !important; }
+.calm-plan .plan-check:hover { border-color: var(--pc) !important; }
+.calm-plan .plan-check.on { background: var(--pc) !important; border-color: var(--pc) !important; }
+/* Full titles: they wrap onto more lines, never cut off. */
+.calm-plan .plan-text { display: block; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.35; padding-top: 1px; }
+.calm-plan .plan-acts { right: 34px; top: 6px; transform: none; }
+.plan-switch button { display: inline-flex; align-items: center; gap: 6px; }
+.plan-switch button::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--pc); opacity: .85; }
+.plan-switch .pt-today { --pc: #4F9BD6; } .plan-switch .pt-week { --pc: #C29A5B; } .plan-switch .pt-month { --pc: #9A7FD1; }
+.pm-today .pm-dot { background: #4F9BD6; } .pm-week .pm-dot { background: #C29A5B; } .pm-month .pm-dot { background: #9A7FD1; }
+.pm-sep { height: 1px; background: var(--line, rgba(0,0,0,.07)); margin: 4px 6px; }
+.pm-when svg { width: 15px; height: 15px; color: var(--muted, #777); }
+/* When? */
+.aw-body { display: flex; flex-direction: column; gap: 14px; min-width: min(380px, 80vw); }
+.aw-what { margin: 0; font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
+.aw-field { display: flex; flex-direction: column; gap: 6px; }
+.aw-field > span { font-size: .8rem; font-weight: 600; color: var(--ink-2, #444); }
+.aw-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.aw-parts .chip.on { background: var(--ink, #1c1d21); color: #fff; border-color: transparent; }
+.aw-hint { margin: 0; font-size: .78rem; color: var(--muted, #777); }
+
+/* Week and month: titles wrap instead of cutting off. */
+.wk2 .wk-chip { height: auto !important; min-height: 0 !important; align-items: flex-start !important; white-space: normal !important; }
+.wk2 .wk-chip::before { margin-top: 5px; }
+.wk2 .wk-chip .wk-title, .wk2 .wk-chip > span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.3; display: block; }
+.month-cell .m-line { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: flex !important; align-items: flex-start; gap: 5px; background: #fff !important; border: 0 !important; box-shadow: 0 1px 2px rgba(20,24,40,.07) !important; border-radius: 7px !important; padding: 3px 7px !important; line-height: 1.3; }
+.month-cell .m-line::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; background: var(--cat, var(--timely, #c29a5b)); }
+.month-cell .m-line > span, .month-cell .m-line > b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+.month-cell .m-line > b { font-weight: 600; color: var(--muted, #6b7280); flex: none; }
+.month-cell { height: auto !important; min-height: 104px; overflow: visible !important; }
+.month-cell .m-lines { display: flex; flex-direction: column; gap: 3px; overflow: visible !important; max-height: none !important; }
+.month-grid { grid-template-rows: auto repeat(var(--weeks, 5), minmax(96px, auto)) !important; align-content: start; }
+.month-main { overflow-y: auto; }
+.month-cell > *, .month-cell .m-lines > * { flex-shrink: 0 !important; }
+.month-cell { min-height: 0 !important; }
+/* Month: the time sits small above the title, and titles wrap by whole words. */
+.month-cell .m-line { display: block !important; position: relative; padding: 3px 7px 3px 18px !important; overflow-wrap: break-word; word-break: normal; }
+.month-cell .m-line::before { position: absolute; left: 7px; top: 5px; margin: 0; }
+.month-cell .m-line > b { display: block; font-size: 10.5px; line-height: 1.2; }
+.month-cell .m-line > span { display: block; overflow-wrap: break-word !important; word-break: normal !important; }
+.wk2 .wk-chip .wk-title { overflow-wrap: break-word !important; word-break: normal !important; }
+.calm-plan .plan-item { margin: 0 !important; padding-left: 8px !important; }
+.month-grid { grid-template-rows: auto repeat(var(--weeks, 5), auto) !important; }
+.month-grid > .month-cell { min-height: 96px !important; height: auto !important; max-height: none !important; }
+.month-main > .month-grid, .month-grid { flex: none !important; height: auto !important; min-height: 0 !important; }
+.month-cell .holiday { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }
+.calm-plan .card-snippet { white-space: normal !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; }
+.ask-when .aw-parts .chip.on { background: var(--ink, #1c1d21) !important; color: #fff !important; border-color: var(--ink, #1c1d21) !important; }
+
+/* Locked notes, round 2: a labelled Lock in the note's header, a clear locked tile, show-passcode. */
+.note-lock-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid var(--line-2, #e1e4e8); background: var(--paper, #fff); font: inherit; font-size: .84rem; font-weight: 600; color: var(--ink-2, #3b4350); cursor: pointer; margin-left: auto; margin-right: 6px; }
+.note-lock-btn:hover { background: var(--well, #f3f4f6); }
+.note-lock-btn svg { width: 14px; height: 14px; }
+.note-lock-btn.on { background: var(--ink, #1c1d21); border-color: var(--ink, #1c1d21); color: #fff; }
+.note-modal.has-lock .modal-head { align-items: center; }
+.lock-input { position: relative; display: flex; }
+.lock-input .field-input { flex: 1; padding-right: 64px; }
+.lock-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: var(--well, #f3f4f6); border-radius: 8px; padding: 5px 9px; font: inherit; font-size: .76rem; font-weight: 600; color: var(--ink-2, #444); cursor: pointer; }
+.b-note.is-locked { background: repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 6px, rgba(255,255,255,.25) 6px 12px), var(--note) !important; }
+.b-note.is-locked .b-note-lock { width: 30px; height: 30px; border-radius: 10px; background: var(--ink, #1c1d21); color: #fff; top: 10px; right: 10px; }
+.b-note.is-locked .b-note-lock svg { width: 15px; height: 15px; }
+.b-note.is-locked .b-note-snip { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--ink-2, #3b4350); }
+.fv2-icon { position: relative; }
+.fv2-lock { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; background: var(--ink, #1c1d21); color: #fff; box-shadow: 0 0 0 2px #fff; }
+.fv2-lock svg { width: 12px; height: 12px; }
+
+/* Brainly notes take Boardly's card look: a light tint at the top that fades to white, and a soft edge. */
+.brainly .brain-canvas > .b-note:not(.is-locked) { background: linear-gradient(180deg, var(--note), #fff 78%) !important; border: 1px solid color-mix(in srgb, var(--note) 55%, #c9a046 18%) !important; box-shadow: 0 1px 2px rgba(17,17,17,.05), 0 10px 22px -18px rgba(17,17,17,.3) !important; }
+.brainly .brain-canvas > .b-note:not(.is-locked):hover { border-color: color-mix(in srgb, var(--note) 40%, #c9a046 40%) !important; }
+
+/* Round 10 — plans back to one neutral look: no per-plan colours, no dots on the tabs. */
+.side-plan .calm-plan { border-color: var(--line-2, #e3e6ea) !important; --pc: var(--ink, #1c1d21); --pc-soft: var(--well, #f2f3f5); --pc-line: #cfd4da; }
+.plan-switch button::before { display: none !important; }
+.calm-plan .plan-check.on { background: var(--ok, #3f9a72) !important; border-color: var(--ok, #3f9a72) !important; }
+.calm-plan .plan-adder .field-input:focus { border-color: #b9c0c8 !important; box-shadow: 0 0 0 3px rgba(17,17,17,.05) !important; }
+.pm-today .pm-dot, .pm-week .pm-dot, .pm-month .pm-dot { background: #b9c0c8; }
+/* Month: every week row the same height (the tallest one sets it). */
+.month-grid { grid-template-rows: auto repeat(var(--weeks, 5), minmax(96px, 1fr)) !important; }
+/* Boardly cards use their Add-button icon: a rounded square in the card's colour. Tasks keep their tick, as a blue square. */
+.boardly .board-canvas > .tile .tile-ic { width: 28px !important; height: 28px !important; border-radius: 9px !important; display: grid !important; place-items: center; flex: none; }
+.boardly .board-canvas > .tile .tile-ic svg { width: 15px !important; height: 15px !important; stroke-width: 2; color: #fff !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic { background: #3f9a72 !important; }
+.boardly .board-canvas > .note-card .note-ic { background: #e0a526 !important; }
+.boardly .board-canvas > .tile.task-card > .check { width: 28px !important; height: 28px !important; border-radius: 9px !important; border: 1.5px solid #9db6d8 !important; background: #eef4fc !important; color: transparent; flex: none; }
+.boardly .board-canvas > .tile.task-card > .check:hover { border-color: #3c6aa3 !important; color: #9db6d8; }
+.boardly .board-canvas > .tile.task-card > .check.on { background: #3c6aa3 !important; border-color: #3c6aa3 !important; color: #fff !important; }
+.boardly .board-canvas > .tile .tile-ic .type-icon, .boardly .board-canvas > .tile .tile-ic svg { background: none !important; stroke: #fff !important; color: #fff !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
+.boardly .board-canvas > .tile .tile-ic svg * { stroke: #fff !important; }
+
+/* Round 10 — the lock, quieter: a small soft badge, no stripes, and a plain Lock button. */
+.b-note.is-locked { background: linear-gradient(180deg, var(--note), #fff 78%) !important; border: 1px solid var(--line-2, #e3e6ea) !important; }
+.b-note.is-locked .b-note-lock, .bf-lock { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.85) !important; color: var(--muted, #6b7280) !important; box-shadow: 0 0 0 1px rgba(17,17,17,.06); }
+.b-note.is-locked .b-note-lock svg, .bf-lock svg { width: 12px !important; height: 12px !important; }
+.b-note.is-locked .b-note-snip { font-weight: 500; color: var(--muted, #6b7280); }
+.b-folder .bf-lock { top: 14px; right: 36px; z-index: 2; }
+.fv2-lock { background: rgba(255,255,255,.92) !important; color: var(--muted, #6b7280) !important; box-shadow: 0 0 0 1px rgba(17,17,17,.08) !important; width: 20px; height: 20px; border-radius: 7px; }
+.note-lock-btn { border-color: transparent; background: var(--well, #f3f4f6); font-weight: 500; color: var(--ink-2, #3b4350); }
+.note-lock-btn.on { background: var(--well, #f3f4f6); border-color: transparent; color: var(--ink, #1c1d21); font-weight: 600; }
+.note-lock-btn.on svg { color: var(--ink, #1c1d21); }
+/* Twelve palettes: two columns so the list stays short. */
+.pal-pop { max-height: min(560px, 70vh); overflow-y: auto; overscroll-behavior: contain; }
+/* Month, settled: rows all the same height and the whole month fits the screen. Each day shows up to two things,
+   time first, title on up to two lines; the rest is “+N more”, one click away. */
+.month-main > .month-grid, .month-grid { flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; grid-template-rows: auto repeat(var(--weeks, 5), minmax(0, 1fr)) !important; }
+.month-main { overflow: hidden !important; }
+.month-grid > .month-cell { min-height: 0 !important; overflow: hidden !important; }
+.month-cell .m-line { padding: 2px 6px 2px 16px !important; }
+.month-cell .m-line > b { display: inline !important; margin-right: 4px; font-size: 10.5px; }
+.month-cell .m-line > span { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; line-height: 1.25; }
+.month-cell .m-line::before { top: 6px !important; }
+.month-cell .holiday { display: -webkit-box !important; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden !important; }
+.month-cell .m-line, .month-cell .m-line * { overflow-wrap: normal !important; word-break: normal !important; }
+.month-cell .m-more { font-size: 11px; color: var(--muted, #6b7280); padding-left: 6px; }
+.month-grid > .month-cell { padding: 6px 7px !important; gap: 3px !important; }
+.month-grid > .month-cell .month-num { line-height: 1.2; min-height: 0; }
+.month-grid > .month-cell .m-lines { gap: 2px !important; }
+.month-grid > .month-cell .holiday { font-size: 10.5px; }
+
+/* Round 11 — each plan is a soft gradient card in its own colour: Daily blue, Weekly gold, Monthly green.
+   The tabs above stay plain. */
+.side-plan .calm-plan.plan-c-today { --pc: #4F9BD6; --pc-tint: #E6F1FB; --pc-soft: rgba(79,155,214,.12); --pc-line: #CFE2F4; }
+.side-plan .calm-plan.plan-c-week  { --pc: #C29A5B; --pc-tint: #F8EEDC; --pc-soft: rgba(194,154,91,.14); --pc-line: #EEDDC0; }
+.side-plan .calm-plan.plan-c-month { --pc: #3F9A72; --pc-tint: #E2F2E9; --pc-soft: rgba(63,154,114,.12); --pc-line: #CBE6D7; }
+.side-plan .calm-plan { background: linear-gradient(180deg, var(--pc-tint) 0%, #fff 46%) !important; border: 1px solid var(--pc-line) !important; box-shadow: 0 14px 32px -24px rgba(17,17,17,.35) !important; }
+.side-plan .calm-plan .day-plan-head h3 { color: var(--ink, #1c1d21); }
+.side-plan .calm-plan .pp-count { background: rgba(255,255,255,.8) !important; box-shadow: inset 0 0 0 1px var(--pc-line); color: var(--ink-2, #3b4350) !important; }
+.side-plan .calm-plan .pp-count.full { background: #fbeee6 !important; color: #b4532a !important; box-shadow: none; }
+.side-plan .calm-plan .plan-check { border-color: var(--pc-line) !important; }
+.side-plan .calm-plan .plan-check:hover { border-color: var(--pc) !important; }
+.side-plan .calm-plan .plan-check.on { background: var(--pc) !important; border-color: var(--pc) !important; }
+.side-plan .calm-plan .plan-adder .field-input:focus { border-color: var(--pc) !important; box-shadow: 0 0 0 3px var(--pc-soft) !important; }
+.side-plan .calm-plan .plan-item:hover { background: rgba(255,255,255,.7) !important; }
+
+/* Round 11 — one icon style across Sedi: the soft look of the tool icons (a light tint of the colour,
+   the glyph in the colour, a fine ring). Goals green, tasks blue, notes yellow, folders blue. */
+.soft-ic, .boardly .board-canvas > .tile .tile-ic, .boardly .board-canvas > .tile.task-card > .check, .vtools .vt-icon, .btools .bt-icon {
+  color: color-mix(in srgb, var(--ic) 82%, #1c1d21) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 20%, white), color-mix(in srgb, var(--ic) 11%, white)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 26%, transparent) !important; border: 0 !important; }
+.boardly .board-canvas > .tile .tile-ic svg, .boardly .board-canvas > .tile .tile-ic svg *, .vtools .vt-icon svg, .btools .bt-icon svg { stroke: currentColor !important; color: inherit !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic, .vtools .vt-goal .vt-icon { --ic: #3f9a72; }
+.boardly .board-canvas > .note-card .note-ic, .vtools .vt-note .vt-icon, .btools .bt-note .bt-icon { --ic: #e0a526; }
+.boardly .board-canvas > .tile.task-card > .check, .vtools .vt-task .vt-icon { --ic: #3c6aa3; }
+.btools .bt-folder .bt-icon { --ic: #4F9BD6; }
+.btools .bt-more .bt-icon { --ic: #8a93a0; }
+.boardly .board-canvas > .note-card .note-ic, .vtools .vt-note .vt-icon { color: #a27414 !important; }
+.btools .bt-note .bt-icon { color: #a27414 !important; }
+.boardly .board-canvas > .tile.task-card > .check { color: transparent !important; }
+.boardly .board-canvas > .tile.task-card > .check:hover { color: color-mix(in srgb, #3c6aa3 55%, white) !important; }
+.boardly .board-canvas > .tile.task-card > .check.on { background: linear-gradient(180deg, #5b86bf, #3c6aa3) !important; color: #fff !important; box-shadow: none !important; }
+/* Boardly note card: icon centred beside the title and first line. */
+.boardly .board-canvas > .note-card { flex-direction: row !important; align-items: center !important; gap: 12px !important; padding: 12px 12px 12px 14px !important; }
+.boardly .board-canvas > .note-card .note-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.boardly .board-canvas > .note-card .note-head { display: flex; align-items: flex-start; gap: 6px; }
+.boardly .board-canvas > .note-card .note-head .tile-title { flex: 1; min-width: 0; }
+.boardly .board-canvas > .note-card .note-preview { padding-left: 0 !important; margin-left: 0 !important; }
+/* Brainly: a note's emoji and a folder's emoji sit on the same soft square as the icons. */
+.brainly .b-note .note-emoji { --ic: #e0a526; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; line-height: 1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 20%, white), color-mix(in srgb, var(--ic) 11%, white)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 26%, transparent) !important; }
+.brainly .b-folder .bf-emoji { --ic: var(--folder, #4F9BD6); width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; line-height: 1;
+  background: rgba(255,255,255,.7) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 35%, transparent) !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic, .boardly .board-canvas > .note-card .note-ic { background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 20%, white), color-mix(in srgb, var(--ic) 11%, white)) !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic { color: #2f7d5b !important; }
+.boardly .board-canvas > .note-card .note-ic { color: #a27414 !important; }
+.boardly .board-canvas > .tile.goal-card .goal-ic svg, .boardly .board-canvas > .tile.goal-card .goal-ic svg *, .boardly .board-canvas > .note-card .note-ic svg, .boardly .board-canvas > .note-card .note-ic svg * { stroke: currentColor !important; color: inherit !important; }
+.brainly .b-note .note-emoji, .brainly .b-folder .bf-emoji { width: 30px !important; height: 30px !important; font-size: 16px !important; border-radius: 9px !important; margin-bottom: 2px; }
+.boardly .board-canvas > .tile.note-card .tile-ic.note-ic .type-icon, .boardly .board-canvas > .tile.note-card .tile-ic.note-ic .type-icon *, .boardly .board-canvas > .tile.goal-card .tile-ic.goal-ic .type-icon, .boardly .board-canvas > .tile.goal-card .tile-ic.goal-ic .type-icon * { stroke: currentColor !important; color: inherit !important; }
+/* Locked notes and folders window */
+.lv-modal { width: min(460px, 94vw); }
+.lv-lede { margin: 0 0 14px; color: var(--ink-3, #6b7280); font-size: 13.5px; line-height: 1.45; }
+.lv-sec + .lv-sec { margin-top: 16px; }
+.lv-sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.lv-sec-head h4 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3, #6b7280); }
+.lv-list { display: flex; flex-direction: column; gap: 6px; }
+.lv-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; background: #fff; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.lv-row:hover { background: #f7f9fc; border-color: #d6dde8; }
+.lv-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(180deg, #f1f4f9, #e9eef5); font-size: 16px; }
+.lv-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lv-text strong { font-weight: 550; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-text small { color: var(--ink-3, #6b7280); font-size: 12px; }
+.lv-lock { color: #9aa3af; display: grid; place-items: center; }
+.lv-lock svg { width: 15px; height: 15px; }
+.lv-empty { margin: 0; padding: 12px; border: 1px dashed var(--line, #e5e7eb); border-radius: 12px; color: var(--ink-3, #6b7280); font-size: 13px; }
+.lv-foot { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line, #eef0f3); display: flex; justify-content: flex-end; }
+.lv-pick .lv-list { max-height: 50vh; overflow: auto; }
+/* Report a bug */
+.br-modal { width: min(560px, 95vw); }
+.br-modal .modal-body, .br-modal { max-height: 92vh; }
+.br { display: flex; flex-direction: column; gap: 18px; }
+.br-lede { margin: 0; color: var(--ink-3, #6b7280); font-size: 14px; line-height: 1.5; }
+.br-step { display: flex; flex-direction: column; gap: 8px; }
+.br-step h4 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.br-n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #3f7fb8; background: color-mix(in srgb, #7FB8E6 22%, white); }
+.br-areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.br-area { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; color: inherit; cursor: pointer; text-align: left; }
+.br-area svg { width: 16px; height: 16px; color: #6b7a8c; flex: none; }
+.br-area:hover { background: #f7f9fc; }
+.br-area.on { border-color: #7FB8E6; background: color-mix(in srgb, #7FB8E6 14%, white); box-shadow: inset 0 0 0 1px #7FB8E6; }
+.br-area.on svg { color: #3f7fb8; }
+.br-text, .br-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; padding: 9px 11px; background: #fff; color: inherit; resize: vertical; }
+.br-text:focus, .br-input:focus { outline: none; border-color: #7FB8E6; box-shadow: 0 0 0 3px color-mix(in srgb, #7FB8E6 22%, transparent); }
+.br-often-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-3, #6b7280); }
+.br-often { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--well, #f2f4f7); gap: 2px; }
+.br-often button { border: 0; background: transparent; font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; cursor: pointer; color: inherit; }
+.br-often button.on { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 550; }
+.br-shot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.br-shot small { color: var(--ink-3, #6b7280); font-size: 12px; }
+.br-shot img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line, #e5e7eb); }
+.br-shot-name { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-preview { border: 1px solid var(--line, #e5e7eb); border-radius: 12px; background: #fafbfc; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.br-row { display: flex; gap: 8px; font-size: 13px; }
+.br-row b { width: 58px; flex: none; color: var(--ink-3, #6b7280); font-weight: 600; font-size: 12px; }
+.br-ph { color: #9aa3af; font-style: italic; }
+.br-body { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line, #eef0f3); font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; color: var(--ink, #1f2328); max-height: 180px; overflow: auto; }
+.br-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.br-send { gap: 8px; }
+.br-send:disabled { opacity: .45; cursor: not-allowed; }
+.br-note { margin: -8px 0 0; font-size: 12px; color: var(--ink-3, #6b7280); line-height: 1.45; }
+.br-done { text-align: center; padding: 10px 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.br-done-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #2f7d5b; background: color-mix(in srgb, #3F9A72 16%, white); }
+.br-done h3 { margin: 4px 0 0; font-size: 17px; }
+.br-done p { margin: 0; font-size: 14px; max-width: 380px; }
+@media (max-width: 480px) { .br-areas { grid-template-columns: 1fr 1fr; } .br-often-row { flex-wrap: wrap; } }
+/* Lock animation: plays once on the tile you just locked, then the tile looks like any other */
+.lock-flourish { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; border-radius: inherit; z-index: 5;
+  background: rgba(255,255,255,.55); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: lf-veil 1.5s var(--ease) forwards; }
+.lock-flourish .lf-body { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #1F2328; color: #fff;
+  box-shadow: 0 8px 24px -8px rgba(17,17,17,.45); animation: lf-pop 1.5s var(--ease) forwards; }
+.lock-flourish svg { width: 22px; height: 22px; animation: lf-click 1.5s var(--ease) forwards; transform-origin: 50% 70%; }
+@keyframes lf-veil { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lf-pop { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.08); opacity: 1; } 28% { transform: scale(1); } 72% { transform: scale(1); opacity: 1; } 100% { transform: scale(.7); opacity: 0; } }
+@keyframes lf-click { 0%, 30% { transform: translateY(-2px) rotate(-8deg); } 40% { transform: translateY(1px) rotate(0); } 48% { transform: translateY(0); } 100% { transform: none; } }
+/* With Reduce motion on, the lock still shows clearly: it holds still, then fades, with no pop or movement */
+@media (prefers-reduced-motion: reduce) {
+  .lock-flourish { animation: lf-veil-still 1.5s linear forwards !important; }
+  .lock-flourish .lf-body, .lock-flourish svg { animation: none !important; }
+}
+@keyframes lf-veil-still { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.glass-dot { display: grid; place-items: center; }
+.glass-dot::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 0 3px rgba(17,17,17,.08); }
+.bf-color { display: none !important; }
+/* Report a bug, as a page inside Sedi Help */
+.help-page { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-2); overflow: hidden; animation: hp-in .22s var(--ease); }
+@keyframes hp-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.hp-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.hp-back { display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; font: inherit; font-size: var(--fs-sm); color: #3f7fb8; font-weight: 550; cursor: pointer; padding: 4px 6px 4px 2px; border-radius: 8px; }
+.hp-back:hover { background: var(--well); }
+.hp-back svg { width: 16px; height: 16px; }
+.hp-title { margin-left: auto; margin-right: 4px; font-size: var(--fs-md); }
+.hp-body { flex: 1; overflow: auto; padding: 14px 16px 18px; }
+.help-page .br { gap: 14px; }
+.help-page .br-areas { grid-template-columns: 1fr 1fr; }
+.help-page .br-area { height: 32px; font-size: 12.5px; padding: 0 9px; }
+.help-page .br-often-row { flex-wrap: wrap; gap: 6px; }
+.help-page .br-lede { font-size: 13px; }
+/* Make your own palette */
+.pal-make { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: var(--r); background: #fff; font: inherit; font-size: var(--fs-sm); font-weight: 550; color: var(--ink); cursor: pointer; }
+.pal-make:hover { background: var(--well); }
+.pal-make svg { width: 16px; height: 16px; color: #3f7fb8; }
+.mp-modal { width: min(520px, 95vw); }
+.mp { display: flex; flex-direction: column; gap: 16px; }
+.mp > p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.mp-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mp-slot { display: flex; gap: 10px; align-items: flex-start; }
+.mp-swatch { position: relative; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(17,17,17,.1), 0 0 0 3px #fff, 0 0 0 4px var(--line); cursor: pointer; overflow: hidden; }
+.mp-picker { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); opacity: 0; cursor: pointer; }
+.mp-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mp-text { width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-ctl); font: inherit; font-size: 13.5px; background: #fff; color: var(--ink); }
+.mp-text:focus { outline: none; border-color: #7FB8E6; box-shadow: 0 0 0 3px color-mix(in srgb, #7FB8E6 22%, transparent); }
+.mp-text.bad { border-color: #e5a0a3; }
+.mp-note-line { font-size: 11.5px; color: var(--faint); min-height: 14px; }
+.mp-preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px; border-radius: var(--r-lg); background: var(--well); }
+.mp-folder { position: relative; height: 74px; border-radius: 12px; background: linear-gradient(180deg, var(--f), color-mix(in srgb, var(--f) 70%, white)); padding: 30px 10px 8px; display: flex; align-items: flex-end; }
+.mp-tab { position: absolute; top: -6px; left: 0; width: 42%; height: 12px; border-radius: 8px 8px 0 0; background: var(--f); }
+.mp-note { position: absolute; top: 10px; right: 10px; width: 22px; height: 18px; border-radius: 5px; box-shadow: 0 1px 2px rgba(17,17,17,.08); }
+.mp-folder b { font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--f) 30%, #1f2328); }
+/* A card that just landed keeps its place on the free-form boards (the .landed pop must not move it) */
+.brain-canvas > .landed, .board-canvas > .landed { position: absolute; }
+@media (max-width: 700px) { .brain-canvas > .landed { position: relative !important; } }
