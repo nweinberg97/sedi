@@ -681,13 +681,13 @@ Also asked as: delete voice downloads; remove the voice files
 
 ## How to turn on the on-device AI
 
-Prerequisites: A one-time download of about 500 MB (Light) or 1.2 GB (Full).
+Prerequisites: A one-time download of about 1 GB (Smart) or under 500 MB (Light).
 
 1. Click **Open menu** in the top right.
 2. Click **On-device AI**.
-3. Choose Light or Full, then click **Download and enable**.
+3. Choose Smart or Light, then click **Download and enable**. Both are Google’s open Gemma 3 model, and they run only in your browser.
 
-Also asked as: turn on on-device ai; local ai; offline ai
+Also asked as: turn on on-device ai; local ai; offline ai; which ai model; what model does atom use; gemma; is the ai private
 
 ## How to remove the on-device AI
 

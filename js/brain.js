@@ -8,11 +8,31 @@ import * as store from './store.js';
 import { h, icon, modal, toast } from './util.js';
 import { loadTransformers, removeModelFiles } from './runtime.js';
 
+// Sedi only uses open models from Google or Apple. Atom's brain is Google's Gemma 3, in two sizes.
 export const MODELS = {
-  smart: { id: 'onnx-community/Qwen2.5-1.5B-Instruct', label: 'Smart', size: 'about 1 GB', note: 'Understands what you mean best. Recommended on a recent computer.' },
-  light: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Light', size: 'about 500 MB', note: 'Quicker and smaller, for older computers. Less sharp.' },
-  full: { id: 'HuggingFaceTB/SmolLM2-1.7B-Instruct', label: 'Writer', size: 'about 1.2 GB', note: 'Good at longer answers and coaching.' },
+  smart: { id: 'onnx-community/gemma-3-1b-it-ONNX', label: 'Smart', maker: 'Google', size: 'about 1 GB', note: 'Google’s Gemma 3 (1B). Understands what you mean best. Recommended on a recent computer.' },
+  light: { id: 'onnx-community/gemma-3-270m-it-ONNX', label: 'Light', maker: 'Google', size: 'under 500 MB', note: 'Google’s Gemma 3 (270M). Quicker and smaller, for older computers. Less sharp.', cpu: true },
 };
+// Models Sedi used before. Their files are deleted from this device, and they're never loaded again.
+const RETIRED_MODELS = /qwen|smollm/i;
+
+/** Once per device: remove the old models' files and switch to Gemma 3 without downloading anything unasked. */
+export async function retireOldModels() {
+  const p = store.pref('brain');
+  const oldChoice = p && !MODELS[p.model];
+  const wasOld = oldChoice || (p?.enabled && !store.pref('brainGemma'));
+  let removed = 0;
+  try { removed = await removeModelFiles(RETIRED_MODELS); } catch {}
+  const dt = store.pref('brainDtype') || {};
+  if (Object.keys(dt).some(k => RETIRED_MODELS.test(k))) store.setPref('brainDtype', Object.fromEntries(Object.entries(dt).filter(([k]) => !RETIRED_MODELS.test(k))));
+  if (store.pref('brainGemma')) return;
+  store.setPref('brainGemma', true);
+  if (p?.enabled || removed || oldChoice) {
+    // Turn it off rather than start a new 1 GB download in the background: the person chooses when.
+    store.setPref('brain', { enabled: false, model: MODELS[p?.model] ? p.model : 'smart' });
+    if (wasOld || removed) toast('Atom’s brain is now Google’s Gemma 3. The old model was removed from this device. Turn it on again in On-device AI when you’re ready to download it.', { duration: 12000 });
+  }
+}
 
 const SYSTEM = `You are the integrated executive function and behavioral coach inside Sedi. Your primary knowledge base is the context snippets below, which describe frameworks on habit architecture, social mechanics, occupational therapy, and cognitive structuring.
 
@@ -83,7 +103,7 @@ async function loadModel(key, { fromCacheOnly = false } = {}) {
         if (total) setState({ progress: Math.min(0.99, loaded / total) });
       }
     };
-    const device = hasWebGPU() ? 'webgpu' : 'wasm';
+    const device = hasWebGPU() && !model.cpu ? 'webgpu' : 'wasm';
     let f16 = false;
     if (device === 'webgpu') { try { f16 = !!(await navigator.gpu.requestAdapter())?.features.has('shader-f16'); } catch {} }
     const tries = device === 'webgpu' ? (f16 ? ['q4f16', 'q4'] : ['q4']) : ['q4', 'q8'];
@@ -119,7 +139,7 @@ export async function disable(removeFiles) {
   store.setPref('brain', { enabled: false, model: store.pref('brain')?.model });
   generator = null;
   // Remove this model's files only. The voice models and the shared runtime stay, so voice keeps working.
-  if (removeFiles) await removeModelFiles(new RegExp(Object.values(MODELS).map(m => m.id.split('/')[1].replace(/[.]/g, '\\.')).join('|'), 'i'));
+  if (removeFiles) { await removeModelFiles(new RegExp(Object.values(MODELS).map(m => m.id.split('/')[1].replace(/[.]/g, '\\.')).join('|'), 'i')); await removeModelFiles(RETIRED_MODELS); }
   setState({ status: 'off', progress: 0 });
 }
 export async function ensureLoaded() {
@@ -185,7 +205,7 @@ export async function complete(messages, { maxTokens = 220, onToken } = {}) {
 // ---------- Settings panel ----------
 export function openBrainPanel() {
   const p = store.pref('brain') || {};
-  let choice = p.model || (hasWebGPU() ? 'smart' : 'light');
+  let choice = MODELS[p.model] ? p.model : (hasWebGPU() ? 'smart' : 'light');
   const opts = h('div', { class: 'brain-opts' }, Object.entries(MODELS).map(([k, m]) => h('button', {
     class: `brain-opt ${k === choice ? 'on' : ''}`, type: 'button',
     onclick: e => { choice = k; opts.querySelectorAll('.brain-opt').forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); },
@@ -222,7 +242,7 @@ export function openBrainPanel() {
           if (!navigator.onLine) { toast('Connect to the internet for the one-time download.'); return true; }
           if (navigator.storage?.estimate) {
             const { quota = 0, usage = 0 } = await navigator.storage.estimate();
-            if (quota - usage < 1.6e9 && choice === 'full') toast('Storage is tight. The Light model may fit better.');
+            if (quota - usage < 1.4e9 && choice === 'smart') toast('Storage is tight. The Light model may fit better.');
           }
           generator = null;
           enable(choice).then(() => toast('On-device AI is ready')).catch(() => {});

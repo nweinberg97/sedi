@@ -315,7 +315,7 @@ function parkUnload() {
 
 // ---------- Unload: the guided brain dump ----------
 function startUnload() {
-  brain.warmUp(); // get Atom's brain ready in the background, if it's turned on
+  brain.retireOldModels().catch(() => {}).finally(() => brain.warmUp()); // old models out first; then get Atom's brain ready, if it's on
   if (tray.hidden) toggle(true, { view: 'type' });
   if (!isMicBlocked() && needsVoiceSetup()) { setView('voice'); showVoiceIntro(); return; }
   session?.cancel(); session = null; setState('idle');
@@ -338,7 +338,7 @@ function startUnload() {
 
 // Plain words for what's doing the work right now, so nobody has to wonder which model is listening.
 const HEAR_NAMES = { 'onnx-community/whisper-small': 'Whisper Small', 'onnx-community/moonshine-base-ONNX': 'Moonshine', 'onnx-community/whisper-base': 'Whisper Base' };
-const BRAIN_NAMES = { 'onnx-community/Qwen2.5-1.5B-Instruct': 'Qwen 2.5 (1.5B)', 'onnx-community/Qwen2.5-0.5B-Instruct': 'Qwen 2.5 (0.5B)', 'HuggingFaceTB/SmolLM2-1.7B-Instruct': 'SmolLM2' };
+const BRAIN_NAMES = { 'onnx-community/gemma-3-1b-it-ONNX': 'Gemma 3 (1B), by Google', 'onnx-community/gemma-3-270m-it-ONNX': 'Gemma 3 (270M), by Google' };
 function whatsRunning() {
   const hs = hearingState(), m = hearingModel();
   const hear = earsNow() === 'device' ? `${HEAR_NAMES[m.id] || m.label}${hs.status === 'ready' ? '' : hs.status === 'loading' ? ` (downloading ${Math.round(hs.progress * 100)}%)` : ''}`

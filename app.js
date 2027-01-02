@@ -45,6 +45,7 @@ async function boot() {
 
   initDnd(navigate);
   import('./js/bugreport.js').then(m => m.addHelpFooter()); // Report a bug · Support page, under Sedi Help
+  import('./js/brain.js').then(m => m.retireOldModels()).catch(() => {}); // Sedi only uses Google's Gemma now: old model files go
   addEventListener('hashchange', mountRoute);
   mountRoute();
   renderUniversal();
