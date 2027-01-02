@@ -186,6 +186,8 @@ const DEC29 = [
     body: 'Each card on a board wears its Add colour and icon: goals a green target, tasks a blue tick box, notes a yellow pencil.' },
   { id: '2027-01-01-report-bug', where: 'home', target: '.help-btn', go: view('home'), title: 'Report a bug',
     body: 'Something not working? Open Help and click Report a bug under the question box: it opens right there in Help, with a way back. Sedi writes a short email you send from your own mail app, with nothing from your cards or notes.' },
+  { id: '2027-01-02-gemma', where: '*', target: '.assistant-token, .help-btn', go: view('home'), title: 'Atom’s brain is Google’s Gemma 3',
+    body: 'Sedi’s on-device AI now uses only Google’s open Gemma 3 model, and the old model files were removed from this device. Turn it on in the menu → On-device AI. It runs only in your browser.' },
   { id: '2026-12-29-smart-quiet', where: 'boardly', target: '.board-canvas > .tile', go: view('boardly'), title: 'Goals without the homework',
     body: 'Open a goal and it’s just the goal and your notes. The five SMART questions wait behind “Shape it with SMART” until you want them.',
     show: async () => { const g = store.allCards().find(c => c.tool === 'boardly' && c.type === 'goal'); if (g) (await import('./boardly.js')).openSmart(g.id); } },

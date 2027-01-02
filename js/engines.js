@@ -14,7 +14,7 @@ const DEFAULTS = {
   claudeModel: 'claude-haiku-5-5',
   compatLabel: 'Ollama on this Mac',
   compatBase: 'http://localhost:11434/v1',
-  compatModel: 'llama3.2',
+  compatModel: 'gemma3',
   transcribe: { enabled: false, base: 'https://api.openai.com/v1', model: 'whisper-1' },
 };
 export const engineConfig = () => ({ ...DEFAULTS, ...(store.pref('engine') || {}) });
@@ -106,7 +106,7 @@ export function openEnginesPanel() {
   const claudeBox = h('div', { class: 'engine-fields' }, lab('Anthropic API key', claudeKey), lab('Model', claudeModel),
     h('p', { class: 'muted small' }, 'Get a key at console.anthropic.com. It’s separate from a Claude Pro/Max plan, which Anthropic doesn’t let other apps use.'));
   const compatBox = h('div', { class: 'engine-fields' }, lab('Name', compatLabel), lab('Address', compatBase), lab('Model', compatModel), lab('API key', compatKey),
-    h('p', { class: 'muted small' }, 'Ollama: install it on your Mac, run “ollama pull llama3.2”, and allow this site (OLLAMA_ORIGINS). Hosted services need their own key.'));
+    h('p', { class: 'muted small' }, 'Ollama: install it on your Mac, run “ollama pull gemma3”, and allow this site (OLLAMA_ORIGINS). Hosted services need their own key.'));
   const paint = () => { claudeBox.hidden = choice !== 'claude'; compatBox.hidden = choice !== 'compat'; };
   paint();
   const save = () => {
